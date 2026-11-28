@@ -70,16 +70,18 @@ export default function DocumentsPage() {
             <div className={styles.icon}>
               <IconDocument width={17} height={17} />
             </div>
-            <div>
+            <div className={styles.content}>
               <div className={styles.title}>{doc.title}</div>
               <div className={styles.meta}>
                 {doc.entries.length} entries · Shared document
               </div>
             </div>
-            <div className={styles.rowActions}>
+            <div className={styles.tagsCol}>
               <span className="pill" style={departmentPillStyle(doc.department)}>
                 {doc.department}
               </span>
+            </div>
+            <div className={styles.actionsCol}>
               <button
                 type="button"
                 className={styles.iconBtn}

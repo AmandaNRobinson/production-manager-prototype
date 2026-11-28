@@ -42,7 +42,7 @@ function TodoGroup({ title, todos, metaFor, dispatch, emptyText, onEdit, onDelet
           >
             {t.done && <IconCheck width={18} height={18} />}
           </button>
-          <div>
+          <div className={styles.content}>
             <div className={`${styles.title} ${t.done ? styles.done : ""}`}>{t.title}</div>
             <div className={styles.meta}>
               {metaFor(t)} · {t.dueDate.slice(5)}
@@ -53,6 +53,8 @@ function TodoGroup({ title, todos, metaFor, dispatch, emptyText, onEdit, onDelet
               {t.department}
             </span>
             <span className={priorityPillClass(t.priority)}>{t.priority}</span>
+          </div>
+          <div className={styles.actionsCol}>
             <button
               type="button"
               className={styles.iconBtn}

@@ -74,6 +74,11 @@
   color: white;
 }
 
+.content {
+  flex: 0 0 300px;
+  min-width: 0;
+}
+
 .title {
   font-weight: 600;
 }
@@ -89,14 +94,23 @@
 }
 
 .tags {
+  flex: 0 0 240px;
   display: flex;
   align-items: center;
-  gap: 10px;
+  flex-wrap: wrap;
+  gap: 8px;
 }
 
 .tags :global(.pill) {
   font-size: 13px;
   padding: 5px 14px;
+}
+
+.actionsCol {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-shrink: 0;
 }
 
 .iconBtn {

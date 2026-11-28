@@ -58,6 +58,11 @@
   flex-shrink: 0;
 }
 
+.content {
+  flex: 0 0 260px;
+  min-width: 0;
+}
+
 .title {
   font-weight: 600;
 }
@@ -67,15 +72,22 @@
   color: var(--ink-soft);
 }
 
-.rowActions {
+.tagsCol {
+  flex: 0 0 150px;
+  display: flex;
+  align-items: center;
+}
+
+.tagsCol :global(.pill) {
+  font-size: 13px;
+  padding: 5px 14px;
+}
+
+.actionsCol {
   display: flex;
   align-items: center;
   gap: 10px;
-}
-
-.rowActions :global(.pill) {
-  font-size: 13px;
-  padding: 5px 14px;
+  flex-shrink: 0;
 }
 
 .iconBtn {
