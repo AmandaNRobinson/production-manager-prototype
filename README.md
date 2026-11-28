@@ -26,6 +26,91 @@ list, switching between roles, assigning a to-do to someone else, and
 re-sorting a shared list — so the underlying concept can be evaluated before
 any of it is real software.
 
+## Evaluation tasks
+
+Each role group below assumes you've switched "Viewing as" (top bar, or
+My settings) to one of that role's seeded people first.
+
+### Producer / Stage Manager interviews
+
+Suggested starting person: **Laura E** (Producer) or **Abby C** (Stage
+Manager).
+
+**1. Schedule an event and make sure it doesn't overlap another event in
+the same space**
+1. Open **Calendar** in the sidebar.
+2. Click **+ Create event**.
+3. Fill in a Title, Type, and Department.
+4. Pick a Date and Space that's already booked for an overlapping time —
+   e.g. **December 9** in the **Little Theatre** already has "Dress
+   rehearsal" booked 18:00–21:00, so a Start/End of 19:00–20:00 there will
+   conflict.
+5. Click **Create event**. A warning banner appears naming the
+   conflicting event, its time, and its space.
+6. Either change the time/space and submit again, or click **Create
+   anyway** to book over it regardless (the check is a warning, not a hard
+   block — that's intentional, see "What's shallow" below).
+
+**2. Review the Borrowing tracker to see where a department got its items**
+1. Open **Borrowing tracker** in the sidebar.
+2. Filter by **Department** to the department in question, or set
+   **Sort by Department** (Department and Status are each other's
+   secondary sort, so rows stay grouped by status within each department).
+3. Read the **Source** column on each row — that's where the item came
+   from (Costume stock, Props Co-op, Scene Shop, Theatre stock).
+4. Optionally also filter by **Source** or **Status** to narrow further.
+
+### Designer interviews
+
+Suggested starting person: **Amanda R** (Costume Designer) or **Chen-Chen
+MC** (Lighting Designer).
+
+**1. Create a piece list and add to it**
+1. Open **Documents** in the sidebar.
+2. Click **+ New document**.
+3. Enter a Title, pick your Department, and leave Kind as **Piece list**
+   (its default columns — Piece, Character, Source, Return by, Status —
+   show up greyed-out, ready to rename, remove, or add to).
+4. Click **Create document** — you land on the new document's page.
+5. Click **+ Add row**, fill in the cells, then **Save row**. Repeat for
+   more pieces, or click any existing cell to edit it in place (it saves
+   when you click away or press Enter).
+
+**2. Review upcoming tasks on your to-do list**
+1. Open **To-do list** in the sidebar — it defaults to your own tasks,
+   grouped into **Self-assigned**, **Assigned by others**, and **Assigned
+   to others**, sorted by due date.
+2. Check **Assigned by others** for anything a teammate has put on your
+   plate.
+3. Optionally filter by **Department**, or click a task's checkbox to
+   mark it done.
+
+### Coordinator interviews
+
+Suggested starting person: **Adele A** (Costume Coordinator) or **Makenna
+S** (Scenic Coordinator).
+
+**1. Add a meeting request to another user's to-do list**
+
+Either path works:
+- Open **Team & roles**, find the person, and click **Request meeting**
+  on their card ("Assign to" is pre-filled to them).
+- Open **To-do list** and click **+ Request meeting**, then pick the
+  person yourself in **Assign to**.
+
+Either way, fill in a Title, Due date, and Priority, then click **Send
+request**. Switch "Viewing as" to that person afterward to confirm it
+shows up under their **Assigned by others**.
+
+**2. Review a piece list and change how it's sorted**
+1. Open **Documents**, then open a Piece list document (e.g. "Costume
+   piece list").
+2. Use the **Sort by …** dropdown to change which column it sorts by, or
+   click a column heading directly.
+3. Click **Ascending**/**Descending** to flip the direction. (Sorting
+   here only changes your own view — it doesn't change the underlying
+   data or anyone else's view.)
+
 ## Implementation notes
 
 This app was built almost entirely by **Claude Code** (Anthropic's AI coding
@@ -184,6 +269,50 @@ few things intentionally don't work the way a real app would:
   hamburger menu below 900px, but the page layouts themselves are tuned for
   typical laptop widths; some tables and multi-column rows may still need
   horizontal scrolling on a phone-sized screen.
+
+## Features
+
+- **Overview** — role-personalized dashboard: opening-night countdown
+  banner, a filtered preview of Documents and of "My to-do list," and
+  "Upcoming events" for the next 7 days, each with a shortcut to create
+  more or view the full page.
+- **Calendar** — month grid with Previous/Next navigation, filter by
+  department and event type, create events (title, type, department,
+  date, start/end time, space), a live room-conflict warning when a new
+  event overlaps another one in the same space (with a "Create anyway"
+  override), a "Today" indicator, and due to-dos shown as chips on their
+  due date.
+- **To-do list** — filter by department and by person ("Viewing as," plus
+  an "All people" option for Exec); tasks group into Self-assigned,
+  Assigned by others, and Assigned to others; add, edit, delete, and
+  check off to-dos; priority tags (High/Medium/Low); a "Request meeting"
+  shortcut that adds a to-do with different copy/labels for the same flow.
+- **Documents** — filterable list by department; create a document by
+  picking a kind (Piece list / Build list / Notes), each with its own
+  default columns that can be renamed, removed, or added to before
+  creation (and more columns later); mark a document private to its own
+  department (+ Exec); edit or delete a document; a per-document page with
+  sortable columns, inline cell editing (click a cell → input/select,
+  saves on blur or Enter), adding/deleting rows, and adding columns.
+- **Borrowing tracker** — a live, read-only view computed from every
+  document's entries with status Confirmed, In hand, or Returned; filter
+  by department, source, and status; sort by any column, with Department
+  and Status set as each other's secondary sort; an inline-editable "Date
+  returned" cell.
+- **Team & roles** — the production roster with each person's title/bio
+  and a "Request meeting" button that opens the to-do form pre-addressed
+  to them.
+- **My settings / "Viewing as"** — switch which seeded person (and role)
+  you're simulating, from either the top bar or the My settings page;
+  every other page's default filters, to-do groupings, and document
+  visibility update to match whoever you're viewing as.
+- **Private documents** — any document can be scoped to its own
+  department (+ Exec); it's hidden from the Documents list, Overview, and
+  Borrowing tracker for anyone else, and opening its URL directly shows an
+  access-denied message instead of its contents.
+- **Shared chrome** — a sidebar that collapses behind a hamburger menu
+  below 900px, a breadcrumb showing the current production and page, a
+  (decorative) notification bell, and an avatar linking to My settings.
 
 ## Project structure
 
