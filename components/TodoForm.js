@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { useAppState, useCurrentPerson, allDepartments } from "@/lib/state";
+import { useAppState, useCurrentPerson, allDepartments, TODAY } from "@/lib/state";
 import styles from "./EventForm.module.css";
 
 export default function TodoForm({ meeting, defaultAssigneeId, editingTodo, onClose }) {
@@ -13,7 +13,7 @@ export default function TodoForm({ meeting, defaultAssigneeId, editingTodo, onCl
   const [assigneeId, setAssigneeId] = useState(
     editingTodo?.assigneeId ?? defaultAssigneeId ?? currentPerson.id
   );
-  const [dueDate, setDueDate] = useState(editingTodo?.dueDate ?? "2026-11-28");
+  const [dueDate, setDueDate] = useState(editingTodo?.dueDate ?? TODAY);
   const [department, setDepartment] = useState(editingTodo?.department ?? departments[0] ?? "Exec");
   const [priority, setPriority] = useState(editingTodo?.priority ?? "Medium");
 

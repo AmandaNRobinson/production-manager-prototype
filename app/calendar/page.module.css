@@ -51,6 +51,7 @@
 
 .day {
   background: var(--surface);
+  border: 1.5px solid transparent;
   border-radius: var(--radius-sm);
   min-height: 110px;
   padding: 8px;
@@ -61,14 +62,31 @@
 }
 
 .dayNumber {
+  display: flex;
+  align-items: center;
+  gap: 6px;
   font-size: 12px;
   color: var(--ink-soft);
   font-weight: 700;
   margin-bottom: 6px;
 }
 
+.dayToday {
+  background: #eef0f8;
+  border-color: var(--primary);
+}
+
 .dayToday .dayNumber {
-  color: var(--coral-dark);
+  color: var(--primary-dark);
+}
+
+.todayBadge {
+  background: var(--primary);
+  color: white;
+  border-radius: 999px;
+  padding: 1px 7px;
+  font-size: 10px;
+  letter-spacing: 0.02em;
 }
 
 .chip {

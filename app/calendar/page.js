@@ -13,6 +13,7 @@ import {
   priorityPillStyle,
   defaultDepartmentFilter,
   defaultTypeFilter,
+  TODAY,
 } from "@/lib/state";
 import styles from "./page.module.css";
 
@@ -36,8 +37,8 @@ function buildMonthGrid(year, month) {
 export default function CalendarPage() {
   const { state } = useAppState();
   const currentPerson = useCurrentPerson();
-  const [year, setYear] = useState(2026);
-  const [month, setMonth] = useState(10); // November (0-indexed)
+  const [year, setYear] = useState(() => Number(TODAY.slice(0, 4)));
+  const [month, setMonth] = useState(() => Number(TODAY.slice(5, 7)) - 1);
   const [department, setDepartment] = useState(() => defaultDepartmentFilter(currentPerson));
   const [type, setType] = useState(() => defaultTypeFilter(currentPerson));
   const [showForm, setShowForm] = useState(false);
@@ -133,8 +134,14 @@ export default function CalendarPage() {
         <div className={styles.grid}>
           {cells.map((date, i) =>
             date ? (
-              <div className={styles.day} key={date}>
-                <div className={styles.dayNumber}>{Number(date.slice(-2))}</div>
+              <div
+                className={`${styles.day} ${date === TODAY ? styles.dayToday : ""}`}
+                key={date}
+              >
+                <div className={styles.dayNumber}>
+                  {Number(date.slice(-2))}
+                  {date === TODAY && <span className={styles.todayBadge}>Today</span>}
+                </div>
                 {(eventsByDate.get(date) ?? [])
                   .sort((a, b) => a.start.localeCompare(b.start))
                   .map((e) => (
@@ -156,7 +163,14 @@ export default function CalendarPage() {
       </div>
 
       {showForm && (
-        <EventForm defaultDate={`${year}-${pad(month + 1)}-27`} onClose={() => setShowForm(false)} />
+        <EventForm
+          defaultDate={
+            `${year}-${pad(month + 1)}` === TODAY.slice(0, 7)
+              ? TODAY
+              : `${year}-${pad(month + 1)}-01`
+          }
+          onClose={() => setShowForm(false)}
+        />
       )}
     </PageShell>
   );

@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { useAppState, findOverlappingEvent, spaceName, allDepartments } from "@/lib/state";
+import { useAppState, findOverlappingEvent, spaceName, allDepartments, TODAY } from "@/lib/state";
 import styles from "./EventForm.module.css";
 
 const TYPES = ["Rehearsal", "Meeting", "Crew call", "Deadline"];
@@ -12,7 +12,7 @@ export default function EventForm({ defaultDate, onClose }) {
   const [type, setType] = useState(TYPES[0]);
   const departments = allDepartments(state).filter((d) => d !== "All departments");
   const [department, setDepartment] = useState(departments[0] ?? "Exec");
-  const [date, setDate] = useState(defaultDate || "2026-11-27");
+  const [date, setDate] = useState(defaultDate || TODAY);
   const [start, setStart] = useState("10:00");
   const [end, setEnd] = useState("11:00");
   const [spaceId, setSpaceId] = useState(state.spaces[0]?.id ?? "");

@@ -56,6 +56,9 @@ spec I wrote up front. Roughly:
   actually editable in place rather than only appendable.
 - Having the sidebar collapse behind a hamburger menu below 900px so page
   content gets the full width on small screens.
+- Moving the first week of seeded events/to-dos into December, adding a
+  few more through opening night, and defaulting the Calendar to December
+  with a "Today" indicator, since usability sessions will run in December.
 
 **Decisions Claude made (within that direction):**
 - The technical architecture: Next.js App Router, React Context for shared
@@ -72,6 +75,13 @@ spec I wrote up front. Roughly:
   check works, how the borrowing tracker filters, the edit/delete
   confirmation flow, how clicking a document cell swaps it for an input or
   select and saves on blur/Enter, etc.) and all component/file structure.
+- Using a fixed simulated "today" (`TODAY` in `lib/state.js`, currently
+  December 2, 2026) instead of the real device clock for the Calendar's
+  default month and "Today" marker. The real date would only line up with
+  December 2026 by coincidence, so a fixed date keeps the demo correct
+  no matter when a session actually runs; the opening-night countdown on
+  Overview is computed from this same constant so the two can't drift out
+  of sync.
 
 ## What's "shallow" (not fully implemented)
 

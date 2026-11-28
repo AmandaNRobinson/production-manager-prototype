@@ -16,6 +16,8 @@ import {
   typePillStyle,
   personName,
   personDepartment,
+  TODAY,
+  OPENING_NIGHT,
 } from "@/lib/state";
 import styles from "./page.module.css";
 
@@ -36,6 +38,10 @@ export default function OverviewPage() {
   const currentPerson = useCurrentPerson();
   const [department, setDepartment] = useState("All departments");
   const [type, setType] = useState("All types");
+
+  const daysToOpening = Math.round(
+    (new Date(`${OPENING_NIGHT}T00:00:00`) - new Date(`${TODAY}T00:00:00`)) / 86400000
+  );
 
   const documents = useMemo(
     () =>
@@ -85,7 +91,7 @@ export default function OverviewPage() {
             <strong>We&rsquo;re in rehearsal.</strong> Opening night is December 10.
           </>
         }
-        countdown="13 days to places"
+        countdown={`${daysToOpening} days to places`}
       />
 
       <div className={styles.grid}>
