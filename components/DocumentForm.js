@@ -1,9 +1,11 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useAppState, allDepartments } from "@/lib/state";
-import styles from "./EventForm.module.css";
+import { IconXmark } from "./icons";
+import formStyles from "./EventForm.module.css";
+import styles from "./DocumentForm.module.css";
 
 const KIND_COLUMNS = {
   "Piece list": [
@@ -26,16 +28,45 @@ const KIND_COLUMNS = {
   ],
 };
 
+function toColumnState(kind) {
+  return KIND_COLUMNS[kind].map((c) => ({ ...c, isDefault: true }));
+}
+
 export default function DocumentForm({ editingDocument, onClose }) {
   const { state, dispatch } = useAppState();
   const router = useRouter();
   const departments = allDepartments(state).filter((d) => d !== "All departments");
+  const nextUid = useRef(0);
 
   const [title, setTitle] = useState(editingDocument?.title ?? "");
   const [department, setDepartment] = useState(
     editingDocument?.department ?? departments[0] ?? "Exec"
   );
   const [kind, setKind] = useState(editingDocument?.kind ?? "Piece list");
+  const [columns, setColumns] = useState(() => toColumnState("Piece list"));
+
+  function handleKindChange(newKind) {
+    setKind(newKind);
+    setColumns(toColumnState(newKind));
+  }
+
+  function updateColumnLabel(index, label) {
+    setColumns((cols) =>
+      cols.map((c, i) => (i === index ? { ...c, label, isDefault: false } : c))
+    );
+  }
+
+  function removeColumn(index) {
+    setColumns((cols) => cols.filter((_, i) => i !== index));
+  }
+
+  function addColumn() {
+    nextUid.current += 1;
+    setColumns((cols) => [
+      ...cols,
+      { key: `col-${Date.now()}-${nextUid.current}`, label: "", isDefault: false },
+    ]);
+  }
 
   function handleSubmit(e) {
     e.preventDefault();
@@ -49,6 +80,9 @@ export default function DocumentForm({ editingDocument, onClose }) {
       onClose();
       return;
     }
+    const finalColumns = columns
+      .filter((c) => c.label.trim())
+      .map(({ key, label }) => ({ key, label: label.trim() }));
     const id = `d-${Date.now()}`;
     dispatch({
       type: "ADD_DOCUMENT",
@@ -57,7 +91,7 @@ export default function DocumentForm({ editingDocument, onClose }) {
         title,
         department,
         kind,
-        columns: KIND_COLUMNS[kind],
+        columns: finalColumns,
         entries: [],
       },
     });
@@ -66,17 +100,21 @@ export default function DocumentForm({ editingDocument, onClose }) {
   }
 
   return (
-    <div className={styles.backdrop} onClick={onClose}>
-      <form className={styles.panel} onClick={(e) => e.stopPropagation()} onSubmit={handleSubmit}>
+    <div className={formStyles.backdrop} onClick={onClose}>
+      <form
+        className={formStyles.panel}
+        onClick={(e) => e.stopPropagation()}
+        onSubmit={handleSubmit}
+      >
         <h2>{editingDocument ? "Edit document" : "New document"}</h2>
 
-        <div className={styles.field}>
+        <div className={formStyles.field}>
           <label>Title</label>
           <input value={title} onChange={(e) => setTitle(e.target.value)} required />
         </div>
 
-        <div className={styles.row}>
-          <div className={styles.field}>
+        <div className={formStyles.row}>
+          <div className={formStyles.field}>
             <label>Department</label>
             <select value={department} onChange={(e) => setDepartment(e.target.value)}>
               {departments.map((d) => (
@@ -85,9 +123,9 @@ export default function DocumentForm({ editingDocument, onClose }) {
             </select>
           </div>
           {!editingDocument && (
-            <div className={styles.field}>
+            <div className={formStyles.field}>
               <label>Kind</label>
-              <select value={kind} onChange={(e) => setKind(e.target.value)}>
+              <select value={kind} onChange={(e) => handleKindChange(e.target.value)}>
                 {Object.keys(KIND_COLUMNS).map((k) => (
                   <option key={k}>{k}</option>
                 ))}
@@ -96,7 +134,40 @@ export default function DocumentForm({ editingDocument, onClose }) {
           )}
         </div>
 
-        <div className={styles.actions}>
+        {!editingDocument && (
+          <div className={formStyles.field}>
+            <label>Columns</label>
+            <p className={styles.hint}>
+              Starting from {kind}&rsquo;s usual columns — rename or remove any of them, or
+              add your own. Greyed-out ones are just defaults waiting to be written over.
+            </p>
+            <div className={styles.columnList}>
+              {columns.map((col, i) => (
+                <div className={styles.columnRow} key={col.key}>
+                  <input
+                    className={col.isDefault ? styles.columnInputDefault : ""}
+                    value={col.label}
+                    placeholder="Column name"
+                    onChange={(e) => updateColumnLabel(i, e.target.value)}
+                  />
+                  <button
+                    type="button"
+                    className={styles.removeColBtn}
+                    onClick={() => removeColumn(i)}
+                    aria-label={`Remove ${col.label || "column"}`}
+                  >
+                    <IconXmark width={12} height={12} />
+                  </button>
+                </div>
+              ))}
+            </div>
+            <button type="button" className={styles.addColBtn} onClick={addColumn}>
+              + Add column
+            </button>
+          </div>
+        )}
+
+        <div className={formStyles.actions}>
           <button type="button" className="btn btn-secondary" onClick={onClose}>
             Cancel
           </button>

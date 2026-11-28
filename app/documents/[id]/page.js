@@ -65,6 +65,8 @@ export default function DocumentDetailPage({ params }) {
   const [draft, setDraft] = useState({});
   const [editingCell, setEditingCell] = useState(null); // { entryId, key } | null
   const [cellDraft, setCellDraft] = useState("");
+  const [addingColumn, setAddingColumn] = useState(false);
+  const [newColumnLabel, setNewColumnLabel] = useState("");
 
   const sortedEntries = useMemo(() => {
     if (!doc) return [];
@@ -124,6 +126,17 @@ export default function DocumentDetailPage({ params }) {
     if (window.confirm(`Delete row "${entry[doc.columns[0].key] || "this entry"}"?`)) {
       dispatch({ type: "DELETE_ENTRY", documentId: doc.id, entryId: entry.id });
     }
+  }
+
+  function saveColumn() {
+    if (!newColumnLabel.trim()) return;
+    dispatch({
+      type: "ADD_COLUMN",
+      documentId: doc.id,
+      column: { key: `col-${Date.now()}`, label: newColumnLabel.trim() },
+    });
+    setNewColumnLabel("");
+    setAddingColumn(false);
   }
 
   return (
@@ -236,20 +249,44 @@ export default function DocumentDetailPage({ params }) {
           </tbody>
         </table>
 
-        {adding ? (
-          <div className={styles.addRowBtn} style={{ display: "flex", gap: 10 }}>
-            <button className="btn btn-primary" onClick={saveRow}>
-              Save row
+        <div className={styles.bottomActions}>
+          {adding ? (
+            <div style={{ display: "flex", gap: 10 }}>
+              <button className="btn btn-primary" onClick={saveRow}>
+                Save row
+              </button>
+              <button className="btn btn-secondary" onClick={() => setAdding(false)}>
+                Cancel
+              </button>
+            </div>
+          ) : (
+            <button className="btn btn-secondary" onClick={startAdd}>
+              + Add row
             </button>
-            <button className="btn btn-secondary" onClick={() => setAdding(false)}>
-              Cancel
+          )}
+
+          {addingColumn ? (
+            <div style={{ display: "flex", gap: 10 }}>
+              <input
+                value={newColumnLabel}
+                onChange={(e) => setNewColumnLabel(e.target.value)}
+                placeholder="Column name"
+                autoFocus
+                onKeyDown={(e) => e.key === "Enter" && saveColumn()}
+              />
+              <button className="btn btn-primary" onClick={saveColumn}>
+                Add column
+              </button>
+              <button className="btn btn-secondary" onClick={() => setAddingColumn(false)}>
+                Cancel
+              </button>
+            </div>
+          ) : (
+            <button className="btn btn-secondary" onClick={() => setAddingColumn(true)}>
+              + Add column
             </button>
-          </div>
-        ) : (
-          <button className={`btn btn-secondary ${styles.addRowBtn}`} onClick={startAdd}>
-            + Add row
-          </button>
-        )}
+          )}
+        </div>
       </div>
     </PageShell>
   );

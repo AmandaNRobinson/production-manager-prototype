@@ -68,7 +68,10 @@ export default function DocumentsPage() {
         {documents.map((doc) => (
           <Link href={`/documents/${doc.id}`} key={doc.id} className={styles.row}>
             <div className={styles.topLine}>
-              <div className={styles.icon}>
+              <div
+                className={styles.icon}
+                style={{ color: departmentPillStyle(doc.department).color }}
+              >
                 <IconDocument width={17} height={17} />
               </div>
               <div className={styles.title}>{doc.title}</div>

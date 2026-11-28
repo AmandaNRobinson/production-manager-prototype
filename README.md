@@ -59,6 +59,15 @@ spec I wrote up front. Roughly:
 - Moving the first week of seeded events/to-dos into December, adding a
   few more through opening night, and defaulting the Calendar to December
   with a "Today" indicator, since usability sessions will run in December.
+- Limiting Overview's "Upcoming events" to about a week out (people can check
+  the full Calendar for anything further away), using the Exec department's
+  color for the "Today" indicator since it's otherwise unused on the
+  calendar, tinting each document's icon to match its department, and
+  bringing status tags into the same department-based color family as the
+  rest of the app while keeping their distinct outline styling.
+- Letting a document's columns be decided when it's created (starting from
+  its kind's usual columns, shown greyed-out until renamed or removed) and
+  letting more columns be added to a document later.
 
 **Decisions Claude made (within that direction):**
 - The technical architecture: Next.js App Router, React Context for shared
@@ -109,10 +118,11 @@ few things intentionally don't work the way a real app would:
   list — it's computed from whichever documents currently have entries with
   status "Confirmed" or "Collected." Editing an item means going to the
   document it actually lives in.
-- **Document structure is fixed at creation.** A document's columns are set
-  by its "kind" (Piece list / Build list / Notes) when it's created; editing
-  a document afterward only lets you change its title and department, not
-  add/remove/rename columns.
+- **Column labels can't be renamed after creation.** A document's columns
+  start from its "kind" (Piece list / Build list / Notes) and can be
+  renamed, removed, or added to at creation time, and more columns can be
+  added later from the document's own page — but an existing column's label
+  can't be edited after the document is created without recreating it.
 - **No form validation beyond basic required fields.** There's no duplicate
   checking, character limits, or server-side validation anywhere.
 - **"Request meeting" just adds a to-do.** It doesn't create a real calendar

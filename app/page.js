@@ -61,7 +61,11 @@ export default function OverviewPage() {
   );
 
   const eventsByDay = useMemo(() => {
+    const oneWeekOut = new Date(`${TODAY}T00:00:00`);
+    oneWeekOut.setDate(oneWeekOut.getDate() + 6);
+    const windowEnd = oneWeekOut.toISOString().slice(0, 10);
     const filtered = state.events
+      .filter((e) => e.date >= TODAY && e.date <= windowEnd)
       .filter((e) => department === "All departments" || e.department === department)
       .filter((e) => type === "All types" || e.type === type)
       .sort((a, b) => (a.date + a.start).localeCompare(b.date + b.start));
@@ -118,7 +122,10 @@ export default function OverviewPage() {
           </div>
           {documents.slice(0, 3).map((doc) => (
             <Link href={`/documents/${doc.id}`} key={doc.id} className={styles.docRow}>
-              <div className={styles.docIcon}>
+              <div
+                className={styles.docIcon}
+                style={{ color: departmentPillStyle(doc.department).color }}
+              >
                 <IconDocument width={17} height={17} />
               </div>
               <div>

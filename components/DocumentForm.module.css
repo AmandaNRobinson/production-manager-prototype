@@ -1,0 +1,58 @@
+.hint {
+  font-size: 12px;
+  color: var(--ink-soft);
+  margin: 2px 0 8px;
+}
+
+.columnList {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-bottom: 8px;
+}
+
+.columnRow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.columnRow input {
+  flex: 1;
+}
+
+.columnInputDefault {
+  color: var(--ink-soft);
+  font-style: italic;
+}
+
+.removeColBtn {
+  width: 28px;
+  height: 28px;
+  flex-shrink: 0;
+  border: 1.5px solid var(--border);
+  background: var(--surface);
+  color: var(--ink-soft);
+  border-radius: var(--radius-sm);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.removeColBtn:hover {
+  border-color: var(--coral-dark);
+  color: var(--coral-dark);
+}
+
+.addColBtn {
+  background: none;
+  border: none;
+  color: var(--primary-dark);
+  font-weight: 600;
+  font-size: 13px;
+  padding: 2px 0;
+}
+
+.addColBtn:hover {
+  text-decoration: underline;
+}
