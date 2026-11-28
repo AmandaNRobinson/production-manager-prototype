@@ -61,7 +61,7 @@ export default function BorrowingPage() {
             </thead>
             <tbody>
               {rows.map((r) => (
-                <tr key={r.id}>
+                <tr key={r.id} className={r.status === "Returned" ? styles.rowReturned : ""}>
                   <td>{r.item}</td>
                   <td>
                     <span className="pill" style={departmentPillStyle(r.department)}>
