@@ -5,6 +5,15 @@ usability study. It's a reimagined, functional rebuild of a hi-fi
 prototype I designed in Framer, which itself followed an earlier lo-fi
 wireframe I sketched in Figma. The production is **Antigone** (WPI Theatre).
 
+## Running locally
+
+```bash
+npm install
+npm run dev
+```
+
+Then open [http://localhost:3000](http://localhost:3000).
+
 ## What this is for
 
 The underlying research problem (see the project proposal) is that theater
@@ -45,6 +54,8 @@ spec I wrote up front. Roughly:
 - Letting Exec roles see every to-do at once on the To-do list (instead of
   only ever one person's list at a time), and making document entries
   actually editable in place rather than only appendable.
+- Having the sidebar collapse behind a hamburger menu below 900px so page
+  content gets the full width on small screens.
 
 **Decisions Claude made (within that direction):**
 - The technical architecture: Next.js App Router, React Context for shared
@@ -98,9 +109,10 @@ few things intentionally don't work the way a real app would:
   event or send any kind of notification — it's the same underlying to-do
   flow with different copy, to simulate "someone else put a task on your
   list."
-- **Responsiveness is desktop-first.** Layouts are tuned for typical laptop
-  widths; below roughly 900px, some tables and multi-column rows may need
-  horizontal scrolling.
+- **Responsiveness is desktop-first.** The sidebar collapses behind a
+  hamburger menu below 900px, but the page layouts themselves are tuned for
+  typical laptop widths; some tables and multi-column rows may still need
+  horizontal scrolling on a phone-sized screen.
 
 ## Project structure
 
@@ -144,12 +156,3 @@ lib/
   self-hosted as inline SVGs rather than loaded from a CDN.
 - Fonts: [Cal Sans](https://github.com/calcom/sans) (self-hosted, page
   titles only) and Inter (Google Fonts, everything else).
-
-## Running locally
-
-```bash
-npm install
-npm run dev
-```
-
-Then open [http://localhost:3000](http://localhost:3000).

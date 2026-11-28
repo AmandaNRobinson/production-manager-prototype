@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useAppState, useCurrentPerson } from "@/lib/state";
-import { IconBell } from "./icons";
+import { IconBell, IconBars } from "./icons";
 import styles from "./TopBar.module.css";
 
 function initials(name) {
@@ -25,6 +25,14 @@ export default function TopBar({ page }) {
 
   return (
     <header className={styles.bar}>
+      <button
+        type="button"
+        className={styles.menuBtn}
+        onClick={() => dispatch({ type: "TOGGLE_SIDEBAR" })}
+        aria-label="Open menu"
+      >
+        <IconBars width={16} height={16} />
+      </button>
       <div className={styles.breadcrumb}>
         <span>Antigone</span>
         <span>›</span>

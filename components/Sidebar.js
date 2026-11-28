@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { useAppState } from "@/lib/state";
 import {
   IconHome,
   IconCalendar,
@@ -11,6 +12,7 @@ import {
   IconUsers,
   IconGear,
   IconMask,
+  IconXmark,
 } from "./icons";
 import styles from "./Sidebar.module.css";
 
@@ -27,7 +29,7 @@ const productionLinks = [
   { href: "/settings", label: "My settings", Icon: IconGear },
 ];
 
-function NavGroup({ label, links, pathname }) {
+function NavGroup({ label, links, pathname, onNavigate }) {
   return (
     <div>
       <div className={styles.groupLabel}>{label}</div>
@@ -38,6 +40,7 @@ function NavGroup({ label, links, pathname }) {
             <Link
               key={href}
               href={href}
+              onClick={onNavigate}
               className={`${styles.navLink} ${active ? styles.navLinkActive : ""}`}
             >
               <Icon className={styles.navIcon} />
@@ -52,27 +55,47 @@ function NavGroup({ label, links, pathname }) {
 
 export default function Sidebar() {
   const pathname = usePathname();
+  const { state, dispatch } = useAppState();
+
+  function close() {
+    dispatch({ type: "SET_SIDEBAR_OPEN", open: false });
+  }
 
   return (
-    <nav className={styles.sidebar}>
-      <div className={styles.brand}>
-        <span className={styles.brandMark}>
-          <IconMask width={20} height={20} />
-        </span>
-        Production Manager
-      </div>
-
-      <div className={styles.productionSwitch}>
-        <div>
-          <div className={styles.productionLabel}>CURRENT PRODUCTION</div>
-          <div className={styles.productionName}>Antigone</div>
+    <>
+      {state.sidebarOpen && (
+        <div className={styles.backdrop} onClick={close} aria-hidden="true" />
+      )}
+      <nav className={`${styles.sidebar} ${state.sidebarOpen ? styles.open : ""}`}>
+        <div className={styles.brandRow}>
+          <div className={styles.brand}>
+            <span className={styles.brandMark}>
+              <IconMask width={20} height={20} />
+            </span>
+            Production Manager
+          </div>
+          <button
+            type="button"
+            className={styles.closeBtn}
+            onClick={close}
+            aria-label="Close menu"
+          >
+            <IconXmark width={16} height={16} />
+          </button>
         </div>
-      </div>
 
-      <NavGroup label="WORKSPACE" links={workspaceLinks} pathname={pathname} />
-      <NavGroup label="PRODUCTION" links={productionLinks} pathname={pathname} />
+        <div className={styles.productionSwitch}>
+          <div>
+            <div className={styles.productionLabel}>CURRENT PRODUCTION</div>
+            <div className={styles.productionName}>Antigone</div>
+          </div>
+        </div>
 
-      <div className={styles.footerNote}>WPI Theatre · Fall 2026</div>
-    </nav>
+        <NavGroup label="WORKSPACE" links={workspaceLinks} pathname={pathname} onNavigate={close} />
+        <NavGroup label="PRODUCTION" links={productionLinks} pathname={pathname} onNavigate={close} />
+
+        <div className={styles.footerNote}>WPI Theatre · Fall 2026</div>
+      </nav>
+    </>
   );
 }
