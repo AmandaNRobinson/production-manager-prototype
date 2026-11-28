@@ -10,61 +10,74 @@ import {
   getBorrowedEntries,
   departmentPillStyle,
   statusPillStyle,
+  STATUS_OPTIONS,
 } from "@/lib/state";
 import styles from "./page.module.css";
 
-function BorrowedTable({ rows, emptyText }) {
-  if (rows.length === 0) {
-    return <div className={styles.empty}>{emptyText}</div>;
+const SORT_OPTIONS = [
+  { key: "item", label: "Item" },
+  { key: "department", label: "Department" },
+  { key: "source", label: "Source" },
+  { key: "responsible", label: "Responsible" },
+  { key: "returnBy", label: "Return by" },
+  { key: "status", label: "Status" },
+  { key: "returnedOn", label: "Date returned" },
+];
+
+// Department and status are each other's secondary sort, so picking one
+// groups rows by it while still showing where each item sits on the
+// other axis (e.g. sorting by Department keeps each department's rows in
+// status order, so it's clear where everything stands in the process).
+const PAIRED_SECONDARY = { department: "status", status: "department" };
+
+function compareBy(key, a, b) {
+  if (key === "status") {
+    return STATUS_OPTIONS.indexOf(a.status) - STATUS_OPTIONS.indexOf(b.status);
   }
-  return (
-    <table className={styles.table}>
-      <thead>
-        <tr>
-          <th>Item</th>
-          <th>Department</th>
-          <th>Source</th>
-          <th>Responsible</th>
-          <th>Return by</th>
-          <th>Status</th>
-        </tr>
-      </thead>
-      <tbody>
-        {rows.map((r) => (
-          <tr key={r.id}>
-            <td>{r.item}</td>
-            <td>
-              <span className="pill" style={departmentPillStyle(r.department)}>
-                {r.department}
-              </span>
-            </td>
-            <td>{r.source}</td>
-            <td>{r.responsible}</td>
-            <td>{r.returnBy || "—"}</td>
-            <td>
-              <span className="pill" style={statusPillStyle(r.status)}>
-                {r.status}
-              </span>
-            </td>
-          </tr>
-        ))}
-      </tbody>
-    </table>
-  );
+  const av = (a[key] ?? "").toString();
+  const bv = (b[key] ?? "").toString();
+  return av.localeCompare(bv);
+}
+
+function sortRows(rows, sortKey, sortDir) {
+  const secondaryKey = PAIRED_SECONDARY[sortKey];
+  const sorted = [...rows].sort((a, b) => {
+    let cmp = compareBy(sortKey, a, b);
+    if (cmp === 0 && secondaryKey) cmp = compareBy(secondaryKey, a, b);
+    return cmp;
+  });
+  return sortDir === "asc" ? sorted : sorted.reverse();
 }
 
 export default function BorrowingPage() {
-  const { state } = useAppState();
+  const { state, dispatch } = useAppState();
   const [department, setDepartment] = useState("All departments");
   const [source, setSource] = useState("All sources");
+  const [status, setStatus] = useState("All statuses");
+  const [sortKey, setSortKey] = useState("department");
+  const [sortDir, setSortDir] = useState("asc");
+  const [editingId, setEditingId] = useState(null);
+  const [draftDate, setDraftDate] = useState("");
 
   const rows = useMemo(
-    () => getBorrowedEntries(state, { department, source }),
-    [state, department, source]
+    () => sortRows(getBorrowedEntries(state, { department, source, status }), sortKey, sortDir),
+    [state, department, source, status, sortKey, sortDir]
   );
 
-  const activeRows = useMemo(() => rows.filter((r) => r.status !== "Returned"), [rows]);
-  const returnedRows = useMemo(() => rows.filter((r) => r.status === "Returned"), [rows]);
+  function startEdit(row) {
+    setEditingId(row.id);
+    setDraftDate(row.returnedOn ?? "");
+  }
+
+  function commitEdit(row) {
+    dispatch({
+      type: "UPDATE_ENTRY",
+      documentId: row.documentId,
+      entryId: row.id,
+      patch: { returnedOn: draftDate },
+    });
+    setEditingId(null);
+  }
 
   return (
     <PageShell page="Borrowing tracker">
@@ -84,24 +97,83 @@ export default function BorrowingPage() {
                 <option key={s}>{s}</option>
               ))}
             </select>
+            <select value={status} onChange={(e) => setStatus(e.target.value)}>
+              <option>All statuses</option>
+              {STATUS_OPTIONS.map((s) => (
+                <option key={s}>{s}</option>
+              ))}
+            </select>
+            <select value={sortKey} onChange={(e) => setSortKey(e.target.value)}>
+              {SORT_OPTIONS.map((o) => (
+                <option key={o.key} value={o.key}>
+                  Sort by {o.label}
+                </option>
+              ))}
+            </select>
+            <button
+              type="button"
+              className="btn btn-secondary"
+              onClick={() => setSortDir(sortDir === "asc" ? "desc" : "asc")}
+            >
+              {sortDir === "asc" ? "Ascending" : "Descending"}
+            </button>
             <span className={styles.hint}>Filters work together</span>
           </div>
         </div>
 
-        <BorrowedTable rows={activeRows} emptyText="No borrowed items match these filters." />
-      </div>
-
-      <div className={styles.sectionGap} />
-
-      <div className={styles.tableCard}>
-        <div className={styles.head}>
-          <h2>Returned</h2>
-          <span className="pill" style={{ background: "var(--surface)" }}>
-            {returnedRows.length} items
-          </span>
-        </div>
-
-        <BorrowedTable rows={returnedRows} emptyText="Nothing returned yet." />
+        {rows.length === 0 ? (
+          <div className={styles.empty}>No borrowed items match these filters.</div>
+        ) : (
+          <table className={styles.table}>
+            <thead>
+              <tr>
+                <th>Item</th>
+                <th>Department</th>
+                <th>Source</th>
+                <th>Responsible</th>
+                <th>Return by</th>
+                <th>Status</th>
+                <th>Date returned</th>
+              </tr>
+            </thead>
+            <tbody>
+              {rows.map((r) => (
+                <tr key={r.id}>
+                  <td>{r.item}</td>
+                  <td>
+                    <span className="pill" style={departmentPillStyle(r.department)}>
+                      {r.department}
+                    </span>
+                  </td>
+                  <td>{r.source}</td>
+                  <td>{r.responsible}</td>
+                  <td>{r.returnBy || "—"}</td>
+                  <td>
+                    <span className="pill" style={statusPillStyle(r.status)}>
+                      {r.status}
+                    </span>
+                  </td>
+                  {editingId === r.id ? (
+                    <td>
+                      <input
+                        type="date"
+                        autoFocus
+                        value={draftDate}
+                        onChange={(e) => setDraftDate(e.target.value)}
+                        onBlur={() => commitEdit(r)}
+                        onKeyDown={(e) => e.key === "Enter" && commitEdit(r)}
+                      />
+                    </td>
+                  ) : (
+                    <td className={styles.editableCell} onClick={() => startEdit(r)}>
+                      {r.returnedOn || "—"}
+                    </td>
+                  )}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        )}
       </div>
     </PageShell>
   );

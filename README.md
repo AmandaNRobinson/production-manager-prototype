@@ -78,10 +78,21 @@ spec I wrote up front. Roughly:
   to mix up).
 - Adding a "Returned" status for the step after an item is picked up, so
   there's a way to mark that a borrowed piece has gone back to its source.
-  Returned items stay on the Borrowing tracker in their own "Returned"
-  section below the active one, instead of disappearing, so a team can
-  see at a glance that something was handled rather than wondering if it
-  was ever tracked.
+  Returned items stay in the same Borrowing tracker list (status already
+  makes them clear at a glance) rather than in a separate section, but the
+  tracker can now be sorted and filtered by status, so returned items can
+  still be grouped or hidden when that's useful.
+- Renaming "Ready" to "In hand" and swapping its color with "Confirmed,"
+  since "in hand" is clearer about what the status actually means (the
+  item is in the department's possession) than "ready" was.
+- Adding a "Date returned" column to the Borrowing tracker, editable the
+  same way as a document's own cells.
+- Making the Borrowing tracker sortable by any column, with Department and
+  Status set up as each other's secondary sort — sorting by Department
+  keeps each department's rows ordered by status (and vice versa), so
+  it's clear where everything stands in the process.
+- Adding a status filter to the Borrowing tracker, alongside the existing
+  department and source filters.
 
 **Decisions Claude made (within that direction):**
 - The technical architecture: Next.js App Router, React Context for shared
@@ -105,15 +116,15 @@ spec I wrote up front. Roughly:
   no matter when a session actually runs; the opening-night countdown on
   Overview is computed from this same constant so the two can't drift out
   of sync.
-- Folding the old "Received" status into "Ready" instead of keeping both:
-  for a built item (a scenic piece, a costume alteration) "Ready" already
-  meant "done and available," and for a borrowed item it meant the same
-  thing from the other direction ("picked up and available") — so having
-  separate labels for the same real-world state was adding a distinction
-  without a difference. Status options are "Draft," "In progress,"
-  "Confirmed," "Ready," and "Returned": five labels, same as before, but
-  each now means something different rather than two of them nearly
-  overlapping.
+- Folding the old "Received" status into "Ready" (since renamed to "In
+  hand") instead of keeping both: for a built item (a scenic piece, a
+  costume alteration) "ready" already meant "done and available," and for
+  a borrowed item it meant the same thing from the other direction
+  ("picked up and available") — so having separate labels for the same
+  real-world state was adding a distinction without a difference. Status
+  options are "Draft," "In progress," "Confirmed," "In hand," and
+  "Returned": five labels, same as before, but each now means something
+  different rather than two of them nearly overlapping.
 
 ## What's "shallow" (not fully implemented)
 

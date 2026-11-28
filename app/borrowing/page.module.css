@@ -56,6 +56,12 @@
   color: var(--ink-soft);
 }
 
-.sectionGap {
-  height: 20px;
+.editableCell {
+  cursor: pointer;
+  border-radius: 6px;
+  transition: background 0.15s ease;
+}
+
+.editableCell:hover {
+  background: var(--surface-sunken);
 }
