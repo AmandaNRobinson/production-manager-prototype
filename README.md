@@ -78,9 +78,10 @@ spec I wrote up front. Roughly:
   to mix up).
 - Adding a "Returned" status for the step after an item is picked up, so
   there's a way to mark that a borrowed piece has gone back to its source.
-  Returned items stay on the Borrowing tracker (sorted to the bottom,
-  dimmed) instead of disappearing, so a team can see at a glance that
-  something was handled rather than wondering if it was ever tracked.
+  Returned items stay on the Borrowing tracker in their own "Returned"
+  section below the active one, instead of disappearing, so a team can
+  see at a glance that something was handled rather than wondering if it
+  was ever tracked.
 
 **Decisions Claude made (within that direction):**
 - The technical architecture: Next.js App Router, React Context for shared

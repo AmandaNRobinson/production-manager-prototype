@@ -13,6 +13,46 @@ import {
 } from "@/lib/state";
 import styles from "./page.module.css";
 
+function BorrowedTable({ rows, emptyText }) {
+  if (rows.length === 0) {
+    return <div className={styles.empty}>{emptyText}</div>;
+  }
+  return (
+    <table className={styles.table}>
+      <thead>
+        <tr>
+          <th>Item</th>
+          <th>Department</th>
+          <th>Source</th>
+          <th>Responsible</th>
+          <th>Return by</th>
+          <th>Status</th>
+        </tr>
+      </thead>
+      <tbody>
+        {rows.map((r) => (
+          <tr key={r.id}>
+            <td>{r.item}</td>
+            <td>
+              <span className="pill" style={departmentPillStyle(r.department)}>
+                {r.department}
+              </span>
+            </td>
+            <td>{r.source}</td>
+            <td>{r.responsible}</td>
+            <td>{r.returnBy || "—"}</td>
+            <td>
+              <span className="pill" style={statusPillStyle(r.status)}>
+                {r.status}
+              </span>
+            </td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  );
+}
+
 export default function BorrowingPage() {
   const { state } = useAppState();
   const [department, setDepartment] = useState("All departments");
@@ -22,6 +62,9 @@ export default function BorrowingPage() {
     () => getBorrowedEntries(state, { department, source }),
     [state, department, source]
   );
+
+  const activeRows = useMemo(() => rows.filter((r) => r.status !== "Returned"), [rows]);
+  const returnedRows = useMemo(() => rows.filter((r) => r.status === "Returned"), [rows]);
 
   return (
     <PageShell page="Borrowing tracker">
@@ -45,42 +88,20 @@ export default function BorrowingPage() {
           </div>
         </div>
 
-        {rows.length === 0 ? (
-          <div className={styles.empty}>No borrowed items match these filters.</div>
-        ) : (
-          <table className={styles.table}>
-            <thead>
-              <tr>
-                <th>Item</th>
-                <th>Department</th>
-                <th>Source</th>
-                <th>Responsible</th>
-                <th>Return by</th>
-                <th>Status</th>
-              </tr>
-            </thead>
-            <tbody>
-              {rows.map((r) => (
-                <tr key={r.id} className={r.status === "Returned" ? styles.rowReturned : ""}>
-                  <td>{r.item}</td>
-                  <td>
-                    <span className="pill" style={departmentPillStyle(r.department)}>
-                      {r.department}
-                    </span>
-                  </td>
-                  <td>{r.source}</td>
-                  <td>{r.responsible}</td>
-                  <td>{r.returnBy || "—"}</td>
-                  <td>
-                    <span className="pill" style={statusPillStyle(r.status)}>
-                      {r.status}
-                    </span>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        )}
+        <BorrowedTable rows={activeRows} emptyText="No borrowed items match these filters." />
+      </div>
+
+      <div className={styles.sectionGap} />
+
+      <div className={styles.tableCard}>
+        <div className={styles.head}>
+          <h2>Returned</h2>
+          <span className="pill" style={{ background: "var(--surface)" }}>
+            {returnedRows.length} items
+          </span>
+        </div>
+
+        <BorrowedTable rows={returnedRows} emptyText="Nothing returned yet." />
       </div>
     </PageShell>
   );
