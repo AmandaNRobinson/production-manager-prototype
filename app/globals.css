@@ -19,11 +19,11 @@
   --priority-medium: #d9790e;
 
   --status-text: #fff;
-  --status-draft: #d6453f;
-  --status-inprogress: #e06423;
-  --status-confirmed: #d98c15;
-  --status-ready: #c69a1f;
-  --status-collected: #b08a1c;
+  --status-draft: #d85a50;
+  --status-inprogress: #ffc145;
+  --status-confirmed: #3f6b5b;
+  --status-ready: #6e9887;
+  --status-collected: #2f6fa8;
 
   --radius-sm: 8px;
   --radius-md: 12px;
