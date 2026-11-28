@@ -4,15 +4,24 @@ import { use, useMemo, useState } from "react";
 import Link from "next/link";
 import PageShell from "@/components/PageShell";
 import PageHeader from "@/components/PageHeader";
+import { IconTrash } from "@/components/icons";
 import { useAppState, departmentPillStyle, statusPillStyle } from "@/lib/state";
 import styles from "./page.module.css";
 
 const STATUS_OPTIONS = ["In progress", "Confirmed", "Ready", "Collected", "Draft"];
 
-function EntryField({ column, value, onChange }) {
+function EntryField({ column, value, onChange, onCommit, autoFocus }) {
   if (column.key === "status") {
     return (
-      <select className={styles.entryInput} value={value} onChange={(e) => onChange(e.target.value)}>
+      <select
+        className={styles.entryInput}
+        value={value}
+        autoFocus={autoFocus}
+        onChange={(e) => {
+          onChange(e.target.value);
+          onCommit?.(e.target.value);
+        }}
+      >
         <option value="">—</option>
         {STATUS_OPTIONS.map((s) => (
           <option key={s}>{s}</option>
@@ -26,7 +35,10 @@ function EntryField({ column, value, onChange }) {
         className={styles.entryInput}
         type="date"
         value={value}
+        autoFocus={autoFocus}
         onChange={(e) => onChange(e.target.value)}
+        onBlur={() => onCommit?.(value)}
+        onKeyDown={(e) => e.key === "Enter" && onCommit?.(value)}
       />
     );
   }
@@ -34,7 +46,10 @@ function EntryField({ column, value, onChange }) {
     <input
       className={styles.entryInput}
       value={value}
+      autoFocus={autoFocus}
       onChange={(e) => onChange(e.target.value)}
+      onBlur={() => onCommit?.(value)}
+      onKeyDown={(e) => e.key === "Enter" && onCommit?.(value)}
     />
   );
 }
@@ -48,6 +63,8 @@ export default function DocumentDetailPage({ params }) {
   const [sortDir, setSortDir] = useState("asc");
   const [adding, setAdding] = useState(false);
   const [draft, setDraft] = useState({});
+  const [editingCell, setEditingCell] = useState(null); // { entryId, key } | null
+  const [cellDraft, setCellDraft] = useState("");
 
   const sortedEntries = useMemo(() => {
     if (!doc) return [];
@@ -85,6 +102,28 @@ export default function DocumentDetailPage({ params }) {
       entry: { id: `en-${Date.now()}`, ...draft },
     });
     setAdding(false);
+  }
+
+  function startEditCell(entry, column) {
+    setEditingCell({ entryId: entry.id, key: column.key });
+    setCellDraft(entry[column.key] ?? "");
+  }
+
+  function commitCell(value) {
+    if (!editingCell) return;
+    dispatch({
+      type: "UPDATE_ENTRY",
+      documentId: doc.id,
+      entryId: editingCell.entryId,
+      patch: { [editingCell.key]: value },
+    });
+    setEditingCell(null);
+  }
+
+  function deleteRow(entry) {
+    if (window.confirm(`Delete row "${entry[doc.columns[0].key] || "this entry"}"?`)) {
+      dispatch({ type: "DELETE_ENTRY", documentId: doc.id, entryId: entry.id });
+    }
   }
 
   return (
@@ -128,23 +167,55 @@ export default function DocumentDetailPage({ params }) {
                   {c.label}
                 </th>
               ))}
+              <th />
             </tr>
           </thead>
           <tbody>
             {sortedEntries.map((entry, i) => (
               <tr key={entry.id}>
                 <td>{i + 1}</td>
-                {doc.columns.map((c) =>
-                  c.key === "status" && entry[c.key] ? (
-                    <td key={c.key}>
-                      <span className="pill" style={statusPillStyle(entry[c.key])}>
-                        {entry[c.key]}
-                      </span>
+                {doc.columns.map((c) => {
+                  const isEditing =
+                    editingCell?.entryId === entry.id && editingCell.key === c.key;
+                  if (isEditing) {
+                    return (
+                      <td key={c.key}>
+                        <EntryField
+                          column={c}
+                          value={cellDraft}
+                          onChange={setCellDraft}
+                          onCommit={commitCell}
+                          autoFocus
+                        />
+                      </td>
+                    );
+                  }
+                  return (
+                    <td
+                      key={c.key}
+                      className={styles.editableCell}
+                      onClick={() => startEditCell(entry, c)}
+                    >
+                      {c.key === "status" && entry[c.key] ? (
+                        <span className="pill" style={statusPillStyle(entry[c.key])}>
+                          {entry[c.key]}
+                        </span>
+                      ) : (
+                        entry[c.key] || "—"
+                      )}
                     </td>
-                  ) : (
-                    <td key={c.key}>{entry[c.key] || "—"}</td>
-                  )
-                )}
+                  );
+                })}
+                <td className={styles.rowDelete}>
+                  <button
+                    type="button"
+                    className={styles.iconBtn}
+                    onClick={() => deleteRow(entry)}
+                    aria-label="Delete row"
+                  >
+                    <IconTrash width={14} height={14} />
+                  </button>
+                </td>
               </tr>
             ))}
             {adding && (
@@ -159,6 +230,7 @@ export default function DocumentDetailPage({ params }) {
                     />
                   </td>
                 ))}
+                <td />
               </tr>
             )}
           </tbody>

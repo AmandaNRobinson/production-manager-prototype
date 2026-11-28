@@ -1,7 +1,7 @@
 # Production Manager
 
 An interactive hi-fi prototype of a theater production workspace, built for a
-usability study. It's a reimagined, functional rebuild of **Cue**, a hi-fi
+usability study. It's a reimagined, functional rebuild of a hi-fi
 prototype I designed in Framer, which itself followed an earlier lo-fi
 wireframe I sketched in Figma. The production is **Antigone** (WPI Theatre).
 
@@ -42,13 +42,16 @@ spec I wrote up front. Roughly:
   asking for specific adjustments.
 - The decision to make this a real interactive Next.js app instead of a
   static Framer export, and to push it to a private GitHub repo.
+- Letting Exec roles see every to-do at once on the To-do list (instead of
+  only ever one person's list at a time), and making document entries
+  actually editable in place rather than only appendable.
 
 **Decisions Claude made (within that direction):**
 - The technical architecture: Next.js App Router, React Context for shared
   state, and a data model where every document (piece list, build list,
   notes) shares one entry shape so the Borrowing tracker can be computed
   live from existing documents instead of being its own dataset.
-- Most seed content was pulled directly from the real Cue Framer prototype
+- Most seed content was pulled directly from the Framer prototype
   (via browser automation) rather than invented — event times/spaces,
   existing to-dos, and the original three documents. The two extra
   documents (Props list, House inventory) and their entries were invented by
@@ -56,7 +59,8 @@ spec I wrote up front. Roughly:
   worth reviewing.
 - The specific implementation of each interactive flow (how the room-conflict
   check works, how the borrowing tracker filters, the edit/delete
-  confirmation flow, etc.) and all component/file structure.
+  confirmation flow, how clicking a document cell swaps it for an input or
+  select and saves on blur/Enter, etc.) and all component/file structure.
 
 ## What's "shallow" (not fully implemented)
 

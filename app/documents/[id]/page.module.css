@@ -74,3 +74,35 @@
 .entryInput {
   width: 100%;
 }
+
+.editableCell {
+  cursor: pointer;
+  border-radius: 6px;
+  transition: background 0.15s ease;
+}
+
+.editableCell:hover {
+  background: var(--surface-sunken);
+}
+
+.rowDelete {
+  width: 1%;
+  white-space: nowrap;
+}
+
+.iconBtn {
+  width: 26px;
+  height: 26px;
+  border-radius: var(--radius-sm);
+  border: 1.5px solid var(--border);
+  background: var(--surface);
+  color: var(--ink-soft);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.iconBtn:hover {
+  border-color: var(--coral-dark);
+  color: var(--coral-dark);
+}

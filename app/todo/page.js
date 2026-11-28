@@ -79,16 +79,23 @@ function TodoGroup({ title, todos, metaFor, dispatch, emptyText, onEdit, onDelet
   );
 }
 
+function defaultViewingPersonId(person) {
+  // Exec oversees the whole production, so they start out seeing every
+  // to-do at once instead of just their own list.
+  if (person?.department === "Exec") return "all";
+  return person?.id;
+}
+
 export default function TodoPage() {
   const { state, dispatch } = useAppState();
   const currentPerson = useCurrentPerson();
   const [department, setDepartment] = useState(() => defaultTodoDepartmentFilter(currentPerson));
-  const [viewingPersonId, setViewingPersonId] = useState(currentPerson.id);
+  const [viewingPersonId, setViewingPersonId] = useState(() => defaultViewingPersonId(currentPerson));
   const [form, setForm] = useState(null); // null | "todo" | "meeting"
   const [editingTodo, setEditingTodo] = useState(null);
 
   useEffect(() => {
-    setViewingPersonId(currentPerson.id);
+    setViewingPersonId(defaultViewingPersonId(currentPerson));
   }, [currentPerson.id]);
 
   useEffect(() => {
@@ -97,13 +104,15 @@ export default function TodoPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [viewingPersonId]);
 
+  const viewingAll = viewingPersonId === "all";
+
   const todos = useMemo(
     () =>
       state.todos
-        .filter((t) => t.assigneeId === viewingPersonId)
+        .filter((t) => viewingAll || t.assigneeId === viewingPersonId)
         .filter((t) => department === "All departments" || t.department === department)
         .sort((a, b) => a.dueDate.localeCompare(b.dueDate)),
-    [state.todos, viewingPersonId, department]
+    [state.todos, viewingPersonId, viewingAll, department]
   );
 
   const selfAssigned = useMemo(
@@ -115,7 +124,7 @@ export default function TodoPage() {
     [todos]
   );
 
-  const viewingName = personName(state, viewingPersonId);
+  const viewingName = viewingAll ? "everyone" : personName(state, viewingPersonId);
 
   function handleDelete(t) {
     if (window.confirm(`Delete "${t.title}"?`)) {
@@ -141,7 +150,7 @@ export default function TodoPage() {
       />
 
       <div className={styles.toolbar}>
-        <h2>Assigned to {viewingName}</h2>
+        <h2>{viewingAll ? "All to-dos" : `Assigned to ${viewingName}`}</h2>
         <div className={styles.headActions}>
           <select value={department} onChange={(e) => setDepartment(e.target.value)}>
             {allDepartments(state).map((d) => (
@@ -149,6 +158,7 @@ export default function TodoPage() {
             ))}
           </select>
           <select value={viewingPersonId} onChange={(e) => setViewingPersonId(e.target.value)}>
+            {currentPerson.department === "Exec" && <option value="all">All people</option>}
             {state.people.map((p) => (
               <option key={p.id} value={p.id}>
                 {p.name}
@@ -158,29 +168,47 @@ export default function TodoPage() {
         </div>
       </div>
 
-      <TodoGroup
-        title="Self-assigned"
-        todos={selfAssigned}
-        metaFor={() => viewingName}
-        dispatch={dispatch}
-        emptyText="Nothing self-assigned yet."
-        onEdit={setEditingTodo}
-        onDelete={handleDelete}
-      />
+      {viewingAll ? (
+        <TodoGroup
+          title="All to-dos"
+          todos={todos}
+          metaFor={(t) =>
+            t.createdBy === t.assigneeId
+              ? personName(state, t.assigneeId)
+              : `${personName(state, t.assigneeId)} · requested by ${personName(state, t.createdBy)}`
+          }
+          dispatch={dispatch}
+          emptyText="Nothing on anyone's list yet."
+          onEdit={setEditingTodo}
+          onDelete={handleDelete}
+        />
+      ) : (
+        <>
+          <TodoGroup
+            title="Self-assigned"
+            todos={selfAssigned}
+            metaFor={() => viewingName}
+            dispatch={dispatch}
+            emptyText="Nothing self-assigned yet."
+            onEdit={setEditingTodo}
+            onDelete={handleDelete}
+          />
 
-      <div className={styles.groupGap} />
+          <div className={styles.groupGap} />
 
-      <TodoGroup
-        title="Assigned by others"
-        todos={fromOthers}
-        metaFor={(t) =>
-          `Requested by ${personName(state, t.createdBy)} · ${personDepartment(state, t.createdBy)}`
-        }
-        dispatch={dispatch}
-        emptyText="No requests from teammates yet."
-        onEdit={setEditingTodo}
-        onDelete={handleDelete}
-      />
+          <TodoGroup
+            title="Assigned by others"
+            todos={fromOthers}
+            metaFor={(t) =>
+              `Requested by ${personName(state, t.createdBy)} · ${personDepartment(state, t.createdBy)}`
+            }
+            dispatch={dispatch}
+            emptyText="No requests from teammates yet."
+            onEdit={setEditingTodo}
+            onDelete={handleDelete}
+          />
+        </>
+      )}
 
       {form && <TodoForm meeting={form === "meeting"} onClose={() => setForm(null)} />}
       {editingTodo && (
