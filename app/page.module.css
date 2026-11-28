@@ -85,6 +85,13 @@
   margin-right: 6px;
 }
 
+.docLock {
+  display: inline-flex;
+  vertical-align: middle;
+  margin-left: 6px;
+  color: var(--ink-soft);
+}
+
 .todoRow {
   display: flex;
   align-items: center;

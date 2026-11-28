@@ -80,11 +80,18 @@
   flex: 0 0 150px;
   display: flex;
   align-items: center;
+  gap: 8px;
 }
 
 .tagsCol :global(.pill) {
   font-size: 13px;
   padding: 5px 14px;
+}
+
+.lockIcon {
+  color: var(--ink-soft);
+  display: flex;
+  align-items: center;
 }
 
 .actionsCol {

@@ -5,6 +5,7 @@ import PageShell from "@/components/PageShell";
 import PageHeader from "@/components/PageHeader";
 import {
   useAppState,
+  useCurrentPerson,
   allDepartments,
   borrowingSources,
   getBorrowedEntries,
@@ -51,6 +52,7 @@ function sortRows(rows, sortKey, sortDir) {
 
 export default function BorrowingPage() {
   const { state, dispatch } = useAppState();
+  const currentPerson = useCurrentPerson();
   const [department, setDepartment] = useState("All departments");
   const [source, setSource] = useState("All sources");
   const [status, setStatus] = useState("All statuses");
@@ -60,8 +62,13 @@ export default function BorrowingPage() {
   const [draftDate, setDraftDate] = useState("");
 
   const rows = useMemo(
-    () => sortRows(getBorrowedEntries(state, { department, source, status }), sortKey, sortDir),
-    [state, department, source, status, sortKey, sortDir]
+    () =>
+      sortRows(
+        getBorrowedEntries(state, { department, source, status, person: currentPerson }),
+        sortKey,
+        sortDir
+      ),
+    [state, department, source, status, sortKey, sortDir, currentPerson]
   );
 
   function startEdit(row) {
@@ -93,7 +100,7 @@ export default function BorrowingPage() {
               ))}
             </select>
             <select value={source} onChange={(e) => setSource(e.target.value)}>
-              {borrowingSources(state).map((s) => (
+              {borrowingSources(state, currentPerson).map((s) => (
                 <option key={s}>{s}</option>
               ))}
             </select>

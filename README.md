@@ -96,6 +96,13 @@ spec I wrote up front. Roughly:
 - Documents now default to showing just the signed-in person's own
   department too, matching the Calendar and To-do list (Exec still
   defaults to "All departments").
+- Private documents: any document can be marked private to its own
+  department (and Exec), for sensitive information like costume
+  measurements or audition notes that shouldn't be visible to every
+  department. A private document is hidden from the Documents list, the
+  Overview page, and the Borrowing tracker for anyone outside that
+  department/Exec, and opening its URL directly shows an access-denied
+  message instead of its contents.
 
 **Decisions Claude made (within that direction):**
 - The technical architecture: Next.js App Router, React Context for shared
@@ -142,6 +149,13 @@ few things intentionally don't work the way a real app would:
   switches which seeded person you're simulating — there's no login, no
   passwords, and switching "accounts" is instant and has no real auth behind
   it.
+- **Private documents are a UI simulation, not real access control.**
+  Whether a private document is visible is decided entirely by whichever
+  person is currently selected in "Viewing as" — there's no server, no
+  session, and nothing stopping someone from just switching the dropdown
+  to see a document meant for another department. It's there to let
+  usability-test participants experience the *idea* of department-scoped
+  privacy, not to actually secure anything.
 - **Notifications are decorative.** The bell icon in the top bar doesn't open
   a real notification list.
 - **No real-time sync or multi-user testing.** Everything runs in one
@@ -153,8 +167,8 @@ few things intentionally don't work the way a real app would:
   outright, since the evaluation task is about *noticing* the conflict.
 - **Borrowing tracker is read-only and derived.** It isn't its own editable
   list — it's computed from whichever documents currently have entries with
-  status "Confirmed" or "Received." Editing an item means going to the
-  document it actually lives in.
+  status "Confirmed," "In hand," or "Returned." Editing an item means going
+  to the document it actually lives in.
 - **Column labels can't be renamed after creation.** A document's columns
   start from its "kind" (Piece list / Build list / Notes) and can be
   renamed, removed, or added to at creation time, and more columns can be

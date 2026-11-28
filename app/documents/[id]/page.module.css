@@ -27,6 +27,12 @@
   text-decoration: underline;
 }
 
+.lockIcon {
+  display: flex;
+  align-items: center;
+  color: var(--ink-soft);
+}
+
 .sortControls {
   display: flex;
   gap: 8px;

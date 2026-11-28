@@ -2,7 +2,7 @@
 
 import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { useAppState, allDepartments } from "@/lib/state";
+import { useAppState, allDepartments, privateDocAudience } from "@/lib/state";
 import { IconXmark } from "./icons";
 import formStyles from "./EventForm.module.css";
 import styles from "./DocumentForm.module.css";
@@ -32,6 +32,10 @@ function toColumnState(kind) {
   return KIND_COLUMNS[kind].map((c) => ({ ...c, isDefault: true }));
 }
 
+function privacyLabel(department) {
+  return `Private — only visible to ${privateDocAudience(department)}`;
+}
+
 export default function DocumentForm({ editingDocument, onClose }) {
   const { state, dispatch } = useAppState();
   const router = useRouter();
@@ -44,6 +48,7 @@ export default function DocumentForm({ editingDocument, onClose }) {
   );
   const [kind, setKind] = useState(editingDocument?.kind ?? "Piece list");
   const [columns, setColumns] = useState(() => toColumnState("Piece list"));
+  const [isPrivate, setIsPrivate] = useState(editingDocument?.visibility === "private");
 
   function handleKindChange(newKind) {
     setKind(newKind);
@@ -71,11 +76,12 @@ export default function DocumentForm({ editingDocument, onClose }) {
   function handleSubmit(e) {
     e.preventDefault();
     if (!title.trim()) return;
+    const visibility = isPrivate ? "private" : "shared";
     if (editingDocument) {
       dispatch({
         type: "UPDATE_DOCUMENT",
         documentId: editingDocument.id,
-        patch: { title, department },
+        patch: { title, department, visibility },
       });
       onClose();
       return;
@@ -91,6 +97,7 @@ export default function DocumentForm({ editingDocument, onClose }) {
         title,
         department,
         kind,
+        visibility,
         columns: finalColumns,
         entries: [],
       },
@@ -133,6 +140,15 @@ export default function DocumentForm({ editingDocument, onClose }) {
             </div>
           )}
         </div>
+
+        <label className={styles.checkboxRow}>
+          <input
+            type="checkbox"
+            checked={isPrivate}
+            onChange={(e) => setIsPrivate(e.target.checked)}
+          />
+          {privacyLabel(department)}
+        </label>
 
         {!editingDocument && (
           <div className={formStyles.field}>

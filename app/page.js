@@ -5,7 +5,7 @@ import Link from "next/link";
 import PageShell from "@/components/PageShell";
 import PageHeader from "@/components/PageHeader";
 import StatusBanner from "@/components/StatusBanner";
-import { IconDocument, IconCheck } from "@/components/icons";
+import { IconDocument, IconLock, IconCheck } from "@/components/icons";
 import {
   useAppState,
   useCurrentPerson,
@@ -16,6 +16,8 @@ import {
   typePillStyle,
   personName,
   personDepartment,
+  canViewDocument,
+  privateDocAudience,
   TODAY,
   OPENING_NIGHT,
 } from "@/lib/state";
@@ -45,10 +47,10 @@ export default function OverviewPage() {
 
   const documents = useMemo(
     () =>
-      state.documents.filter(
-        (d) => department === "All departments" || d.department === department
-      ),
-    [state.documents, department]
+      state.documents
+        .filter((d) => canViewDocument(currentPerson, d))
+        .filter((d) => department === "All departments" || d.department === department),
+    [state.documents, department, currentPerson]
   );
 
   const myTodos = useMemo(
@@ -135,6 +137,14 @@ export default function OverviewPage() {
                     {doc.department}
                   </span>{" "}
                   · {doc.entries.length} entries
+                  {doc.visibility === "private" && (
+                    <span
+                      className={styles.docLock}
+                      title={`Private — only visible to ${privateDocAudience(doc.department)}`}
+                    >
+                      <IconLock width={11} height={11} />
+                    </span>
+                  )}
                 </div>
               </div>
             </Link>

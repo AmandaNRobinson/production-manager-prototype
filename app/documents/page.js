@@ -5,13 +5,15 @@ import Link from "next/link";
 import PageShell from "@/components/PageShell";
 import PageHeader from "@/components/PageHeader";
 import DocumentForm from "@/components/DocumentForm";
-import { IconDocument, IconPencil, IconTrash } from "@/components/icons";
+import { IconDocument, IconLock, IconPencil, IconTrash } from "@/components/icons";
 import {
   useAppState,
   useCurrentPerson,
   allDepartments,
   departmentPillStyle,
   defaultOwnDepartmentFilter,
+  canViewDocument,
+  privateDocAudience,
 } from "@/lib/state";
 import styles from "./page.module.css";
 
@@ -43,10 +45,10 @@ export default function DocumentsPage() {
 
   const documents = useMemo(
     () =>
-      state.documents.filter(
-        (d) => department === "All departments" || d.department === department
-      ),
-    [state.documents, department]
+      state.documents
+        .filter((d) => canViewDocument(currentPerson, d))
+        .filter((d) => department === "All departments" || d.department === department),
+    [state.documents, department, currentPerson]
   );
 
   return (
@@ -91,6 +93,14 @@ export default function DocumentsPage() {
                 <span className="pill" style={departmentPillStyle(doc.department)}>
                   {doc.department}
                 </span>
+                {doc.visibility === "private" && (
+                  <span
+                    className={styles.lockIcon}
+                    title={`Private — only visible to ${privateDocAudience(doc.department)}`}
+                  >
+                    <IconLock width={13} height={13} />
+                  </span>
+                )}
               </div>
               <div className={styles.actionsCol}>
                 <button
@@ -112,7 +122,8 @@ export default function DocumentsPage() {
               </div>
             </div>
             <div className={styles.meta}>
-              {doc.entries.length} entries · Shared document
+              {doc.entries.length} entries ·{" "}
+              {doc.visibility === "private" ? "Private document" : "Shared document"}
             </div>
           </Link>
         ))}

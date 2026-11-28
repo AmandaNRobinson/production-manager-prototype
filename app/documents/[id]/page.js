@@ -4,8 +4,16 @@ import { use, useMemo, useState } from "react";
 import Link from "next/link";
 import PageShell from "@/components/PageShell";
 import PageHeader from "@/components/PageHeader";
-import { IconTrash } from "@/components/icons";
-import { useAppState, departmentPillStyle, statusPillStyle, STATUS_OPTIONS } from "@/lib/state";
+import { IconLock, IconTrash } from "@/components/icons";
+import {
+  useAppState,
+  useCurrentPerson,
+  departmentPillStyle,
+  statusPillStyle,
+  STATUS_OPTIONS,
+  canViewDocument,
+  privateDocAudience,
+} from "@/lib/state";
 import styles from "./page.module.css";
 
 function EntryField({ column, value, onChange, onCommit, autoFocus }) {
@@ -55,6 +63,7 @@ function EntryField({ column, value, onChange, onCommit, autoFocus }) {
 export default function DocumentDetailPage({ params }) {
   const { id } = use(params);
   const { state, dispatch } = useAppState();
+  const currentPerson = useCurrentPerson();
   const doc = state.documents.find((d) => d.id === id);
 
   const [sortKey, setSortKey] = useState(doc?.columns[0]?.key);
@@ -81,6 +90,20 @@ export default function DocumentDetailPage({ params }) {
     return (
       <PageShell page="Documents">
         <p>Document not found.</p>
+        <Link href="/documents" className="btn btn-secondary">
+          Back to documents
+        </Link>
+      </PageShell>
+    );
+  }
+
+  if (!canViewDocument(currentPerson, doc)) {
+    return (
+      <PageShell page="Documents">
+        <p>
+          This document is private to {privateDocAudience(doc.department)}. Switch "Viewing as"
+          to someone in that group to open it.
+        </p>
         <Link href="/documents" className="btn btn-secondary">
           Back to documents
         </Link>
@@ -148,6 +171,14 @@ export default function DocumentDetailPage({ params }) {
             <span className="pill" style={departmentPillStyle(doc.department)}>
               {doc.department}
             </span>
+            {doc.visibility === "private" && (
+              <span
+                className={styles.lockIcon}
+                title={`Private — only visible to ${privateDocAudience(doc.department)}`}
+              >
+                <IconLock width={14} height={14} />
+              </span>
+            )}
           </div>
           <div className={styles.sortControls}>
             <select value={sortKey} onChange={(e) => setSortKey(e.target.value)}>
