@@ -26,7 +26,7 @@ const KIND_COLUMNS = {
   ],
 };
 
-export default function NewDocumentForm({ editingDocument, onClose }) {
+export default function DocumentForm({ editingDocument, onClose }) {
   const { state, dispatch } = useAppState();
   const router = useRouter();
   const departments = allDepartments(state).filter((d) => d !== "All departments");

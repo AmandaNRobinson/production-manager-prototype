@@ -4,7 +4,7 @@ import { useMemo, useState } from "react";
 import Link from "next/link";
 import PageShell from "@/components/PageShell";
 import PageHeader from "@/components/PageHeader";
-import NewDocumentForm from "@/components/NewDocumentForm";
+import DocumentForm from "@/components/DocumentForm";
 import { IconDocument, IconPencil, IconTrash } from "@/components/icons";
 import { useAppState, allDepartments, departmentPillStyle } from "@/lib/state";
 import styles from "./page.module.css";
@@ -67,45 +67,45 @@ export default function DocumentsPage() {
         </div>
         {documents.map((doc) => (
           <Link href={`/documents/${doc.id}`} key={doc.id} className={styles.row}>
-            <div className={styles.icon}>
-              <IconDocument width={17} height={17} />
-            </div>
-            <div className={styles.content}>
+            <div className={styles.topLine}>
+              <div className={styles.icon}>
+                <IconDocument width={17} height={17} />
+              </div>
               <div className={styles.title}>{doc.title}</div>
-              <div className={styles.meta}>
-                {doc.entries.length} entries · Shared document
+              <div className={styles.tagsCol}>
+                <span className="pill" style={departmentPillStyle(doc.department)}>
+                  {doc.department}
+                </span>
+              </div>
+              <div className={styles.actionsCol}>
+                <button
+                  type="button"
+                  className={styles.iconBtn}
+                  onClick={(e) => handleEdit(e, doc)}
+                  aria-label={`Edit ${doc.title}`}
+                >
+                  <IconPencil width={15} height={15} />
+                </button>
+                <button
+                  type="button"
+                  className={styles.iconBtn}
+                  onClick={(e) => handleDelete(e, doc)}
+                  aria-label={`Delete ${doc.title}`}
+                >
+                  <IconTrash width={15} height={15} />
+                </button>
               </div>
             </div>
-            <div className={styles.tagsCol}>
-              <span className="pill" style={departmentPillStyle(doc.department)}>
-                {doc.department}
-              </span>
-            </div>
-            <div className={styles.actionsCol}>
-              <button
-                type="button"
-                className={styles.iconBtn}
-                onClick={(e) => handleEdit(e, doc)}
-                aria-label={`Edit ${doc.title}`}
-              >
-                <IconPencil width={15} height={15} />
-              </button>
-              <button
-                type="button"
-                className={styles.iconBtn}
-                onClick={(e) => handleDelete(e, doc)}
-                aria-label={`Delete ${doc.title}`}
-              >
-                <IconTrash width={15} height={15} />
-              </button>
+            <div className={styles.meta}>
+              {doc.entries.length} entries · Shared document
             </div>
           </Link>
         ))}
       </div>
 
-      {showForm && <NewDocumentForm onClose={() => setShowForm(false)} />}
+      {showForm && <DocumentForm onClose={() => setShowForm(false)} />}
       {editingDocument && (
-        <NewDocumentForm editingDocument={editingDocument} onClose={() => setEditingDocument(null)} />
+        <DocumentForm editingDocument={editingDocument} onClose={() => setEditingDocument(null)} />
       )}
     </PageShell>
   );

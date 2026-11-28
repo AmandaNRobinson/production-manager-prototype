@@ -31,8 +31,8 @@
 
 .row {
   display: flex;
-  align-items: center;
-  gap: 14px;
+  flex-direction: column;
+  gap: 8px;
   padding: 16px 20px;
   border-bottom: 1px solid var(--border);
   transition: background 0.15s ease;
@@ -44,6 +44,12 @@
 
 .row:last-child {
   border-bottom: none;
+}
+
+.topLine {
+  display: flex;
+  align-items: center;
+  gap: 16px;
 }
 
 .icon {
@@ -58,16 +64,14 @@
   flex-shrink: 0;
 }
 
-.content {
-  flex: 0 0 260px;
-  min-width: 0;
-}
-
 .title {
+  flex: 0 0 244px;
+  min-width: 0;
   font-weight: 600;
 }
 
 .meta {
+  margin-left: 52px;
   font-size: 13px;
   color: var(--ink-soft);
 }

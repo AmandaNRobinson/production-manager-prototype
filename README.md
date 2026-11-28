@@ -1,0 +1,151 @@
+# Production Manager
+
+An interactive hi-fi prototype of a theater production workspace, built for a
+usability study. It's a reimagined, functional rebuild of **Cue**, a hi-fi
+prototype I designed in Framer, which itself followed an earlier lo-fi
+wireframe I sketched in Figma. The production is **Antigone** (WPI Theatre).
+
+## What this is for
+
+The underlying research problem (see the project proposal) is that theater
+productions track schedules, piece lists, and borrowed items across Slack and
+a shared Drive, which breaks down because different roles need different
+views of the same information. This prototype exists to let four to six
+interview subjects walk through specific tasks — scheduling an event and
+catching a room conflict, reviewing a borrowing tracker, creating a piece
+list, switching between roles, assigning a to-do to someone else, and
+re-sorting a shared list — so the underlying concept can be evaluated before
+any of it is real software.
+
+## Implementation notes
+
+This app was built almost entirely by **Claude Code** (Anthropic's AI coding
+agent), working conversationally from my direction rather than from a
+spec I wrote up front. Roughly:
+
+**Decisions that were mine:**
+- The overall concept, the evaluation tasks, and the data model it needed to
+  support (from my project proposal).
+- The real team roster, roles, and departments (Abby C, Laura E, Amanda R,
+  Adele A, Chen-Chen MC, Makenna S).
+- Which role defaults to seeing which departments/event types on the
+  Calendar and To-do list (e.g. Exec sees everything; Coordinators default to
+  all-department crew calls on the calendar, but their own department on the
+  to-do list).
+- The color palette (including several rounds of revisions — the specific
+  reds/oranges/yellows for status tags, the outline treatment for priority
+  tags, and the per-department colors), the fonts (Cal Sans for titles,
+  Inter for everything else), and the Font Awesome icon set.
+- Most of the layout/spacing/alignment feedback (tag and button alignment,
+  spacing between sections, breadcrumb hover states, favicon, avatar linking
+  to settings, etc.) came from reviewing screenshots of what Claude built and
+  asking for specific adjustments.
+- The decision to make this a real interactive Next.js app instead of a
+  static Framer export, and to push it to a private GitHub repo.
+
+**Decisions Claude made (within that direction):**
+- The technical architecture: Next.js App Router, React Context for shared
+  state, and a data model where every document (piece list, build list,
+  notes) shares one entry shape so the Borrowing tracker can be computed
+  live from existing documents instead of being its own dataset.
+- Most seed content was pulled directly from the real Cue Framer prototype
+  (via browser automation) rather than invented — event times/spaces,
+  existing to-dos, and the original three documents. The two extra
+  documents (Props list, House inventory) and their entries were invented by
+  Claude to give the Borrowing tracker enough cross-department data to be
+  worth reviewing.
+- The specific implementation of each interactive flow (how the room-conflict
+  check works, how the borrowing tracker filters, the edit/delete
+  confirmation flow, etc.) and all component/file structure.
+
+## What's "shallow" (not fully implemented)
+
+This is a prototype for a moderated usability study, not a real product. A
+few things intentionally don't work the way a real app would:
+
+- **No backend, no persistence.** All data lives in memory (React state) and
+  resets to the seeded data on a full page reload. This was a deliberate
+  choice — state should persist while clicking between pages during one
+  interview, but reset cleanly before the next person's session.
+- **No real accounts.** "Viewing as" / My settings is a dropdown that
+  switches which seeded person you're simulating — there's no login, no
+  passwords, and switching "accounts" is instant and has no real auth behind
+  it.
+- **Notifications are decorative.** The bell icon in the top bar doesn't open
+  a real notification list.
+- **No real-time sync or multi-user testing.** Everything runs in one
+  browser tab's memory; there's no way for two people to use it
+  "simultaneously" and see each other's changes.
+- **Event conflict detection is a warning, not a hard block.** Creating an
+  event that overlaps another one in the same space shows a warning and
+  requires a second click to confirm — it does not prevent the booking
+  outright, since the evaluation task is about *noticing* the conflict.
+- **Borrowing tracker is read-only and derived.** It isn't its own editable
+  list — it's computed from whichever documents currently have entries with
+  status "Confirmed" or "Collected." Editing an item means going to the
+  document it actually lives in.
+- **Document structure is fixed at creation.** A document's columns are set
+  by its "kind" (Piece list / Build list / Notes) when it's created; editing
+  a document afterward only lets you change its title and department, not
+  add/remove/rename columns.
+- **No form validation beyond basic required fields.** There's no duplicate
+  checking, character limits, or server-side validation anywhere.
+- **"Request meeting" just adds a to-do.** It doesn't create a real calendar
+  event or send any kind of notification — it's the same underlying to-do
+  flow with different copy, to simulate "someone else put a task on your
+  list."
+- **Responsiveness is desktop-first.** Layouts are tuned for typical laptop
+  widths; below roughly 900px, some tables and multi-column rows may need
+  horizontal scrolling.
+
+## Project structure
+
+Next.js requires each route's file to be named exactly `page.js`, so the
+*folder* name is what tells you which page it is:
+
+```
+app/
+  page.js              Overview ("/")
+  calendar/page.js     Calendar
+  todo/page.js         To-do list
+  documents/page.js    Documents (list)
+  documents/[id]/page.js  A single document's entries
+  borrowing/page.js    Borrowing tracker
+  team/page.js         Team & roles
+  settings/page.js     My settings
+  layout.js            Root layout (sidebar + shared state provider)
+  globals.css          Palette, fonts, shared .btn/.pill/.card styles
+  icon.svg             Favicon
+  fonts/               Self-hosted Cal Sans font file + its license
+
+components/
+  Sidebar.js, TopBar.js, PageShell.js, PageHeader.js   Shared page chrome
+  EventForm.js, TodoForm.js, DocumentForm.js           Create/edit modals
+  StatusBanner.js                                      The "opening night" banner
+  icons.js                                             Font Awesome icon set
+
+lib/
+  state.js             All shared state: seed data, the reducer, and
+                        every selector/helper (department colors, default
+                        filters, the borrowing-tracker computation, etc.)
+```
+
+## Tech stack
+
+- [Next.js](https://nextjs.org) (App Router), plain JavaScript (no
+  TypeScript) and CSS Modules — no UI framework.
+- Shared state via React Context + `useReducer` (`lib/state.js`) — no
+  database, no API routes.
+- Icons from [Font Awesome Free](https://fontawesome.com) (solid style),
+  self-hosted as inline SVGs rather than loaded from a CDN.
+- Fonts: [Cal Sans](https://github.com/calcom/sans) (self-hosted, page
+  titles only) and Inter (Google Fonts, everything else).
+
+## Running locally
+
+```bash
+npm install
+npm run dev
+```
+
+Then open [http://localhost:3000](http://localhost:3000).
