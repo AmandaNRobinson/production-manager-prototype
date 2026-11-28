@@ -74,9 +74,10 @@ spec I wrote up front. Roughly:
   view — the assignee's "Assigned by others" and a new "Assigned to
   others" section for whoever created it.
 - Giving each document-entry status its own distinct color (rather than
-  reusing department colors, which made "Confirmed" and the old
-  "Collected" too easy to mix up), and renaming "Collected" to "Received"
-  since it was unclear what it meant.
+  reusing department colors, which made similar-sounding statuses too easy
+  to mix up).
+- Adding a "Returned" status for the step after an item is picked up, so
+  there's a way to mark that a borrowed piece has gone back to its source.
 
 **Decisions Claude made (within that direction):**
 - The technical architecture: Next.js App Router, React Context for shared
@@ -100,14 +101,15 @@ spec I wrote up front. Roughly:
   no matter when a session actually runs; the opening-night countdown on
   Overview is computed from this same constant so the two can't drift out
   of sync.
-- Renaming "Collected" to "Received" rather than "Returned," which I
-  considered but didn't use: the status has always meant "we now have the
-  item in hand," which is what still counts toward the Borrowing tracker.
-  "Returned" would describe the opposite moment (giving it back after the
-  show), so using it here would have been confusing in the other
-  direction. If a later-stage "the item went back to its owner" status is
-  wanted, that'd be a new, separate status rather than a rename of this
-  one.
+- Folding the old "Received" status into "Ready" instead of keeping both:
+  for a built item (a scenic piece, a costume alteration) "Ready" already
+  meant "done and available," and for a borrowed item it meant the same
+  thing from the other direction ("picked up and available") — so having
+  separate labels for the same real-world state was adding a distinction
+  without a difference. Status options are "Draft," "In progress,"
+  "Confirmed," "Ready," and "Returned": five labels, same as before, but
+  each now means something different rather than two of them nearly
+  overlapping.
 
 ## What's "shallow" (not fully implemented)
 

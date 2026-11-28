@@ -8,7 +8,7 @@ import { IconTrash } from "@/components/icons";
 import { useAppState, departmentPillStyle, statusPillStyle } from "@/lib/state";
 import styles from "./page.module.css";
 
-const STATUS_OPTIONS = ["Draft", "In progress", "Confirmed", "Ready", "Received"];
+const STATUS_OPTIONS = ["Draft", "In progress", "Confirmed", "Ready", "Returned"];
 
 function EntryField({ column, value, onChange, onCommit, autoFocus }) {
   if (column.key === "status") {
