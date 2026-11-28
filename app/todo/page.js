@@ -80,9 +80,9 @@ function TodoGroup({ title, todos, metaFor, dispatch, emptyText, onEdit, onDelet
 }
 
 function defaultViewingPersonId(person) {
-  // Exec oversees the whole production, so they start out seeing every
-  // to-do at once instead of just their own list.
-  if (person?.department === "Exec") return "all";
+  // Everyone, Exec included, starts out seeing their own list first; the
+  // "All people" option (offered to Exec) is an explicit switch, not a
+  // default.
   return person?.id;
 }
 
@@ -109,7 +109,10 @@ export default function TodoPage() {
   const todos = useMemo(
     () =>
       state.todos
-        .filter((t) => viewingAll || t.assigneeId === viewingPersonId)
+        .filter(
+          (t) =>
+            viewingAll || t.assigneeId === viewingPersonId || t.createdBy === viewingPersonId
+        )
         .filter((t) => department === "All departments" || t.department === department)
         .sort((a, b) => a.dueDate.localeCompare(b.dueDate)),
     [state.todos, viewingPersonId, viewingAll, department]
@@ -120,8 +123,12 @@ export default function TodoPage() {
     [todos]
   );
   const fromOthers = useMemo(
-    () => todos.filter((t) => t.createdBy !== t.assigneeId),
-    [todos]
+    () => todos.filter((t) => t.assigneeId === viewingPersonId && t.createdBy !== t.assigneeId),
+    [todos, viewingPersonId]
+  );
+  const toOthers = useMemo(
+    () => todos.filter((t) => t.createdBy === viewingPersonId && t.assigneeId !== viewingPersonId),
+    [todos, viewingPersonId]
   );
 
   const viewingName = viewingAll ? "everyone" : personName(state, viewingPersonId);
@@ -204,6 +211,18 @@ export default function TodoPage() {
             }
             dispatch={dispatch}
             emptyText="No requests from teammates yet."
+            onEdit={setEditingTodo}
+            onDelete={handleDelete}
+          />
+
+          <div className={styles.groupGap} />
+
+          <TodoGroup
+            title="Assigned to others"
+            todos={toOthers}
+            metaFor={(t) => `Assigned to ${personName(state, t.assigneeId)}`}
+            dispatch={dispatch}
+            emptyText={`Nothing ${viewingName} has handed off yet.`}
             onEdit={setEditingTodo}
             onDelete={handleDelete}
           />

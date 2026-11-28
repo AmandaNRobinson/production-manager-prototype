@@ -68,6 +68,15 @@ spec I wrote up front. Roughly:
 - Letting a document's columns be decided when it's created (starting from
   its kind's usual columns, shown greyed-out until renamed or removed) and
   letting more columns be added to a document later.
+- Everyone (Exec included) now defaults to seeing their own to-do list
+  first; Exec can still switch to "All people." When someone assigns a
+  to-do to a different person, it now shows up on both people's default
+  view — the assignee's "Assigned by others" and a new "Assigned to
+  others" section for whoever created it.
+- Giving each document-entry status its own distinct color (rather than
+  reusing department colors, which made "Confirmed" and the old
+  "Collected" too easy to mix up), and renaming "Collected" to "Received"
+  since it was unclear what it meant.
 
 **Decisions Claude made (within that direction):**
 - The technical architecture: Next.js App Router, React Context for shared
@@ -91,6 +100,14 @@ spec I wrote up front. Roughly:
   no matter when a session actually runs; the opening-night countdown on
   Overview is computed from this same constant so the two can't drift out
   of sync.
+- Renaming "Collected" to "Received" rather than "Returned," which I
+  considered but didn't use: the status has always meant "we now have the
+  item in hand," which is what still counts toward the Borrowing tracker.
+  "Returned" would describe the opposite moment (giving it back after the
+  show), so using it here would have been confusing in the other
+  direction. If a later-stage "the item went back to its owner" status is
+  wanted, that'd be a new, separate status rather than a rename of this
+  one.
 
 ## What's "shallow" (not fully implemented)
 
@@ -116,7 +133,7 @@ few things intentionally don't work the way a real app would:
   outright, since the evaluation task is about *noticing* the conflict.
 - **Borrowing tracker is read-only and derived.** It isn't its own editable
   list — it's computed from whichever documents currently have entries with
-  status "Confirmed" or "Collected." Editing an item means going to the
+  status "Confirmed" or "Received." Editing an item means going to the
   document it actually lives in.
 - **Column labels can't be renamed after creation.** A document's columns
   start from its "kind" (Piece list / Build list / Notes) and can be
