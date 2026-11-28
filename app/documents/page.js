@@ -1,0 +1,110 @@
+"use client";
+
+import { useMemo, useState } from "react";
+import Link from "next/link";
+import PageShell from "@/components/PageShell";
+import PageHeader from "@/components/PageHeader";
+import NewDocumentForm from "@/components/NewDocumentForm";
+import { IconDocument, IconPencil, IconTrash } from "@/components/icons";
+import { useAppState, allDepartments, departmentPillStyle } from "@/lib/state";
+import styles from "./page.module.css";
+
+export default function DocumentsPage() {
+  const { state, dispatch } = useAppState();
+  const [department, setDepartment] = useState("All departments");
+  const [showForm, setShowForm] = useState(false);
+  const [editingDocument, setEditingDocument] = useState(null);
+
+  function handleDelete(e, doc) {
+    e.preventDefault();
+    e.stopPropagation();
+    if (window.confirm(`Delete "${doc.title}"? This removes all of its entries.`)) {
+      dispatch({ type: "DELETE_DOCUMENT", documentId: doc.id });
+    }
+  }
+
+  function handleEdit(e, doc) {
+    e.preventDefault();
+    e.stopPropagation();
+    setEditingDocument(doc);
+  }
+
+  const documents = useMemo(
+    () =>
+      state.documents.filter(
+        (d) => department === "All departments" || d.department === department
+      ),
+    [state.documents, department]
+  );
+
+  return (
+    <PageShell page="Documents">
+      <PageHeader
+        title="Documents"
+        subtitle="Shared information. Organized your way."
+        action={
+          <button className="btn btn-primary" onClick={() => setShowForm(true)}>
+            + New document
+          </button>
+        }
+      />
+
+      <div className={styles.listCard}>
+        <div className={styles.listHead}>
+          <h2>All documents</h2>
+          <div className={styles.headActions}>
+            <select
+              className={styles.inlineFilter}
+              value={department}
+              onChange={(e) => setDepartment(e.target.value)}
+            >
+              {allDepartments(state).map((d) => (
+                <option key={d}>{d}</option>
+              ))}
+            </select>
+            <span className={styles.meta}>Shared with the production</span>
+          </div>
+        </div>
+        {documents.map((doc) => (
+          <Link href={`/documents/${doc.id}`} key={doc.id} className={styles.row}>
+            <div className={styles.icon}>
+              <IconDocument width={17} height={17} />
+            </div>
+            <div>
+              <div className={styles.title}>{doc.title}</div>
+              <div className={styles.meta}>
+                {doc.entries.length} entries · Shared document
+              </div>
+            </div>
+            <div className={styles.rowActions}>
+              <span className="pill" style={departmentPillStyle(doc.department)}>
+                {doc.department}
+              </span>
+              <button
+                type="button"
+                className={styles.iconBtn}
+                onClick={(e) => handleEdit(e, doc)}
+                aria-label={`Edit ${doc.title}`}
+              >
+                <IconPencil width={15} height={15} />
+              </button>
+              <button
+                type="button"
+                className={styles.iconBtn}
+                onClick={(e) => handleDelete(e, doc)}
+                aria-label={`Delete ${doc.title}`}
+              >
+                <IconTrash width={15} height={15} />
+              </button>
+            </div>
+          </Link>
+        ))}
+      </div>
+
+      {showForm && <NewDocumentForm onClose={() => setShowForm(false)} />}
+      {editingDocument && (
+        <NewDocumentForm editingDocument={editingDocument} onClose={() => setEditingDocument(null)} />
+      )}
+    </PageShell>
+  );
+}

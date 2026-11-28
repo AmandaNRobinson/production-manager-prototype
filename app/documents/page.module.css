@@ -1,0 +1,97 @@
+.headActions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.inlineFilter {
+  padding: 5px 28px 5px 10px;
+  font-size: 12px;
+  background-position: right 10px center;
+}
+
+.listCard {
+  background: var(--surface);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-card);
+  overflow: hidden;
+}
+
+.listHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: var(--surface-sunken);
+  padding: 14px 20px;
+}
+
+.listHead h2 {
+  font-size: 17px;
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 16px 20px;
+  border-bottom: 1px solid var(--border);
+  transition: background 0.15s ease;
+}
+
+.row:hover {
+  background: var(--surface-sunken);
+}
+
+.row:last-child {
+  border-bottom: none;
+}
+
+.icon {
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  background: var(--surface-sunken);
+  color: var(--primary);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.title {
+  font-weight: 600;
+}
+
+.meta {
+  font-size: 13px;
+  color: var(--ink-soft);
+}
+
+.rowActions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.rowActions :global(.pill) {
+  font-size: 13px;
+  padding: 5px 14px;
+}
+
+.iconBtn {
+  width: 30px;
+  height: 30px;
+  border-radius: var(--radius-sm);
+  border: 1.5px solid var(--border);
+  background: var(--surface);
+  color: var(--ink-soft);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.iconBtn:hover {
+  border-color: var(--primary);
+  color: var(--primary);
+}

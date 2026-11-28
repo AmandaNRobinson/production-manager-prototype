@@ -1,0 +1,189 @@
+"use client";
+
+import { useEffect, useMemo, useState } from "react";
+import PageShell from "@/components/PageShell";
+import PageHeader from "@/components/PageHeader";
+import TodoForm from "@/components/TodoForm";
+import { IconCheck, IconPencil, IconTrash } from "@/components/icons";
+import {
+  useAppState,
+  useCurrentPerson,
+  allDepartments,
+  personName,
+  personDepartment,
+  departmentPillStyle,
+  defaultTodoDepartmentFilter,
+} from "@/lib/state";
+import styles from "./page.module.css";
+
+function priorityPillClass(priority) {
+  if (priority === "High") return "pill pill-high";
+  if (priority === "Medium") return "pill pill-medium";
+  return "pill pill-low";
+}
+
+function TodoGroup({ title, todos, metaFor, dispatch, emptyText, onEdit, onDelete }) {
+  return (
+    <div className={styles.listCard}>
+      <div className={styles.listHead}>
+        <h2>{title}</h2>
+        <span className="pill" style={{ background: "var(--surface)" }}>
+          {todos.length} tasks
+        </span>
+      </div>
+
+      {todos.map((t) => (
+        <div className={styles.row} key={t.id}>
+          <button
+            type="button"
+            className={`${styles.checkbox} ${t.done ? styles.checked : ""}`}
+            onClick={() => dispatch({ type: "TOGGLE_TODO", todoId: t.id })}
+            aria-label={`Complete ${t.title}`}
+          >
+            {t.done && <IconCheck width={18} height={18} />}
+          </button>
+          <div>
+            <div className={`${styles.title} ${t.done ? styles.done : ""}`}>{t.title}</div>
+            <div className={styles.meta}>
+              {metaFor(t)} · {t.dueDate.slice(5)}
+            </div>
+          </div>
+          <div className={styles.tags}>
+            <span className="pill" style={departmentPillStyle(t.department)}>
+              {t.department}
+            </span>
+            <span className={priorityPillClass(t.priority)}>{t.priority}</span>
+            <button
+              type="button"
+              className={styles.iconBtn}
+              onClick={() => onEdit(t)}
+              aria-label={`Edit ${t.title}`}
+            >
+              <IconPencil width={15} height={15} />
+            </button>
+            <button
+              type="button"
+              className={styles.iconBtn}
+              onClick={() => onDelete(t)}
+              aria-label={`Delete ${t.title}`}
+            >
+              <IconTrash width={15} height={15} />
+            </button>
+          </div>
+        </div>
+      ))}
+      {todos.length === 0 && <div className={styles.empty}>{emptyText}</div>}
+    </div>
+  );
+}
+
+export default function TodoPage() {
+  const { state, dispatch } = useAppState();
+  const currentPerson = useCurrentPerson();
+  const [department, setDepartment] = useState(() => defaultTodoDepartmentFilter(currentPerson));
+  const [viewingPersonId, setViewingPersonId] = useState(currentPerson.id);
+  const [form, setForm] = useState(null); // null | "todo" | "meeting"
+  const [editingTodo, setEditingTodo] = useState(null);
+
+  useEffect(() => {
+    setViewingPersonId(currentPerson.id);
+  }, [currentPerson.id]);
+
+  useEffect(() => {
+    const viewingPerson = state.people.find((p) => p.id === viewingPersonId);
+    setDepartment(defaultTodoDepartmentFilter(viewingPerson));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [viewingPersonId]);
+
+  const todos = useMemo(
+    () =>
+      state.todos
+        .filter((t) => t.assigneeId === viewingPersonId)
+        .filter((t) => department === "All departments" || t.department === department)
+        .sort((a, b) => a.dueDate.localeCompare(b.dueDate)),
+    [state.todos, viewingPersonId, department]
+  );
+
+  const selfAssigned = useMemo(
+    () => todos.filter((t) => t.createdBy === t.assigneeId),
+    [todos]
+  );
+  const fromOthers = useMemo(
+    () => todos.filter((t) => t.createdBy !== t.assigneeId),
+    [todos]
+  );
+
+  const viewingName = personName(state, viewingPersonId);
+
+  function handleDelete(t) {
+    if (window.confirm(`Delete "${t.title}"?`)) {
+      dispatch({ type: "DELETE_TODO", todoId: t.id });
+    }
+  }
+
+  return (
+    <PageShell page="To-do list">
+      <PageHeader
+        title="To-do list"
+        subtitle="Keep the next step in sight."
+        action={
+          <div style={{ display: "flex", gap: 10 }}>
+            <button className="btn btn-secondary" onClick={() => setForm("meeting")}>
+              + Request meeting
+            </button>
+            <button className="btn btn-primary" onClick={() => setForm("todo")}>
+              + Add to-do
+            </button>
+          </div>
+        }
+      />
+
+      <div className={styles.toolbar}>
+        <h2>Assigned to {viewingName}</h2>
+        <div className={styles.headActions}>
+          <select value={department} onChange={(e) => setDepartment(e.target.value)}>
+            {allDepartments(state).map((d) => (
+              <option key={d}>{d}</option>
+            ))}
+          </select>
+          <select value={viewingPersonId} onChange={(e) => setViewingPersonId(e.target.value)}>
+            {state.people.map((p) => (
+              <option key={p.id} value={p.id}>
+                {p.name}
+              </option>
+            ))}
+          </select>
+        </div>
+      </div>
+
+      <TodoGroup
+        title="Self-assigned"
+        todos={selfAssigned}
+        metaFor={() => viewingName}
+        dispatch={dispatch}
+        emptyText="Nothing self-assigned yet."
+        onEdit={setEditingTodo}
+        onDelete={handleDelete}
+      />
+
+      <div className={styles.groupGap} />
+
+      <TodoGroup
+        title="Assigned by others"
+        todos={fromOthers}
+        metaFor={(t) =>
+          `Requested by ${personName(state, t.createdBy)} · ${personDepartment(state, t.createdBy)}`
+        }
+        dispatch={dispatch}
+        emptyText="No requests from teammates yet."
+        onEdit={setEditingTodo}
+        onDelete={handleDelete}
+      />
+
+      {form && <TodoForm meeting={form === "meeting"} onClose={() => setForm(null)} />}
+      {editingTodo && (
+        <TodoForm editingTodo={editingTodo} onClose={() => setEditingTodo(null)} />
+      )}
+    </PageShell>
+  );
+}

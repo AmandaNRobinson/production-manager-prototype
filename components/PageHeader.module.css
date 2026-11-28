@@ -1,0 +1,26 @@
+.wrap {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 24px;
+  flex-wrap: wrap;
+  margin-bottom: 24px;
+}
+
+.eyebrow {
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  color: var(--ink-soft);
+  font-weight: 700;
+  margin-bottom: 6px;
+}
+
+.title {
+  font-size: 30px;
+}
+
+.subtitle {
+  color: var(--ink-soft);
+  margin-top: 6px;
+  font-size: 15px;
+}

@@ -1,0 +1,250 @@
+"use client";
+
+import { useMemo, useState } from "react";
+import Link from "next/link";
+import PageShell from "@/components/PageShell";
+import PageHeader from "@/components/PageHeader";
+import StatusBanner from "@/components/StatusBanner";
+import { IconDocument, IconCheck } from "@/components/icons";
+import {
+  useAppState,
+  useCurrentPerson,
+  allDepartments,
+  allEventTypes,
+  spaceName,
+  departmentPillStyle,
+  typePillStyle,
+  personName,
+  personDepartment,
+} from "@/lib/state";
+import styles from "./page.module.css";
+
+function priorityPillClass(priority) {
+  if (priority === "High") return "pill pill-high";
+  if (priority === "Medium") return "pill pill-medium";
+  return "pill pill-low";
+}
+
+function dayLabel(dateStr) {
+  const d = new Date(`${dateStr}T00:00:00`);
+  const weekday = d.toLocaleDateString("en-US", { weekday: "short" }).toUpperCase();
+  return `${weekday} ${d.getDate()}`;
+}
+
+export default function OverviewPage() {
+  const { state, dispatch } = useAppState();
+  const currentPerson = useCurrentPerson();
+  const [department, setDepartment] = useState("All departments");
+  const [type, setType] = useState("All types");
+
+  const documents = useMemo(
+    () =>
+      state.documents.filter(
+        (d) => department === "All departments" || d.department === department
+      ),
+    [state.documents, department]
+  );
+
+  const myTodos = useMemo(
+    () =>
+      state.todos
+        .filter((t) => t.assigneeId === currentPerson.id)
+        .filter((t) => department === "All departments" || t.department === department)
+        .sort((a, b) => a.dueDate.localeCompare(b.dueDate)),
+    [state.todos, currentPerson.id, department]
+  );
+
+  const eventsByDay = useMemo(() => {
+    const filtered = state.events
+      .filter((e) => department === "All departments" || e.department === department)
+      .filter((e) => type === "All types" || e.type === type)
+      .sort((a, b) => (a.date + a.start).localeCompare(b.date + b.start));
+    const groups = new Map();
+    for (const e of filtered) {
+      if (!groups.has(e.date)) groups.set(e.date, []);
+      groups.get(e.date).push(e);
+    }
+    return Array.from(groups.entries());
+  }, [state.events, department, type]);
+
+  return (
+    <PageShell page="Overview">
+      <PageHeader
+        title={`Good afternoon, ${currentPerson.name.split(" ")[0]}.`}
+        subtitle="A little clarity before the curtain goes up."
+        action={
+          <Link href="/calendar" className="btn btn-primary">
+            + Create event
+          </Link>
+        }
+      />
+
+      <StatusBanner
+        message={
+          <>
+            <strong>We&rsquo;re in rehearsal.</strong> Opening night is December 10.
+          </>
+        }
+        countdown="13 days to places"
+      />
+
+      <div className={styles.grid}>
+        <div className="card">
+          <div className={styles.cardHead}>
+            <h2>
+              Production documents
+              <span className={styles.countBadge}>{documents.length}</span>
+            </h2>
+            <div className={styles.headActions}>
+              <select
+                className={styles.inlineFilter}
+                value={department}
+                onChange={(e) => setDepartment(e.target.value)}
+              >
+                {allDepartments(state).map((d) => (
+                  <option key={d}>{d}</option>
+                ))}
+              </select>
+              <Link href="/documents" className={styles.viewAll}>
+                View all
+              </Link>
+            </div>
+          </div>
+          {documents.slice(0, 3).map((doc) => (
+            <Link href={`/documents/${doc.id}`} key={doc.id} className={styles.docRow}>
+              <div className={styles.docIcon}>
+                <IconDocument width={17} height={17} />
+              </div>
+              <div>
+                <div className={styles.docTitle}>{doc.title}</div>
+                <div className={styles.docMeta}>
+                  <span className="pill" style={departmentPillStyle(doc.department)}>
+                    {doc.department}
+                  </span>{" "}
+                  · {doc.entries.length} entries
+                </div>
+              </div>
+            </Link>
+          ))}
+          <Link href="/documents" className={styles.newLink}>
+            + New document
+          </Link>
+        </div>
+
+        <div className="card">
+          <div className={styles.cardHead}>
+            <h2>
+              My to-do list
+              <span className={styles.countBadge}>{myTodos.length}</span>
+            </h2>
+            <div className={styles.headActions}>
+              <select
+                className={styles.inlineFilter}
+                value={department}
+                onChange={(e) => setDepartment(e.target.value)}
+              >
+                {allDepartments(state).map((d) => (
+                  <option key={d}>{d}</option>
+                ))}
+              </select>
+              <Link href="/todo" className={styles.viewAll}>
+                View all
+              </Link>
+            </div>
+          </div>
+          {myTodos.map((todo) => (
+            <div className={styles.todoRow} key={todo.id}>
+              <button
+                type="button"
+                className={`${styles.checkbox} ${todo.done ? styles.checked : ""}`}
+                onClick={() => dispatch({ type: "TOGGLE_TODO", todoId: todo.id })}
+                aria-label={`Complete ${todo.title}`}
+              >
+                {todo.done && <IconCheck width={16} height={16} />}
+              </button>
+              <div>
+                <div className={`${styles.todoTitle} ${todo.done ? styles.todoDone : ""}`}>
+                  {todo.title}
+                </div>
+                <div className={styles.todoMeta}>
+                  {todo.createdBy === todo.assigneeId
+                    ? currentPerson.name
+                    : `Requested by ${personName(state, todo.createdBy)} · ${personDepartment(
+                        state,
+                        todo.createdBy
+                      )}`}{" "}
+                  · {todo.dueDate.slice(5)}
+                </div>
+              </div>
+              <div className={styles.tags}>
+                <span className="pill" style={departmentPillStyle(todo.department)}>
+                  {todo.department}
+                </span>
+                <span className={priorityPillClass(todo.priority)}>{todo.priority}</span>
+              </div>
+            </div>
+          ))}
+          {myTodos.length === 0 && <p className={styles.docMeta}>Nothing due — enjoy it.</p>}
+          <Link href="/todo" className={styles.newLink}>
+            + Add a to-do
+          </Link>
+        </div>
+      </div>
+
+      <div className={styles.eventsSection}>
+        <div className={styles.cardHead}>
+          <h2>Upcoming events</h2>
+          <div className={styles.headActions}>
+            <select
+              className={styles.inlineFilter}
+              value={department}
+              onChange={(e) => setDepartment(e.target.value)}
+            >
+              {allDepartments(state).map((d) => (
+                <option key={d}>{d}</option>
+              ))}
+            </select>
+            <select
+              className={styles.inlineFilter}
+              value={type}
+              onChange={(e) => setType(e.target.value)}
+            >
+              {allEventTypes(state).map((t) => (
+                <option key={t}>{t}</option>
+              ))}
+            </select>
+            <Link href="/calendar" className={styles.viewAll}>
+              Open calendar
+            </Link>
+          </div>
+        </div>
+        <div className={styles.eventsWeek}>
+          {eventsByDay.map(([date, events]) => (
+            <div className={styles.eventDay} key={date}>
+              <div className={styles.eventDayLabel}>{dayLabel(date)}</div>
+              {events.map((e) => (
+                <div
+                  className={styles.eventItem}
+                  key={e.id}
+                  style={{ background: typePillStyle(e.type).background }}
+                >
+                  <span
+                    className="pill"
+                    style={{ background: typePillStyle(e.type).color, color: "white" }}
+                  >
+                    {e.type}
+                  </span>
+                  <strong>{e.title}</strong>
+                  <div className={styles.eventMeta}>
+                    {e.start} – {e.end}
+                  </div>
+                  <div className={styles.eventMeta}>{spaceName(state, e.spaceId)}</div>
+                </div>
+              ))}
+            </div>
+          ))}
+        </div>
+      </div>
+    </PageShell>
+  );
+}

@@ -1,0 +1,30 @@
+.grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 16px;
+}
+
+@media (max-width: 900px) {
+  .grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.personCard {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.name {
+  font-size: 17px;
+}
+
+.roleLine {
+  color: var(--ink-soft);
+  font-size: 14px;
+}
+
+.roleLine strong {
+  color: var(--ink);
+}
