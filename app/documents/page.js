@@ -1,19 +1,31 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import PageShell from "@/components/PageShell";
 import PageHeader from "@/components/PageHeader";
 import DocumentForm from "@/components/DocumentForm";
 import { IconDocument, IconPencil, IconTrash } from "@/components/icons";
-import { useAppState, allDepartments, departmentPillStyle } from "@/lib/state";
+import {
+  useAppState,
+  useCurrentPerson,
+  allDepartments,
+  departmentPillStyle,
+  defaultOwnDepartmentFilter,
+} from "@/lib/state";
 import styles from "./page.module.css";
 
 export default function DocumentsPage() {
   const { state, dispatch } = useAppState();
-  const [department, setDepartment] = useState("All departments");
+  const currentPerson = useCurrentPerson();
+  const [department, setDepartment] = useState(() => defaultOwnDepartmentFilter(currentPerson));
   const [showForm, setShowForm] = useState(false);
   const [editingDocument, setEditingDocument] = useState(null);
+
+  useEffect(() => {
+    setDepartment(defaultOwnDepartmentFilter(currentPerson));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [currentPerson.id]);
 
   function handleDelete(e, doc) {
     e.preventDefault();

@@ -12,7 +12,7 @@ import {
   personName,
   personDepartment,
   departmentPillStyle,
-  defaultTodoDepartmentFilter,
+  defaultOwnDepartmentFilter,
 } from "@/lib/state";
 import styles from "./page.module.css";
 
@@ -89,7 +89,7 @@ function defaultViewingPersonId(person) {
 export default function TodoPage() {
   const { state, dispatch } = useAppState();
   const currentPerson = useCurrentPerson();
-  const [department, setDepartment] = useState(() => defaultTodoDepartmentFilter(currentPerson));
+  const [department, setDepartment] = useState(() => defaultOwnDepartmentFilter(currentPerson));
   const [viewingPersonId, setViewingPersonId] = useState(() => defaultViewingPersonId(currentPerson));
   const [form, setForm] = useState(null); // null | "todo" | "meeting"
   const [editingTodo, setEditingTodo] = useState(null);
@@ -100,7 +100,7 @@ export default function TodoPage() {
 
   useEffect(() => {
     const viewingPerson = state.people.find((p) => p.id === viewingPersonId);
-    setDepartment(defaultTodoDepartmentFilter(viewingPerson));
+    setDepartment(defaultOwnDepartmentFilter(viewingPerson));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [viewingPersonId]);
 

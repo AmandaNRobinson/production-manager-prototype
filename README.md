@@ -93,6 +93,9 @@ spec I wrote up front. Roughly:
   it's clear where everything stands in the process.
 - Adding a status filter to the Borrowing tracker, alongside the existing
   department and source filters.
+- Documents now default to showing just the signed-in person's own
+  department too, matching the Calendar and To-do list (Exec still
+  defaults to "All departments").
 
 **Decisions Claude made (within that direction):**
 - The technical architecture: Next.js App Router, React Context for shared
