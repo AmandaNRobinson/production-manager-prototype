@@ -17,6 +17,7 @@ import styles from "./page.module.css";
 
 const SORT_OPTIONS = [
   { key: "item", label: "Item" },
+  { key: "quantity", label: "Quantity" },
   { key: "department", label: "Department" },
   { key: "source", label: "Source" },
   { key: "responsible", label: "Responsible" },
@@ -34,6 +35,9 @@ const PAIRED_SECONDARY = { department: "status", status: "department" };
 function compareBy(key, a, b) {
   if (key === "status") {
     return STATUS_OPTIONS.indexOf(a.status) - STATUS_OPTIONS.indexOf(b.status);
+  }
+  if (key === "quantity") {
+    return (Number(a.quantity) || 0) - (Number(b.quantity) || 0);
   }
   const av = (a[key] ?? "").toString();
   const bv = (b[key] ?? "").toString();
@@ -60,6 +64,8 @@ export default function BorrowingPage() {
   const [sortDir, setSortDir] = useState("asc");
   const [editingId, setEditingId] = useState(null);
   const [draftDate, setDraftDate] = useState("");
+  const [editingQtyId, setEditingQtyId] = useState(null);
+  const [draftQty, setDraftQty] = useState("");
 
   const rows = useMemo(
     () =>
@@ -84,6 +90,21 @@ export default function BorrowingPage() {
       patch: { returnedOn: draftDate },
     });
     setEditingId(null);
+  }
+
+  function startEditQty(row) {
+    setEditingQtyId(row.id);
+    setDraftQty(row.quantity ?? "");
+  }
+
+  function commitEditQty(row) {
+    dispatch({
+      type: "UPDATE_ENTRY",
+      documentId: row.documentId,
+      entryId: row.id,
+      patch: { quantity: draftQty },
+    });
+    setEditingQtyId(null);
   }
 
   return (
@@ -135,6 +156,7 @@ export default function BorrowingPage() {
             <thead>
               <tr>
                 <th>Item</th>
+                <th>Quantity</th>
                 <th>Department</th>
                 <th>Source</th>
                 <th>Responsible</th>
@@ -147,6 +169,23 @@ export default function BorrowingPage() {
               {rows.map((r) => (
                 <tr key={r.id}>
                   <td>{r.item}</td>
+                  {editingQtyId === r.id ? (
+                    <td>
+                      <input
+                        type="number"
+                        min="0"
+                        autoFocus
+                        value={draftQty}
+                        onChange={(e) => setDraftQty(e.target.value)}
+                        onBlur={() => commitEditQty(r)}
+                        onKeyDown={(e) => e.key === "Enter" && commitEditQty(r)}
+                      />
+                    </td>
+                  ) : (
+                    <td className={styles.editableCell} onClick={() => startEditQty(r)}>
+                      {r.quantity || "—"}
+                    </td>
+                  )}
                   <td>
                     <span className="pill" style={departmentPillStyle(r.department)}>
                       {r.department}
@@ -156,9 +195,13 @@ export default function BorrowingPage() {
                   <td>{r.responsible}</td>
                   <td>{r.returnBy || "—"}</td>
                   <td>
-                    <span className="pill" style={statusPillStyle(r.status)}>
-                      {r.status}
-                    </span>
+                    {r.status ? (
+                      <span className="pill" style={statusPillStyle(r.status)}>
+                        {r.status}
+                      </span>
+                    ) : (
+                      "—"
+                    )}
                   </td>
                   {editingId === r.id ? (
                     <td>

@@ -10,6 +10,7 @@ import styles from "./DocumentForm.module.css";
 const KIND_COLUMNS = {
   "Piece list": [
     { key: "piece", label: "Piece" },
+    { key: "quantity", label: "Quantity" },
     { key: "character", label: "Character" },
     { key: "source", label: "Source" },
     { key: "returnBy", label: "Return by" },
@@ -17,6 +18,7 @@ const KIND_COLUMNS = {
   ],
   "Build list": [
     { key: "piece", label: "Piece" },
+    { key: "quantity", label: "Quantity" },
     { key: "location", label: "Location" },
     { key: "source", label: "Source" },
     { key: "status", label: "Status" },

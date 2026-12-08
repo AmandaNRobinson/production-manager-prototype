@@ -48,6 +48,20 @@ function EntryField({ column, value, onChange, onCommit, autoFocus }) {
       />
     );
   }
+  if (column.key === "quantity") {
+    return (
+      <input
+        className={styles.entryInput}
+        type="number"
+        min="0"
+        value={value}
+        autoFocus={autoFocus}
+        onChange={(e) => onChange(e.target.value)}
+        onBlur={() => onCommit?.(value)}
+        onKeyDown={(e) => e.key === "Enter" && onCommit?.(value)}
+      />
+    );
+  }
   return (
     <input
       className={styles.entryInput}
@@ -113,7 +127,7 @@ export default function DocumentDetailPage({ params }) {
 
   function startAdd() {
     const blank = {};
-    for (const col of doc.columns) blank[col.key] = "";
+    for (const col of doc.columns) blank[col.key] = col.key === "status" ? "Draft" : "";
     setDraft(blank);
     setAdding(true);
   }
