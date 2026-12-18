@@ -33,7 +33,7 @@ My settings) to one of that role's seeded people first.
 
 ### Producer / Stage Manager interviews
 
-Suggested starting person: **Laura E** (Producer) or **Abby C** (Stage
+Suggested starting person: **Mr. Green** (Producer) or **Miss Scarlet** (Stage
 Manager).
 
 **1. Schedule an event and make sure it doesn't overlap another event in
@@ -62,8 +62,8 @@ the same space**
 
 ### Designer interviews
 
-Suggested starting person: **Amanda R** (Costume Designer) or **Chen-Chen
-MC** (Lighting Designer).
+Suggested starting person: **Ms. Peacock** (Costume Designer) or **Mrs.
+White** (Lighting Designer).
 
 **1. Create a piece list and add to it**
 1. Open **Documents** in the sidebar.
@@ -87,8 +87,8 @@ MC** (Lighting Designer).
 
 ### Coordinator interviews
 
-Suggested starting person: **Adele A** (Costume Coordinator) or **Makenna
-S** (Scenic Coordinator).
+Suggested starting person: **Professor Plum** (Costume Coordinator) or **Colonel
+Mustard** (Scenic Coordinator).
 
 **1. Add a meeting request to another user's to-do list**
 
@@ -120,8 +120,9 @@ spec I wrote up front. Roughly:
 **Decisions that were mine:**
 - The overall concept, the evaluation tasks, and the data model it needed to
   support (from my project proposal).
-- The real team roster, roles, and departments (Abby C, Laura E, Amanda R,
-  Adele A, Chen-Chen MC, Makenna S).
+- The team roles and departments (sample people are named after Clue
+  characters: Miss Scarlet, Mr. Green, Ms. Peacock, Professor Plum,
+  Mrs. White, Colonel Mustard).
 - Which role defaults to seeing which departments/event types on the
   Calendar and To-do list (e.g. Exec sees everything; Coordinators default to
   all-department crew calls on the calendar, but their own department on the

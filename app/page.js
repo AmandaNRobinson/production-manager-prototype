@@ -82,7 +82,7 @@ export default function OverviewPage() {
   return (
     <PageShell page="Overview">
       <PageHeader
-        title={`Good afternoon, ${currentPerson.name.split(" ")[0]}.`}
+        title={`Good afternoon, ${currentPerson.name}.`}
         subtitle="A little clarity before the curtain goes up."
         action={
           <Link href="/calendar" className="btn btn-primary">
