@@ -152,77 +152,79 @@ export default function BorrowingPage() {
         {rows.length === 0 ? (
           <div className={styles.empty}>No borrowed items match these filters.</div>
         ) : (
-          <table className={styles.table}>
-            <thead>
-              <tr>
-                <th>Item</th>
-                <th>Quantity</th>
-                <th>Department</th>
-                <th>Source</th>
-                <th>Responsible</th>
-                <th>Return by</th>
-                <th>Status</th>
-                <th>Date returned</th>
-              </tr>
-            </thead>
-            <tbody>
-              {rows.map((r) => (
-                <tr key={r.id}>
-                  <td>{r.item}</td>
-                  {editingQtyId === r.id ? (
-                    <td>
-                      <input
-                        type="number"
-                        min="0"
-                        autoFocus
-                        value={draftQty}
-                        onChange={(e) => setDraftQty(e.target.value)}
-                        onBlur={() => commitEditQty(r)}
-                        onKeyDown={(e) => e.key === "Enter" && commitEditQty(r)}
-                      />
-                    </td>
-                  ) : (
-                    <td className={styles.editableCell} onClick={() => startEditQty(r)}>
-                      {r.quantity || "—"}
-                    </td>
-                  )}
-                  <td>
-                    <span className="pill" style={departmentPillStyle(r.department)}>
-                      {r.department}
-                    </span>
-                  </td>
-                  <td>{r.source}</td>
-                  <td>{r.responsible}</td>
-                  <td>{r.returnBy || "—"}</td>
-                  <td>
-                    {r.status ? (
-                      <span className="pill" style={statusPillStyle(r.status)}>
-                        {r.status}
-                      </span>
-                    ) : (
-                      "—"
-                    )}
-                  </td>
-                  {editingId === r.id ? (
-                    <td>
-                      <input
-                        type="date"
-                        autoFocus
-                        value={draftDate}
-                        onChange={(e) => setDraftDate(e.target.value)}
-                        onBlur={() => commitEdit(r)}
-                        onKeyDown={(e) => e.key === "Enter" && commitEdit(r)}
-                      />
-                    </td>
-                  ) : (
-                    <td className={styles.editableCell} onClick={() => startEdit(r)}>
-                      {r.returnedOn || "—"}
-                    </td>
-                  )}
+          <div className={styles.tableScroll}>
+            <table className={styles.table}>
+              <thead>
+                <tr>
+                  <th>Item</th>
+                  <th>Quantity</th>
+                  <th>Department</th>
+                  <th>Source</th>
+                  <th>Responsible</th>
+                  <th>Return by</th>
+                  <th>Status</th>
+                  <th>Date returned</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody>
+                {rows.map((r) => (
+                  <tr key={r.id}>
+                    <td>{r.item}</td>
+                    {editingQtyId === r.id ? (
+                      <td>
+                        <input
+                          type="number"
+                          min="0"
+                          autoFocus
+                          value={draftQty}
+                          onChange={(e) => setDraftQty(e.target.value)}
+                          onBlur={() => commitEditQty(r)}
+                          onKeyDown={(e) => e.key === "Enter" && commitEditQty(r)}
+                        />
+                      </td>
+                    ) : (
+                      <td className={styles.editableCell} onClick={() => startEditQty(r)}>
+                        {r.quantity || "—"}
+                      </td>
+                    )}
+                    <td>
+                      <span className="pill" style={departmentPillStyle(r.department)}>
+                        {r.department}
+                      </span>
+                    </td>
+                    <td>{r.source}</td>
+                    <td>{r.responsible}</td>
+                    <td>{r.returnBy || "—"}</td>
+                    <td>
+                      {r.status ? (
+                        <span className="pill" style={statusPillStyle(r.status)}>
+                          {r.status}
+                        </span>
+                      ) : (
+                        "—"
+                      )}
+                    </td>
+                    {editingId === r.id ? (
+                      <td>
+                        <input
+                          type="date"
+                          autoFocus
+                          value={draftDate}
+                          onChange={(e) => setDraftDate(e.target.value)}
+                          onBlur={() => commitEdit(r)}
+                          onKeyDown={(e) => e.key === "Enter" && commitEdit(r)}
+                        />
+                      </td>
+                    ) : (
+                      <td className={styles.editableCell} onClick={() => startEdit(r)}>
+                        {r.returnedOn || "—"}
+                      </td>
+                    )}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         )}
       </div>
     </PageShell>

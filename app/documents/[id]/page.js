@@ -219,83 +219,85 @@ export default function DocumentDetailPage({ params }) {
 
         <p className={styles.hint}>Click a cell or column heading to edit. Sorting changes only your view.</p>
 
-        <table className={styles.table}>
-          <thead>
-            <tr>
-              <th>#</th>
-              {doc.columns.map((c) => (
-                <th key={c.key} onClick={() => setSortKey(c.key)}>
-                  {c.label}
-                </th>
-              ))}
-              <th />
-            </tr>
-          </thead>
-          <tbody>
-            {sortedEntries.map((entry, i) => (
-              <tr key={entry.id}>
-                <td>{i + 1}</td>
-                {doc.columns.map((c) => {
-                  const isEditing =
-                    editingCell?.entryId === entry.id && editingCell.key === c.key;
-                  if (isEditing) {
+        <div className={styles.tableScroll}>
+          <table className={styles.table}>
+            <thead>
+              <tr>
+                <th>#</th>
+                {doc.columns.map((c) => (
+                  <th key={c.key} onClick={() => setSortKey(c.key)}>
+                    {c.label}
+                  </th>
+                ))}
+                <th />
+              </tr>
+            </thead>
+            <tbody>
+              {sortedEntries.map((entry, i) => (
+                <tr key={entry.id}>
+                  <td>{i + 1}</td>
+                  {doc.columns.map((c) => {
+                    const isEditing =
+                      editingCell?.entryId === entry.id && editingCell.key === c.key;
+                    if (isEditing) {
+                      return (
+                        <td key={c.key}>
+                          <EntryField
+                            column={c}
+                            value={cellDraft}
+                            onChange={setCellDraft}
+                            onCommit={commitCell}
+                            autoFocus
+                          />
+                        </td>
+                      );
+                    }
                     return (
-                      <td key={c.key}>
-                        <EntryField
-                          column={c}
-                          value={cellDraft}
-                          onChange={setCellDraft}
-                          onCommit={commitCell}
-                          autoFocus
-                        />
+                      <td
+                        key={c.key}
+                        className={styles.editableCell}
+                        onClick={() => startEditCell(entry, c)}
+                      >
+                        {c.key === "status" && entry[c.key] ? (
+                          <span className="pill" style={statusPillStyle(entry[c.key])}>
+                            {entry[c.key]}
+                          </span>
+                        ) : (
+                          entry[c.key] || "—"
+                        )}
                       </td>
                     );
-                  }
-                  return (
-                    <td
-                      key={c.key}
-                      className={styles.editableCell}
-                      onClick={() => startEditCell(entry, c)}
+                  })}
+                  <td className={styles.rowDelete}>
+                    <button
+                      type="button"
+                      className={styles.iconBtn}
+                      onClick={() => deleteRow(entry)}
+                      aria-label="Delete row"
                     >
-                      {c.key === "status" && entry[c.key] ? (
-                        <span className="pill" style={statusPillStyle(entry[c.key])}>
-                          {entry[c.key]}
-                        </span>
-                      ) : (
-                        entry[c.key] || "—"
-                      )}
-                    </td>
-                  );
-                })}
-                <td className={styles.rowDelete}>
-                  <button
-                    type="button"
-                    className={styles.iconBtn}
-                    onClick={() => deleteRow(entry)}
-                    aria-label="Delete row"
-                  >
-                    <IconTrash width={14} height={14} />
-                  </button>
-                </td>
-              </tr>
-            ))}
-            {adding && (
-              <tr>
-                <td>{sortedEntries.length + 1}</td>
-                {doc.columns.map((c) => (
-                  <td key={c.key}>
-                    <EntryField
-                      column={c}
-                      value={draft[c.key] ?? ""}
-                      onChange={(v) => setDraft((d) => ({ ...d, [c.key]: v }))}
-                    />
+                      <IconTrash width={14} height={14} />
+                    </button>
                   </td>
-                ))}
-                <td />
-              </tr>
-            )}
-          </tbody>
-        </table>
+                </tr>
+              ))}
+              {adding && (
+                <tr>
+                  <td>{sortedEntries.length + 1}</td>
+                  {doc.columns.map((c) => (
+                    <td key={c.key}>
+                      <EntryField
+                        column={c}
+                        value={draft[c.key] ?? ""}
+                        onChange={(v) => setDraft((d) => ({ ...d, [c.key]: v }))}
+                      />
+                    </td>
+                  ))}
+                  <td />
+                </tr>
+              )}
+            </tbody>
+          </table>
+        </div>
 
         <div className={styles.bottomActions}>
           {adding ? (

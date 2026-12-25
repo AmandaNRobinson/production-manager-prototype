@@ -17,12 +17,19 @@
 .headActions {
   display: flex;
   align-items: center;
+  flex-wrap: wrap;
   gap: 10px;
 }
 
 .hint {
   font-size: 13px;
   color: var(--ink-soft);
+}
+
+/* Keeps the table inside the card: it scrolls sideways when space is tight. */
+.tableScroll {
+  overflow-x: auto;
+  border-radius: var(--radius-md);
 }
 
 .table {
@@ -37,12 +44,12 @@
 .table th {
   text-align: left;
   font-size: 12px;
-  padding: 12px 14px;
+  padding: 12px 10px;
   border-bottom: 2px solid var(--border);
 }
 
 .table td {
-  padding: 12px 14px;
+  padding: 12px 10px;
   border-bottom: 1px solid var(--border);
   font-size: 14px;
 }

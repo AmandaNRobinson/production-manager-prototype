@@ -40,7 +40,7 @@ export default function TopBar({ page }) {
       </div>
       <div className={styles.right}>
         <label className={styles.roleField}>
-          Viewing as
+          <span className={styles.roleLabel}>Viewing as</span>
           <select
             className={styles.roleSelect}
             value={currentPerson.role}

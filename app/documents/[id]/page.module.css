@@ -6,6 +6,8 @@
 
 .toolbar {
   display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
   align-items: center;
   justify-content: space-between;
   margin-bottom: 12px;
@@ -35,6 +37,7 @@
 
 .sortControls {
   display: flex;
+  flex-wrap: wrap;
   gap: 8px;
 }
 
@@ -42,6 +45,12 @@
   font-size: 13px;
   color: var(--ink-soft);
   margin-bottom: 10px;
+}
+
+/* Keeps the table inside the card: it scrolls sideways when space is tight. */
+.tableScroll {
+  overflow-x: auto;
+  border-radius: var(--radius-md);
 }
 
 .table {
@@ -116,4 +125,10 @@
 .iconBtn:hover {
   border-color: var(--coral-dark);
   color: var(--coral-dark);
+}
+
+@media (max-width: 600px) {
+  .entryInput {
+    min-width: 110px;
+  }
 }

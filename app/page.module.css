@@ -215,3 +215,38 @@
   font-size: 12px;
   line-height: 1.5;
 }
+
+/* Phones: let card headings and filters wrap, move to-do tags under the task,
+   and stack event days in one column. */
+@media (max-width: 600px) {
+  .grid,
+  .eventsWeek {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .cardHead,
+  .headActions {
+    flex-wrap: wrap;
+  }
+
+  .cardHead {
+    gap: 10px;
+  }
+
+  .viewAll {
+    white-space: nowrap;
+  }
+
+  .todoRow {
+    flex-wrap: wrap;
+  }
+
+  .todoRow > .checkbox + div {
+    flex: 1 1 calc(100% - 40px);
+    min-width: 0;
+  }
+
+  .tags {
+    margin-left: 32px;
+  }
+}

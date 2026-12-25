@@ -1,0 +1,553 @@
+# Supabase guide for Production Manager
+
+This guide starts with what's already set up and how it was done, so you can repeat it on other projects. The rest walks you through building login and the documents backend yourself. The code samples are patterns to adapt, not finished features.
+
+**Contents**
+
+- [What's already set up, and how](#whats-already-set-up-and-how)
+- [1. How it fits together](#1-how-it-fits-together)
+- [2. Access rules first](#2-access-rules-first)
+- [3. Your first read](#3-your-first-read)
+- [4. Login](#4-login)
+- [5. Linking accounts to people](#5-linking-accounts-to-people)
+- [6. Replacing "Viewing as"](#6-replacing-viewing-as)
+- [7. Loading documents](#7-loading-documents)
+- [8. Saving changes](#8-saving-changes)
+- [9. Private documents](#9-private-documents)
+- [10. Schema decisions to make](#10-schema-decisions-to-make)
+- [11. Suggested order, common mistakes and links](#11-suggested-order-common-mistakes-and-links)
+
+---
+
+## What's already set up, and how
+
+You designed the tables. These pieces were added around them. No page uses Supabase yet, so the app still runs on its in-memory data.
+
+| File | What it does |
+|---|---|
+| `package.json` | Lists the Supabase library as a dependency |
+| `lib/supabase.js` | Creates the one connection the whole app shares |
+| `.env.example` | Shows which settings the app needs, without real values |
+| `.gitignore` | Keeps your real settings out of Git |
+| `supabase/seed.sql` | Fills your tables with the sample data |
+
+### Installing the library
+
+```bash
+npm install @supabase/supabase-js
+```
+
+This is Supabase's JavaScript library. It handles login and turns calls like `.from("document").select()` into web requests. It works with any JavaScript framework.
+
+### The shared client: `lib/supabase.js`
+
+`createClient(url, key, options)` returns an object you use for everything: queries, login and database functions.
+
+- **It's created once and exported.** The client remembers who is signed in, so every file should import this one.
+- **It names your schema.** Supabase assumes tables are in a schema called `public`. Yours are in `production_manager`, so the client is given `db: { schema: "production_manager" }`. If a future project uses `public`, leave that out.
+- **It stops early if settings are missing.** A clear message beats a confusing network error later.
+
+### Settings: `.env.example` and `.env.local`
+
+The Project URL and key differ between projects, so they live in a settings file instead of the code.
+
+- `.env.example` is committed. It's a blank template.
+- `.env.local` holds your real values and is never committed.
+- Next.js only sends a setting to the browser if its name starts with `NEXT_PUBLIC_`. This app talks to Supabase from the browser, so both need that prefix. **Never give a secret that prefix.**
+
+`.gitignore` already contained `.env*`, which hides every settings file, including the template. The added line `!.env.example` makes an exception for it.
+
+### Sample data: `supabase/seed.sql`
+
+A *seed* file fills an empty database with starting data. Keeping it in the project means you can rebuild the data at any time. These ideas are worth reusing:
+
+- **Parents go in before children.** A foreign key must point to a row that already exists, so the order is production, departments, ranks, roles, people, memberships, positions, then documents.
+- **Generated ids are looked up, never typed in.** Postgres assigns the ids. The script finds rows by name, or captures a new id with `returning id into some_variable`.
+- **It's all or nothing.** Everything is inside one `do` block, so an error partway through leaves no half-loaded data.
+- **It won't run twice.** It checks for Antigone first and stops if it's there.
+
+It was tested on a temporary local Postgres database before being used, and the result was compared with `lib/state.js`. For a small project, a second Supabase project works well for this kind of test.
+
+Two choices to know about:
+
+- Private documents have `public_permission = 'none'`. The others have `'edit'`.
+- A higher `rank_level` means more senior.
+
+### Repeating this on another project
+
+1. Create the Supabase project and tables.
+2. Install the library.
+3. Add `.env.example`, `.env.local` and the `.gitignore` lines.
+4. Create one shared client file.
+5. Write a seed file and run it in the SQL Editor.
+6. Set up access rules **before** the app reads any data (section 2).
+
+---
+
+## 1. How it fits together
+
+```
+Your page  ->  supabase-js  ->  Supabase's web API  ->  Postgres (your tables)
+```
+
+In many apps, you write a server that sits between the page and the database and decides what each person may do. With Supabase, the browser talks to the database's API directly. **The access rules inside the database do the server's job.** Anyone can open the browser's developer tools and send their own requests, so hiding a button is never protection.
+
+| Key | Where it goes | What it can do |
+|---|---|---|
+| Publishable (`sb_publishable_...`), formerly `anon` | The browser | Only what your access rules allow |
+| Secret (`sb_secret_...`), formerly `service_role` | Servers only. This app doesn't need it. | Everything, ignoring your rules |
+
+Each request runs as one of two database roles:
+
+- **`anon`**: nobody is signed in.
+- **`authenticated`**: somebody is signed in. `auth.uid()` returns their account id.
+
+**Do this now:** in the Supabase dashboard, open your project and click **Connect** to find the Project URL and publishable key. Then make your settings file and fill in both values:
+
+```bash
+cp .env.example .env.local
+```
+
+Restart the dev server whenever you change this file.
+
+---
+
+## 2. Access rules first
+
+There are two separate layers, and a request must pass both:
+
+1. **Grants** decide whether a role can touch a table at all.
+2. **Row level security (RLS)** decides *which rows*. Once it's on, everything is refused until a *policy* allows it.
+
+Your project already has RLS on for all 16 tables, with no policies yet. So right now the app can't read anything, which is the safe starting point.
+
+**a. Check that RLS is on for every table.** This should list every table with `true`:
+
+```sql
+select tablename, rowsecurity from pg_tables where schemaname = 'production_manager';
+```
+
+If a table shows `false`, now or after you add one later, this turns it on everywhere. It's safe to run again:
+
+```sql
+do $$
+declare t record;
+begin
+  for t in select tablename from pg_tables where schemaname = 'production_manager' loop
+    execute format('alter table production_manager.%I enable row level security', t.tablename);
+  end loop;
+end $$;
+```
+
+**b. Grant reading to signed-in users only.**
+
+```sql
+grant usage on schema production_manager to authenticated;
+grant select on all tables in schema production_manager to authenticated;
+```
+
+Supabase's instructions for custom schemas grant everything to `anon` as well. You don't need that, because nobody should see anything before logging in. Add `insert`, `update` and `delete` per table when you reach section 8.
+
+**c. Expose the schema.** In the dashboard, open the **Data API** settings and add `production_manager` to **Exposed schemas**. Until you do, the API can't see your tables.
+
+**d. Write a first policy.** Department names aren't sensitive, so any signed-in user can read them:
+
+```sql
+create policy "Signed-in users can read departments"
+on production_manager.department
+for select
+to authenticated
+using (true);
+```
+
+Read it as: *on this table, for this action, for this role, allow rows where this is true.*
+
+**Check it worked:** the new policy should appear under your `department` table in the dashboard's Authentication policies page. Section 3 tests it for real.
+
+Save the SQL you run in files, such as `supabase/01_access.sql`. You'll want a record of it.
+
+---
+
+## 3. Your first read
+
+You need to be signed in for this to return rows, so write it now and come back after section 4. In any client component:
+
+```js
+import { supabase } from "@/lib/supabase";
+
+const { data, error } = await supabase.from("department").select("id, department_name");
+```
+
+Supabase calls don't throw when a query fails. They return an `error`, so **always check it**.
+
+| What you see | What it usually means |
+|---|---|
+| Six departments | It works |
+| An empty list and no error | RLS is on and no policy allows it, or you're not signed in |
+| `permission denied for table ...` | The grant is missing, or you're not signed in |
+| `Invalid schema` or similar | The schema isn't in Exposed schemas |
+| "Supabase keys are missing" | `.env.local` isn't filled in, or the dev server needs a restart |
+
+The empty list catches everyone. RLS doesn't complain about rows you can't see. It leaves them out.
+
+---
+
+## 4. Login
+
+**In the dashboard, under Authentication:**
+
+1. In the sign-in provider settings, turn off **Allow new users to sign up**. Only accounts you create will work.
+2. On the **Users** page, add a user for each person you want to test as. Set a password, and mark the email as confirmed if it offers that.
+
+**In the app,** you need three calls:
+
+```js
+// Sign in
+const { error } = await supabase.auth.signInWithPassword({ email, password });
+
+// Sign out
+await supabase.auth.signOut();
+
+// Find out who is signed in, now and whenever it changes
+const { data } = supabase.auth.onAuthStateChange((event, session) => {
+  setSession(session); // null when signed out
+});
+```
+
+`onAuthStateChange` also runs once when you subscribe, with the saved session if there is one. That's what keeps people logged in after a reload.
+
+A good shape is one component, say `components/AuthGate.js`, wrapped around the app in `app/layout.js`:
+
+```jsx
+const [session, setSession] = useState(undefined); // undefined means "still checking"
+
+useEffect(() => {
+  const { data } = supabase.auth.onAuthStateChange((_event, session) => setSession(session));
+  return () => data.subscription.unsubscribe();
+}, []);
+
+if (session === undefined) return <p>Loading…</p>;
+if (session === null) return <LoginForm />;
+return children;
+```
+
+- **Keep the callback simple.** Only set state in it. Load data in a separate `useEffect` that depends on `session?.user.id`. The library's own notes warn that async work in the callback can get stuck in some cases.
+- **Use one vague message for failed logins**, such as "Email or password is incorrect."
+- The gate improves the experience, but it doesn't protect data. RLS does.
+
+**Check it worked:** sign in, reload and confirm you're still signed in. Then try the department query from section 3.
+
+---
+
+## 5. Linking accounts to people
+
+Supabase keeps login accounts in its own table, `auth.users`, with a `uuid` id. Your `production_manager.user` table has separate `bigint` ids. Nothing connects them yet, so the database can't tell that an account belongs to Ms. Peacock.
+
+The simplest fix is one column:
+
+```sql
+alter table production_manager."user"
+  add column auth_id uuid unique references auth.users (id) on delete set null;
+
+update production_manager."user"
+set auth_id = (select id from auth.users where email = 'peacock@example.com')
+where user_name = 'peacock';
+```
+
+`user` is a reserved word in Postgres, so in SQL it always needs the double quotes.
+
+Next, add a small function that answers "which person is this?" Your policies will use it constantly:
+
+```sql
+create schema if not exists private;
+grant usage on schema private to authenticated;
+
+create function private.current_user_id()
+returns bigint
+language sql stable security definer
+set search_path = ''
+as $$
+  select id from production_manager."user" where auth_id = (select auth.uid())
+$$;
+
+revoke execute on function private.current_user_id() from public;
+grant execute on function private.current_user_id() to authenticated;
+```
+
+- **`security definer`** means it runs with its creator's access, so it can look up the person even when RLS would block the caller. That's powerful, so keep these functions small.
+- **The `private` schema** isn't in Exposed schemas, so nobody can call the function from the browser.
+- **`set search_path = ''`** forces full table names, which stops someone tricking the function into using a different table.
+
+**Then write the read policies** for `user`, `production_member`, `position`, `role` and the other lookup tables. A sensible rule is that people can read information about productions they belong to.
+
+**Check it worked:** use the "act as someone" test in section 9 with `select private.current_user_id();`.
+
+---
+
+## 6. Replacing "Viewing as"
+
+The current person is `state.currentPersonId`, and everything reads it through `useCurrentPerson()` in `lib/state.js`. If that hook keeps returning the same shape, most pages won't need to change:
+
+```js
+{ id, name, role, department, bio }
+```
+
+| File | What to change |
+|---|---|
+| `lib/state.js` | Load `people` from Supabase, set the current person from the session, and remove `SET_CURRENT_PERSON` |
+| `components/TopBar.js` | Replace the "Viewing as" dropdown with the person's role and a log out button |
+| `app/settings/page.js` | Remove the Role and Person dropdowns |
+| `app/documents/[id]/page.js` | Reword the access message that mentions "Viewing as" |
+| `README.md` | Update the evaluation tasks and the "What's shallow" section |
+
+**Fetching people.** Supabase can follow foreign keys and return nested data in one request. It only follows links that exist, and `position` links to `production_member` and `production_role`, not straight to `user` and `role`:
+
+```js
+const { data, error } = await supabase.from("position").select(`
+  production_member ( user ( id, user_name, first_name, last_name, auth_id ) ),
+  production_role ( role ( role_title, department ( department_name ) ) )
+`);
+```
+
+**Things to watch for:**
+
+- **Ids change.** Sample to-dos refer to people as `"p-peacock"`, but database ids are numbers. The seed's `user_name` is that id without the `p-`, so you can match them up while to-dos stay in memory.
+- **There's no `bio`** in your `user` table. The Team page shows one, so add a column or drop it from the page.
+- **Someone can hold several positions.** The app expects one role and department, so decide which one to show.
+- **Pages expect a person immediately.** Wait until people have loaded before showing the app.
+- **Clear the old data on logout,** so the next person never sees it.
+
+---
+
+## 7. Loading documents
+
+You store a document as columns, rows and cells. The pages expect this:
+
+```js
+{
+  id, title, department, kind, visibility, // "private" or "shared"
+  columns: [{ key, label }],
+  entries: [{ id, [columnKey]: value }],
+}
+```
+
+If you convert the data once, right after loading, the pages can stay almost the same. A new file such as `lib/documents.js` is a good place for it.
+
+```js
+const { data, error } = await supabase.from("document").select(`
+  id, production_id, name, document_type, public_permission,
+  document_department ( production_department ( department ( department_name ) ) ),
+  document_column ( id, column_title, position ),
+  document_row ( id, position, document_cell ( column_id, value ) )
+`);
+```
+
+The conversion for one document looks like this:
+
+```js
+const columns = [...doc.document_column]
+  .sort((a, b) => a.position - b.position)
+  .map((c) => ({ key: keyFor(c), label: c.column_title }));
+```
+
+Do the same for rows: sort by `position`, then build one object per row by matching each cell's `column_id` to its column.
+
+- **`keyFor` is a real decision.** The pages look for special keys such as `status` and `returnBy`. See [section 10](#10-schema-decisions-to-make).
+- **Convert ids to strings.** The id in a page's address is always a string, so `doc.id === id` fails if one side is a number.
+- **Always sort by `position`.** Databases don't promise an order.
+- **`allDepartments()` works from events and documents.** Once private documents stop loading for some people, a department could vanish from the menus. Use the `production_department` table instead.
+
+**Check it worked:** the Costume piece list should look the same as it does now.
+
+---
+
+## 8. Saving changes
+
+These are the document actions in the `lib/state.js` reducer and the tables they affect:
+
+| Action | Tables |
+|---|---|
+| `ADD_DOCUMENT` | `document`, `document_department`, `document_column` |
+| `UPDATE_DOCUMENT` | `document`, and `document_department` if the department changes |
+| `DELETE_DOCUMENT` | `document` (your cascades remove its contents) |
+| `ADD_COLUMN` | `document_column` |
+| `ADD_ENTRY` | `document_row`, `document_cell` |
+| `UPDATE_ENTRY` | `document_cell` |
+| `DELETE_ENTRY` | `document_row` (your cascades remove its cells) |
+
+A reducer can't wait for a network request. So save first, then dispatch what changed.
+
+**Worked example: editing one cell.** It touches a single table, so it's the best one to start with.
+
+```js
+async function saveCell({ productionId, documentId, rowId, columnId, value }) {
+  const { data, error } = await supabase
+    .from("document_cell")
+    .upsert({
+      production_id: productionId,
+      document_id: documentId,
+      row_id: rowId,
+      column_id: columnId,
+      value,
+    })
+    .select();
+
+  if (error || data.length === 0) throw new Error("That change couldn't be saved.");
+}
+```
+
+- **`upsert`** updates the cell if it exists and inserts it if not. You need both, because rows made before a column was added have no cell for it.
+- **`.select()` returns what was saved.** When RLS blocks an `update` or `delete`, you often get *no error* and zero rows, so check the result.
+- It needs `insert` and `update` grants on `document_cell`, with a policy for each.
+- Dispatch `UPDATE_ENTRY` only after it succeeds, and tell the person if it fails.
+
+**When several tables change together,** separate requests can leave you with half a document if one fails. Put the steps in a database function, which succeeds or fails as a whole, and call it like this:
+
+```js
+const { data, error } = await supabase.rpc("create_document", { p_name: "Props list" /* ... */ });
+```
+
+Functions you call from the app go in `production_manager`, since that schema is exposed. Leave them as the default `security invoker`, so they still follow the person's access rules. By default anyone can call a new function, so `revoke execute ... from public` and grant it to `authenticated`, as in section 5.
+
+**Check it worked:** edit a cell, reload, and confirm the change is still there.
+
+---
+
+## 9. Private documents
+
+`canViewDocument()` in `lib/state.js` holds today's rule: anyone can see a shared document, but only its department and Exec can see a private one. That runs in the browser, so it hides documents without protecting them. This is the same rule in the database:
+
+```sql
+create function private.can_view_document(p_document_id bigint)
+returns boolean
+language sql stable security definer
+set search_path = ''
+as $$
+  select exists (
+    select 1
+    from production_manager.document d
+    join production_manager.production_member m
+      on m.production_id = d.production_id
+     and m.user_id = (select private.current_user_id())
+    where d.id = p_document_id
+      and (
+        d.public_permission <> 'none'
+        or d.creator_id = m.user_id
+        or exists (
+          select 1
+          from production_manager."position" p
+          join production_manager.role r on r.id = p.role_id
+          join production_manager.department dep on dep.id = r.department_id
+          where p.user_id = m.user_id
+            and p.production_id = d.production_id
+            and (
+              dep.department_name = 'Exec'
+              or exists (
+                select 1 from production_manager.document_department dd
+                where dd.document_id = d.id and dd.department_id = dep.id
+              )
+            )
+        )
+      )
+  )
+$$;
+
+revoke execute on function private.can_view_document(bigint) from public;
+grant execute on function private.can_view_document(bigint) to authenticated;
+
+create policy "Read documents you can view"
+on production_manager.document for select to authenticated
+using (
+  creator_id = (select private.current_user_id())
+  or private.can_view_document(id)
+);
+
+create policy "Read cells of documents you can view"
+on production_manager.document_cell for select to authenticated
+using (private.can_view_document(document_id));
+```
+
+**What's left for you:** the same read policy for `document_row`, `document_column` and `document_department`, then a `can_edit_document` function for the write policies. Forgetting `document_cell` would leave private contents readable even with the document itself hidden.
+
+- **Why a function?** If a policy on `document` reads `document_department`, whose policy reads `document`, Postgres stops with "infinite recursion detected in policy". A `security definer` function skips those inner checks.
+- **Why check the creator separately in the first policy?** When you insert a document and ask for it back, the function can't see the brand-new row yet.
+- **One difference from today:** creators can always see their own documents. Remove both creator checks if you don't want that, but then inserting a document and reading it back needs another approach.
+- **Update policies need two parts.** `using` checks the row before the change, and `with check` checks it afterwards.
+
+### Testing as different people
+
+The SQL Editor normally runs as an administrator and **skips RLS**, so everything looks allowed. To act as someone, use their id from the Authentication Users page:
+
+```sql
+begin;
+set local role authenticated;
+select set_config('request.jwt.claims', '{"sub": "PASTE-THEIR-USER-ID", "role": "authenticated"}', true);
+select name from production_manager.document order by name;
+rollback;
+```
+
+| Person | Costume measurements | Audition notes |
+|---|---|---|
+| Ms. Peacock (Costumes) | Visible | Hidden |
+| Mrs. White (Lighting) | Hidden | Hidden |
+| Miss Scarlet (Exec) | Visible | Visible |
+
+Check `document_cell` the same way, and check that nobody can edit what they shouldn't.
+
+---
+
+## 10. Schema decisions to make
+
+There isn't one right answer to these. The first two affect section 7, so decide them early.
+
+1. **How will the app recognize special columns?** The Borrowing tracker needs to know which column is Source, and Status gets colored labels. Matching on `column_title` is easy, but it breaks when someone creates a list with "Source" renamed to "From". A nullable `field_key` column on `document_column`, holding values like `source` or `status`, is more reliable.
+2. **Where do tracker-only values go?** The app also stores `responsible` and `returnedOn`, and sometimes `returnBy`, on rows whose document has no such column. Your schema has nowhere to put them, so **the seed leaves them out**. You could add columns to `document_row`, or add a hidden flag to `document_column`.
+3. **Are you happy with how far deletes spread?** Your foreign keys mostly use `on delete cascade`. Deleting a document also deletes its columns, rows and cells, which is handy. But cascades spread: deleting a person removes their production memberships, and with them **every document they created**. You may prefer to block that.
+4. **What can `document_user_share` do?** Unlike `document_department_share`, it has no `permission` column. Either treat it as view-only or add one.
+5. **Which permission values are allowed?** You chose `none`, `view` and `edit`. A `check` constraint stops typos:
+
+   ```sql
+   alter table production_manager.document
+     add constraint document_public_permission_check
+     check (public_permission in ('none', 'view', 'edit'));
+   ```
+
+6. **Who can delete or rename?** Today, anyone who can see a document can do both. You may want a stricter rule than for editing cells.
+7. **What keeps `last_edited` current?** Its default only applies when a document is created. Update it in your save functions or with a trigger.
+
+---
+
+## 11. Suggested order, common mistakes and links
+
+**Suggested order**
+
+1. Fill in `.env.local`.
+2. Check RLS, add the grants, then expose the schema (section 2).
+3. Create one test account and build the login page (section 4).
+4. Get the department query working (section 3).
+5. Link accounts to people and replace "Viewing as" (sections 5 and 6).
+6. Decide on special columns and tracker values (section 10).
+7. Add the read policies for documents and test them as three people (section 9).
+8. Load documents into the app (section 7).
+9. Save cell edits, then the other actions (section 8).
+
+Commit after each step, so you can always get back to something that works.
+
+**Common mistakes**
+
+- Putting the secret or `service_role` key in the app.
+- Adding a table later and forgetting to turn on RLS for it.
+- Ignoring `error`, or treating an empty list as "there's no data".
+- Testing access only in the SQL Editor, where the rules don't apply.
+- Protecting `document` but forgetting `document_cell`.
+- Not restarting the dev server after changing `.env.local`.
+
+**Official docs**
+
+- [Using custom schemas](https://supabase.com/docs/guides/api/using-custom-schemas)
+- [API keys](https://supabase.com/docs/guides/api/api-keys)
+- [Row level security](https://supabase.com/docs/guides/database/postgres/row-level-security)
+- [Password login](https://supabase.com/docs/guides/auth/passwords)
+- [Managing user data](https://supabase.com/docs/guides/auth/managing-user-data)
+- [Auth state changes](https://supabase.com/docs/reference/javascript/auth-onauthstatechange)
+- [Database functions](https://supabase.com/docs/guides/database/functions)

@@ -91,3 +91,45 @@
   font-weight: 700;
   font-size: 13px;
 }
+
+/* Phones: drop the breadcrumb (the page title sits just below) and hide the
+   "Viewing as" text visually, keeping it available to screen readers. */
+@media (max-width: 600px) {
+  .bar {
+    padding: 14px 16px;
+  }
+
+  .breadcrumb {
+    display: none;
+  }
+
+  .right {
+    flex: 1;
+    min-width: 0;
+    justify-content: flex-end;
+  }
+
+  .roleField {
+    position: relative;
+    min-width: 0;
+  }
+
+  .roleLabel {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .roleSelect {
+    min-width: 0;
+    max-width: 100%;
+    text-overflow: ellipsis;
+  }
+
+  .bell,
+  .avatar {
+    flex-shrink: 0;
+  }
+}
