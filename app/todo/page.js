@@ -143,7 +143,7 @@ export default function TodoPage() {
     <PageShell page="To-do list">
       <PageHeader
         title="To-do list"
-        subtitle="Keep the next step in sight."
+        subtitle="Personal tasks and requests to and from teammates."
         action={
           <div style={{ display: "flex", gap: 10 }}>
             <button className="btn btn-secondary" onClick={() => setForm("meeting")}>

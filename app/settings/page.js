@@ -15,7 +15,7 @@ export default function SettingsPage() {
 
   return (
     <PageShell page="My settings">
-      <PageHeader title="My settings" subtitle="The people and preferences behind the production." />
+      <PageHeader title="My settings" />
 
       <div className="card">
         <h2 style={{ fontSize: 17, marginBottom: 4 }}>Your workspace preferences</h2>

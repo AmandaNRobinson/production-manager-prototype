@@ -109,7 +109,7 @@ export default function BorrowingPage() {
 
   return (
     <PageShell page="Borrowing tracker">
-      <PageHeader title="Borrowing tracker" subtitle="Every borrowed piece, and where it needs to go back." />
+      <PageHeader title="Borrowing tracker" subtitle="Sources, return dates, and status for borrowed items." />
 
       <div className={styles.tableCard}>
         <div className={styles.head}>

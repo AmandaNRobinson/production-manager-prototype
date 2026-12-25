@@ -92,7 +92,7 @@ export default function CalendarPage() {
     <PageShell page="Calendar">
       <PageHeader
         title="Calendar"
-        subtitle="One schedule. Every department. No crossed wires."
+        subtitle="Production events and to-do due dates, by month."
         action={
           <button className="btn btn-primary" onClick={() => setShowForm(true)}>
             + Create event

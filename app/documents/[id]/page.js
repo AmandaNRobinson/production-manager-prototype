@@ -176,7 +176,12 @@ export default function DocumentDetailPage({ params }) {
 
   return (
     <PageShell page={doc.title}>
-      <PageHeader title={doc.title} subtitle="Shared information. Organized your way." />
+      <PageHeader
+        title={doc.title}
+        subtitle={`${doc.department} · ${doc.entries.length} ${
+          doc.entries.length === 1 ? "entry" : "entries"
+        } · ${doc.visibility === "private" ? "Private document" : "Shared document"}`}
+      />
 
       <div className={styles.tableCard}>
         <div className={styles.toolbar}>

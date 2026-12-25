@@ -83,7 +83,7 @@ export default function OverviewPage() {
     <PageShell page="Overview">
       <PageHeader
         title={`Good afternoon, ${currentPerson.name}.`}
-        subtitle="A little clarity before the curtain goes up."
+        subtitle="Production documents, your to-dos, and events for the next 7 days."
         action={
           <Link href="/calendar" className="btn btn-primary">
             + Create event

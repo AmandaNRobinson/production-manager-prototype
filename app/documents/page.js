@@ -55,7 +55,7 @@ export default function DocumentsPage() {
     <PageShell page="Documents">
       <PageHeader
         title="Documents"
-        subtitle="Shared information. Organized your way."
+        subtitle="Shared and private production records, organized by department."
         action={
           <button className="btn btn-primary" onClick={() => setShowForm(true)}>
             + New document

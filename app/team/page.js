@@ -13,7 +13,7 @@ export default function TeamPage() {
 
   return (
     <PageShell page="Team & roles">
-      <PageHeader title="Team & roles" subtitle="The people and preferences behind the production." />
+      <PageHeader title="Team & roles" />
 
       <div className="card" style={{ marginBottom: 20 }}>
         <h2 style={{ fontSize: 17, marginBottom: 4 }}>Your production team</h2>
