@@ -2,6 +2,14 @@
 
 This guide starts with what's already set up and how it was done, so you can repeat it on other projects. The rest walks you through building login and the documents backend yourself. The code samples are patterns to adapt, not finished features.
 
+Each numbered section starts with one of these labels:
+
+- **Follow as written:** the steps are complete. Do them, run the check, and move on.
+- **Your turn:** the section shows a pattern, and you write the rest. The label lists what to finish before moving on.
+- **Decide:** there's nothing to copy. Make the choices, then apply them.
+
+The sections are grouped by topic, and a few depend on later ones. Work through them in the order given in [section 12](#12-suggested-order-common-mistakes-and-links).
+
 **Contents**
 
 - [What's already set up, and how](#whats-already-set-up-and-how)
@@ -87,6 +95,8 @@ Two choices to know about:
 
 ## 1. How it fits together
 
+> **Follow as written.** Done when `.env.local` has both values.
+
 ```
 Your page  ->  supabase-js  ->  Supabase's web API  ->  Postgres (your tables)
 ```
@@ -114,6 +124,8 @@ Restart the dev server whenever you change this file.
 ---
 
 ## 2. Access rules first
+
+> **Follow as written.** This only opens up `department`. The other tables stay closed on purpose until sections 5 and 9.
 
 There are two separate layers, and a request must pass both:
 
@@ -171,6 +183,8 @@ Save the SQL you run in files, such as `supabase/01_access.sql`. You'll want a r
 
 ## 3. Your first read
 
+> **Follow as written,** in any page you like. It's a connection test, so remove it afterwards. It needs a signed-in account from section 4.
+
 You need to be signed in for this to return rows, so write it now and come back after section 4. In any client component:
 
 ```js
@@ -194,6 +208,12 @@ The empty list catches everyone. RLS doesn't complain about rows you can't see. 
 ---
 
 ## 4. Login
+
+> **Your turn.** The dashboard steps are complete, but the code is only an outline. Before moving on, write:
+>
+> - `components/AuthGate.js`, using the outline below, and wrap the app in it
+> - `components/LoginForm.js`, with email, password and an error message
+> - A log out button
 
 **In the dashboard, under Authentication:**
 
@@ -242,6 +262,11 @@ return children;
 
 ## 5. Linking accounts to people
 
+> **Your turn.** The SQL for the link and `current_user_id()` is complete. Before moving on, add:
+>
+> - One `update` for each test account, with its real email
+> - Read policies for `user`, `production`, `production_member`, `position`, `production_role`, `role`, `rank` and `production_department`. Sections 6 and 7 get nothing back without them.
+
 Supabase keeps login accounts in its own table, `auth.users`, with a `uuid` id. Your `production_manager.user` table has separate `bigint` ids. Nothing connects them yet, so the database can't tell that an account belongs to Ms. Peacock.
 
 The simplest fix is one column:
@@ -279,13 +304,17 @@ grant execute on function private.current_user_id() to authenticated;
 - **The `private` schema** isn't in Exposed schemas, so nobody can call the function from the browser.
 - **`set search_path = ''`** forces full table names, which stops someone tricking the function into using a different table.
 
-**Then write the read policies** for `user`, `production_member`, `position`, `role` and the other lookup tables. A sensible rule is that people can read information about productions they belong to.
+**Then write the read policies** for `user`, `production_member`, `position`, `role` and the other lookup tables. A sensible rule is that people can read information about productions they belong to. `role` and `rank` have no production, so `using (true)` is fine, as it was for `department`.
+
+Put the membership check in a function, like `current_user_id()`. A policy on `production_member` that reads `production_member` directly calls itself, and Postgres stops with "infinite recursion detected in policy".
 
 **Check it worked:** use the "act as someone" test in section 9 with `select private.current_user_id();`.
 
 ---
 
 ## 6. Replacing "Viewing as"
+
+> **Your turn.** You get the query and a list of files to change, but not the code. Before moving on, finish every row of the table and settle each point under "Things to watch for".
 
 The current person is `state.currentPersonId`, and everything reads it through `useCurrentPerson()` in `lib/state.js`. If that hook keeps returning the same shape, most pages won't need to change:
 
@@ -321,6 +350,12 @@ const { data, error } = await supabase.from("position").select(`
 ---
 
 ## 7. Loading documents
+
+> **Your turn.** The query is complete, and the conversion is only started. It returns nothing until section 9's read policies exist. Before moving on, write:
+>
+> - `keyFor`, after deciding how to recognize columns (section 11)
+> - The rest of the conversion: rows, cells, title, department and visibility
+> - Loading it into the app's state in place of `seedDocuments`
 
 You store a document as columns, rows and cells. The pages expect this:
 
@@ -363,6 +398,12 @@ Do the same for rows: sort by `position`, then build one object per row by match
 ---
 
 ## 8. Saving changes
+
+> **Your turn.** Only cell editing is shown. Before moving on, write:
+>
+> - `can_edit_document` (section 9), then the grants and write policies for each table you save to
+> - The other six actions in the table below
+> - An error message for when a save fails
 
 These are the document actions in the `lib/state.js` reducer and the tables they affect:
 
@@ -415,6 +456,10 @@ Functions you call from the app go in `production_manager`, since that schema is
 ---
 
 ## 9. Private documents
+
+> **Your turn.** `can_view_document` and two read policies are complete. Before loading documents, add the read policies for `document_row`, `document_column` and `document_department`. Before saving, write `can_edit_document` and the write policies.
+>
+> `can_view_document` doesn't cover the two share tables. Add them when you build sharing.
 
 `canViewDocument()` in `lib/state.js` holds today's rule: anyone can see a shared document, but only its department and Exec can see a private one. That runs in the browser, so it hides documents without protecting them. This is the same rule in the database:
 
@@ -498,6 +543,12 @@ Check `document_cell` the same way, and check that nobody can edit what they sho
 ---
 
 ## 10. Linking items between documents
+
+> **Your turn.** The SQL is complete, except that it needs your `can_edit_document`. Before moving on, write:
+>
+> - The update policy on `document_row`
+> - A way for people to pick an item to link
+> - The app code for steps c to f, starting from the samples
 
 The goal: an item lives in one document, other documents can refer to it, and a change shows up everywhere. The way to get that is to **store a link, not a copy**. With only one stored value, nothing can get out of sync.
 
@@ -638,6 +689,8 @@ The app already asks for confirmation in two places: `deleteRow` in `app/documen
 
 ## 11. Schema decisions to make
 
+> **Decide.** Settle 1 and 2 before loading documents, and 3 to 7 before saving. Sharing (4) can wait until you build it.
+
 There isn't one right answer to these. The first two affect section 7, so decide them early.
 
 1. **How will the app recognize special columns?** The Borrowing tracker needs to know which column is Source, and Status gets colored labels. Matching on `column_title` is easy, but it breaks when someone creates a list with "Source" renamed to "From". A nullable `field_key` column on `document_column`, holding values like `source` or `status`, is more reliable, and [section 10](#10-linking-items-between-documents) has the SQL for it. Linked items need it too.
@@ -659,18 +712,23 @@ There isn't one right answer to these. The first two affect section 7, so decide
 
 ## 12. Suggested order, common mistakes and links
 
+> **Reference.** Come back here to see what's next.
+
 **Suggested order**
 
-1. Fill in `.env.local`.
+1. Fill in `.env.local` (section 1).
 2. Check RLS, add the grants, then expose the schema (section 2).
-3. Create one test account and build the login page (section 4).
+3. Create test accounts and build the login page (section 4).
 4. Get the department query working (section 3).
-5. Link accounts to people and replace "Viewing as" (sections 5 and 6).
-6. Decide on special columns and tracker values (section 11).
-7. Add the read policies for documents and test them as three people (section 9).
-8. Load documents into the app (section 7).
-9. Save cell edits, then the other actions (section 8).
-10. Add links between documents (section 10).
+5. Link accounts to people and add the read policies (section 5).
+6. Replace "Viewing as" (section 6).
+7. Decide how to recognize columns and where tracker values go (section 11, items 1 and 2).
+8. Add the read policies for documents and test them as three people (section 9).
+9. Load documents into the app (section 7).
+10. Settle the remaining decisions (section 11, items 3 to 7).
+11. Write `can_edit_document` and the write policies (section 9).
+12. Save cell edits, then the other actions (section 8).
+13. Add links between documents (section 10).
 
 Commit after each step, so you can always get back to something that works.
 
