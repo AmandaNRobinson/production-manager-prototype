@@ -68,12 +68,12 @@ export default function Sidebar() {
       )}
       <nav className={`${styles.sidebar} ${state.sidebarOpen ? styles.open : ""}`}>
         <div className={styles.brandRow}>
-          <div className={styles.brand}>
+          <Link href="/" className={styles.brand} onClick={close} title="Go to Overview">
             <span className={styles.brandMark}>
               <IconMask width={20} height={20} />
             </span>
             Production Manager
-          </div>
+          </Link>
           <button
             type="button"
             className={styles.closeBtn}
