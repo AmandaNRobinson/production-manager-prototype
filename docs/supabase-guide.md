@@ -8,7 +8,7 @@ Each numbered section starts with one of these labels:
 - **Your turn:** the section shows a pattern, and you write the rest. The label lists what to finish before moving on.
 - **Decide:** there's nothing to copy. Make the choices, then apply them.
 
-The sections are grouped by topic, and a few depend on later ones. Work through them in the order given in [section 12](#12-suggested-order-common-mistakes-and-links).
+The sections are grouped by topic, and a few depend on later ones. Work through them in the order given in [section 13](#13-suggested-order-common-mistakes-and-links).
 
 **Contents**
 
@@ -24,7 +24,8 @@ The sections are grouped by topic, and a few depend on later ones. Work through 
 - [9. Private documents](#9-private-documents)
 - [10. Linking items between documents](#10-linking-items-between-documents)
 - [11. Schema decisions to make](#11-schema-decisions-to-make)
-- [12. Suggested order, common mistakes and links](#12-suggested-order-common-mistakes-and-links)
+- [12. Opening a public demo](#12-opening-a-public-demo)
+- [13. Suggested order, common mistakes and links](#13-suggested-order-common-mistakes-and-links)
 
 ---
 
@@ -217,8 +218,20 @@ The empty list catches everyone. RLS doesn't complain about rows you can't see. 
 
 **In the dashboard, under Authentication:**
 
-1. In the sign-in provider settings, turn off **Allow new users to sign up**. Only accounts you create will work.
+1. In the sign-in provider settings, turn off **Allow new users to sign up**. Only accounts you create will work. Keep it off until [section 12](#12-opening-a-public-demo).
 2. On the **Users** page, add a user for each person you want to test as. Set a password, and mark the email as confirmed if it offers that.
+
+**Sample accounts don't need a real inbox.** A password account needs something in the email field, but it can be made up, such as `peacock@example.com`. `example.com` is reserved for examples, so it never belongs to a real person. Don't invent a Gmail address, because someone may own it.
+
+- Mark the email as confirmed when you create the account, since nobody can click a confirmation link.
+- Password reset emails won't work. If you forget a password, delete the account, create it again, and redo its link from section 5.
+- If Supabase refuses `example.com`, use a made-up address on a domain you own.
+
+To let people type just `peacock`, have the login form fill in the rest:
+
+```js
+const email = login.includes("@") ? login : `${login}@example.com`;
+```
 
 **In the app,** you need three calls:
 
@@ -710,7 +723,195 @@ There isn't one right answer to these. The first two affect section 7, so decide
 
 ---
 
-## 12. Suggested order, common mistakes and links
+## 12. Opening a public demo
+
+> **Your turn, and only after everything else works.** The SQL is complete. Pass the checklist first, then write:
+>
+> - "Continue as guest" and a sign-up form on the login page
+> - A script that restores the sample documents
+>
+> Don't switch anything on in Supabase until step e.
+
+Until now, only accounts you created could get in. This section lets in people you don't know, in two ways:
+
+| | Guest | New account |
+|---|---|---|
+| Signs in with | One click | Email and password |
+| Role | Guest, no department | Costume Coordinator |
+| Can see | Shared documents | Shared documents and private Costumes ones |
+| Can change | Nothing | Whatever your policies allow that role |
+
+### Checklist: is it ready?
+
+Test in the running app, not the SQL Editor, which skips your access rules. Every box should be ticked:
+
+- [ ] Signed out, no page shows any data.
+- [ ] Ms. Peacock, Mrs. White and Miss Scarlet each see exactly what the table in section 9 says, including when they open a private document's address directly.
+- [ ] Someone with view-only access can't change anything.
+- [ ] Every save survives a reload, and a failed save shows an error.
+- [ ] After logging out and in as someone else, nothing from the first person remains.
+- [ ] Every table has RLS on (the query in section 2).
+- [ ] Every `security definer` function checks who is calling, and `public` can't run any function it shouldn't.
+- [ ] The secret key isn't in the project.
+- [ ] The database holds only made-up data. Visitors will be able to read it.
+- [ ] Your work is committed.
+
+If a box isn't ticked, fix that first. A mistake that only affects three test accounts now would affect every visitor later.
+
+**a. Make guests read-only.** Supabase calls guests *anonymous users*. The name is misleading: they get a real row in `auth.users` and the **`authenticated`** role, so every policy you've written already applies to them. These rules take away writing:
+
+```sql
+create function private.is_guest()
+returns boolean
+language sql stable security definer
+set search_path = ''
+as $$
+  select coalesce(
+    (select is_anonymous from auth.users where id = (select auth.uid())),
+    true -- if in doubt, treat them as a guest
+  )
+$$;
+
+revoke execute on function private.is_guest() from public;
+grant execute on function private.is_guest() to authenticated;
+
+do $$
+declare t record;
+begin
+  for t in select tablename from pg_tables where schemaname = 'production_manager' loop
+    execute format('create policy "Guests cannot add" on production_manager.%I
+      as restrictive for insert to authenticated
+      with check (not (select private.is_guest()))', t.tablename);
+    execute format('create policy "Guests cannot change" on production_manager.%I
+      as restrictive for update to authenticated
+      using (not (select private.is_guest()))', t.tablename);
+    execute format('create policy "Guests cannot delete" on production_manager.%I
+      as restrictive for delete to authenticated
+      using (not (select private.is_guest()))', t.tablename);
+  end loop;
+end $$;
+```
+
+Normally, passing *any* policy is enough. A **restrictive** policy is different: it must pass *as well*. It never grants access by itself, so your existing policies still do that job.
+
+These rules don't apply inside `security definer` functions. If one of yours saves data, add its own `private.is_guest()` check. If you add a table later, give it these policies too.
+
+**b. Give each new person a place in the production.** Your app needs a person with a role, and a new account has neither. This trigger creates them whenever an account is made:
+
+```sql
+insert into production_manager.rank (rank_name, rank_level) values ('Guest', 0);
+
+insert into production_manager.role (role_title, rank_id, department_id)
+select 'Guest', id, null from production_manager.rank where rank_name = 'Guest';
+
+insert into production_manager.production_role (production_id, role_id)
+select p.id, r.id
+from production_manager.production p, production_manager.role r
+where p.production_name = 'Antigone' and r.role_title = 'Guest';
+
+create function private.handle_new_account()
+returns trigger
+language plpgsql security definer
+set search_path = ''
+as $$
+declare
+  v_guest      boolean := coalesce(new.is_anonymous, false);
+  v_production bigint;
+  v_user       bigint;
+begin
+  select id into strict v_production
+  from production_manager.production where production_name = 'Antigone';
+
+  insert into production_manager."user" (auth_id, user_name, first_name, last_name)
+  values (
+    new.id,
+    'account-' || new.id,
+    case when v_guest then 'Guest'
+      else coalesce(nullif(trim(left(new.raw_user_meta_data ->> 'display_name', 40)), ''), 'New member')
+    end,
+    ''
+  )
+  returning id into v_user;
+
+  insert into production_manager.production_member (user_id, production_id)
+  values (v_user, v_production);
+
+  insert into production_manager."position" (user_id, production_id, role_id)
+  select v_user, v_production, id
+  from production_manager.role
+  where role_title = case when v_guest then 'Guest' else 'Costume Coordinator' end;
+
+  return new;
+end
+$$;
+
+create trigger on_account_created
+after insert on auth.users
+for each row execute function private.handle_new_account();
+```
+
+- **The role is chosen here, never by the visitor.** Anything sent with a sign-up can be faked, so use it only for harmless things like a display name. To use a different starting role, change `'Costume Coordinator'`, but **don't make it an Exec role**.
+- **An error here blocks every new account.** Supabase reports it as "Database error saving new user".
+- **It also runs for accounts you add yourself.** To link one to a sample person as in section 5, first delete the `user` row the trigger made, because `auth_id` must be unique.
+
+**c. Write the app side.**
+
+```js
+// Guest
+const { error } = await supabase.auth.signInAnonymously();
+
+// New account
+const { data, error } = await supabase.auth.signUp({
+  email,
+  password,
+  options: { data: { display_name: displayName } },
+});
+// data.session is null if they still need to confirm their email
+```
+
+Your `AuthGate` needs no changes, because both use the same session. You'll also need to:
+
+- Hide editing controls when `session.user.is_anonymous` is true. The database already refuses the changes, but the buttons would look broken.
+- Handle a role with no department. `department` will be empty, so Guest should default to "All departments".
+- Leave guests out of the Team page and the "Assign to" menus.
+- Ask for a display name, not a real one, and say that other visitors can see it. Also say this is a demo and what people type may be erased.
+
+**d. Prepare for clutter and mischief.** New accounts can change shared documents, so write `supabase/reset_documents.sql`: delete Antigone's documents, then add them again using the document part of `supabase/seed.sql`. Don't delete the production itself, because that removes everyone's membership.
+
+Supabase never deletes old guests. Run this now and then to clear those older than 30 days. The order matters, because deleting the account first would leave its `user` row behind:
+
+```sql
+delete from production_manager."user"
+where auth_id in (
+  select id from auth.users
+  where is_anonymous and created_at < now() - interval '30 days'
+);
+
+delete from auth.users
+where is_anonymous and created_at < now() - interval '30 days';
+```
+
+**e. Switch it on.** In the dashboard's Authentication settings:
+
+1. **Decide about email confirmation.** Supabase's built-in email only delivers to members of your Supabase project team, so visitors would never get their confirmation. Either set up your own email provider (custom SMTP), or turn off **Confirm email**. Turning it off means people can sign up with an address that isn't theirs. That's tolerable for a demo with made-up data, but not for a real product.
+2. Turn on **CAPTCHA protection**, which Supabase recommends for guest sign-in. It applies to your normal login too, so all three forms must send the `captchaToken`. Test logging in again afterwards.
+3. Turn on **Allow anonymous sign-ins** and test as a guest.
+4. Turn on **Allow new users to sign up** and test a new account. If guest sign-in failed in step 3, try it again now. Supabase's docs don't say whether it depends on this setting.
+
+Guest sign-ins are limited to 30 an hour from one network address by default. A whole class on the same Wi-Fi could reach that.
+
+**Check it worked:** use a private browser window for each.
+
+- A guest sees the five shared documents and neither private one.
+- A guest can't save anything. Try it from the browser console too, not just the page.
+- A new account sees Costume measurements but not Audition notes.
+- Your original test accounts still behave as they did in the checklist.
+
+**To close the demo,** turn off both sign-up settings. That stops new visitors, but existing accounts and guests can still use the app until you delete them.
+
+---
+
+## 13. Suggested order, common mistakes and links
 
 > **Reference.** Come back here to see what's next.
 
@@ -729,6 +930,7 @@ There isn't one right answer to these. The first two affect section 7, so decide
 11. Write `can_edit_document` and the write policies (section 9).
 12. Save cell edits, then the other actions (section 8).
 13. Add links between documents (section 10).
+14. Pass the checklist, then open the demo to guests and new accounts (section 12).
 
 Commit after each step, so you can always get back to something that works.
 
@@ -750,3 +952,6 @@ Commit after each step, so you can always get back to something that works.
 - [Managing user data](https://supabase.com/docs/guides/auth/managing-user-data)
 - [Auth state changes](https://supabase.com/docs/reference/javascript/auth-onauthstatechange)
 - [Database functions](https://supabase.com/docs/guides/database/functions)
+- [Anonymous sign-ins](https://supabase.com/docs/guides/auth/auth-anonymous)
+- [CAPTCHA protection](https://supabase.com/docs/guides/auth/auth-captcha)
+- [Custom SMTP](https://supabase.com/docs/guides/auth/auth-smtp)
