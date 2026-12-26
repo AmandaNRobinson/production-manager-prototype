@@ -348,10 +348,13 @@ lib/
   useSaveCell.js, useDelete.js, useSaveDocument.js
                        Hooks that save a change, then update the page
   documentChanges.js   Works out what changed while editing a document
-  useWarnBeforeLeaving.js  Asks before unsaved changes are lost
+  useWarnBeforeLeaving.js, unsavedChanges.js
+                       Ask before unsaved changes are lost
   state.js             All shared state: seed data, the reducer, and
                         every selector/helper (department colors, default
                         filters, the borrowing-tracker computation, etc.)
+
+instrumentation-client.js  Runs before the app starts (watches the Back button)
 
 supabase/              The backend: SQL for the tables, access rules,
                         functions, and sample data (see its README)

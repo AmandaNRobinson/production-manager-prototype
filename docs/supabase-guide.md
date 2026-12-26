@@ -757,7 +757,7 @@ grant execute on function production_manager.save_document(bigint, jsonb) to aut
 - **If one part fails, nothing is saved,** and the draft stays open. For example, error `23503` means that someone else deleted a row you were editing.
 - **Access changes go last,** in one statement, because choosing `none` or `view` can take away your own access. The page asks first if it would.
 - **The document is loaded again afterwards,** to get the real ids and check what the person can do now.
-- **Unsaved changes can be lost by leaving.** `useWarnBeforeLeaving` asks before a link or reload. It doesn't cover the browser's Back button or logging out.
+- **Leaving would lose the draft,** so `useWarnBeforeLeaving` asks first. It covers links, the Back and Forward buttons, reloading and logging out. The Back button's check starts in `instrumentation-client.js`, which runs before Next.js does. Otherwise Next.js would hear about the click first and leave the page.
 
 The hook is `useSaveDocument`, in the same file as `useCreateDocument`.
 
