@@ -39,20 +39,18 @@ function privacyLabel(department) {
   return `Private — only visible to ${privateDocAudience(department)}`;
 }
 
-export default function DocumentForm({ editingDocument, onClose }) {
+export default function DocumentForm({ onClose }) {
   const { state, dispatch } = useAppState();
   const currentPerson = useCurrentPerson();
   const router = useRouter();
   const departments = allDepartments(state).filter((d) => d !== "All departments");
   const nextUid = useRef(0);
 
-  const [title, setTitle] = useState(editingDocument?.title ?? "");
-  const [department, setDepartment] = useState(
-    editingDocument?.department ?? departments[0] ?? "Exec"
-  );
-  const [kind, setKind] = useState(editingDocument?.kind ?? "Piece list");
+  const [title, setTitle] = useState("");
+  const [department, setDepartment] = useState(departments[0] ?? "Exec");
+  const [kind, setKind] = useState("Piece list");
   const [columns, setColumns] = useState(() => toColumnState("Piece list"));
-  const [isPrivate, setIsPrivate] = useState(editingDocument?.visibility === "private");
+  const [isPrivate, setIsPrivate] = useState(false);
 
   function handleKindChange(newKind) {
     setKind(newKind);
@@ -81,15 +79,6 @@ export default function DocumentForm({ editingDocument, onClose }) {
     e.preventDefault();
     if (!title.trim()) return;
     const visibility = isPrivate ? "private" : "shared";
-    if (editingDocument) {
-      dispatch({
-        type: "UPDATE_DOCUMENT",
-        documentId: editingDocument.id,
-        patch: { title, department, visibility },
-      });
-      onClose();
-      return;
-    }
     const finalColumns = columns
       .filter((c) => c.label.trim())
       .map(({ key, label }) => ({ key, label: label.trim() }));
@@ -108,7 +97,7 @@ export default function DocumentForm({ editingDocument, onClose }) {
       },
     });
     onClose();
-    router.push(`/documents/${id}`);
+    router.push(`/documents/${id}?edit=1`);
   }
 
   return (
@@ -118,7 +107,7 @@ export default function DocumentForm({ editingDocument, onClose }) {
         onClick={(e) => e.stopPropagation()}
         onSubmit={handleSubmit}
       >
-        <h2>{editingDocument ? "Edit document" : "New document"}</h2>
+        <h2>New document</h2>
 
         <div className={formStyles.field}>
           <label>Title</label>
@@ -134,16 +123,14 @@ export default function DocumentForm({ editingDocument, onClose }) {
               ))}
             </select>
           </div>
-          {!editingDocument && (
-            <div className={formStyles.field}>
-              <label>Kind</label>
-              <select value={kind} onChange={(e) => handleKindChange(e.target.value)}>
-                {Object.keys(KIND_COLUMNS).map((k) => (
-                  <option key={k}>{k}</option>
-                ))}
-              </select>
-            </div>
-          )}
+          <div className={formStyles.field}>
+            <label>Kind</label>
+            <select value={kind} onChange={(e) => handleKindChange(e.target.value)}>
+              {Object.keys(KIND_COLUMNS).map((k) => (
+                <option key={k}>{k}</option>
+              ))}
+            </select>
+          </div>
         </div>
 
         <label className={styles.checkboxRow}>
@@ -155,45 +142,43 @@ export default function DocumentForm({ editingDocument, onClose }) {
           {privacyLabel(department)}
         </label>
 
-        {!editingDocument && (
-          <div className={formStyles.field}>
-            <label>Columns</label>
-            <p className={styles.hint}>
-              Starting from {kind}&rsquo;s usual columns — rename or remove any of them, or
-              add your own. Greyed-out ones are just defaults waiting to be written over.
-            </p>
-            <div className={styles.columnList}>
-              {columns.map((col, i) => (
-                <div className={styles.columnRow} key={col.key}>
-                  <input
-                    className={col.isDefault ? styles.columnInputDefault : ""}
-                    value={col.label}
-                    placeholder="Column name"
-                    onChange={(e) => updateColumnLabel(i, e.target.value)}
-                  />
-                  <button
-                    type="button"
-                    className={styles.removeColBtn}
-                    onClick={() => removeColumn(i)}
-                    aria-label={`Remove ${col.label || "column"}`}
-                  >
-                    <IconXmark width={12} height={12} />
-                  </button>
-                </div>
-              ))}
-            </div>
-            <button type="button" className={styles.addColBtn} onClick={addColumn}>
-              + Add column
-            </button>
+        <div className={formStyles.field}>
+          <label>Columns</label>
+          <p className={styles.hint}>
+            Starting from {kind}&rsquo;s usual columns — rename or remove any of them, or
+            add your own. Greyed-out ones are just defaults waiting to be written over.
+          </p>
+          <div className={styles.columnList}>
+            {columns.map((col, i) => (
+              <div className={styles.columnRow} key={col.key}>
+                <input
+                  className={col.isDefault ? styles.columnInputDefault : ""}
+                  value={col.label}
+                  placeholder="Column name"
+                  onChange={(e) => updateColumnLabel(i, e.target.value)}
+                />
+                <button
+                  type="button"
+                  className={styles.removeColBtn}
+                  onClick={() => removeColumn(i)}
+                  aria-label={`Remove ${col.label || "column"}`}
+                >
+                  <IconXmark width={12} height={12} />
+                </button>
+              </div>
+            ))}
           </div>
-        )}
+          <button type="button" className={styles.addColBtn} onClick={addColumn}>
+            + Add column
+          </button>
+        </div>
 
         <div className={formStyles.actions}>
           <button type="button" className="btn btn-secondary" onClick={onClose}>
             Cancel
           </button>
           <button type="submit" className="btn btn-primary">
-            {editingDocument ? "Save changes" : "Create document"}
+            Create document
           </button>
         </div>
       </form>

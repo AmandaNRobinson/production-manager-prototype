@@ -72,10 +72,13 @@ White** (Lighting Designer).
 3. Enter a Title, pick your Department, and leave Kind as **Piece list**
    (its default columns — Piece, Character, Source, Return by, Status —
    show up greyed-out, ready to rename, remove, or add to).
-4. Click **Create document** — you land on the new document's page.
-5. Click **+ Add row**, fill in the cells, then **Save row**. Repeat for
-   more pieces, or click any existing cell to edit it in place (it saves
-   when you click away or press Enter).
+4. Click **Create document** — you land on the new document's page,
+   ready to edit.
+5. Click the **plus** under the last row, fill in the cells, then press
+   Enter or click the check. Repeat for more pieces, then click **Done**.
+   To change a document later, click **Edit** on its page or the pencil in
+   the documents list, then click a cell (it saves when you click away or
+   press Enter).
 
 **2. Review upcoming tasks on your to-do list**
 1. Open **To-do list** in the sidebar — it defaults to your own tasks,
@@ -107,8 +110,9 @@ saved yet, so logging in as the other person won't show it.)
 1. Open **Documents**, then open a Piece list document (e.g. "Costume
    piece list").
 2. Use the **Sort by …** dropdown to change which column it sorts by, or
-   click a column heading directly.
-3. Click **Ascending**/**Descending** to flip the direction. (Sorting
+   click a column heading or any cell in that column.
+3. Click the same column again, or **Ascending**/**Descending**, to flip
+   the direction. (Sorting
    here only changes your own view — it doesn't change the underlying
    data or anyone else's view.)
 
@@ -204,7 +208,7 @@ spec I wrote up front. Roughly:
   worth reviewing.
 - The specific implementation of each interactive flow (how the room-conflict
   check works, how the borrowing tracker filters, the edit/delete
-  confirmation flow, how clicking a document cell swaps it for an input or
+  confirmation flow, how clicking a document cell while editing swaps it for an input or
   select and saves on blur/Enter, etc.) and all component/file structure.
 - Using a fixed simulated "today" (`TODAY` in `lib/state.js`, currently
   December 2, 2026) instead of the real device clock for the Calendar's
@@ -283,9 +287,12 @@ few things intentionally don't work the way a real app would:
   picking a kind (Piece list / Build list / Notes), each with its own
   default columns that can be renamed, removed, or added to before
   creation (and more columns later); mark a document private to its own
-  department (+ Exec); edit or delete a document; a per-document page with
-  sortable columns, inline cell editing (click a cell → input/select,
-  saves on blur or Enter), adding/deleting rows, and adding columns.
+  department (+ Exec); edit or delete a document; a per-document page that opens
+  for viewing (click a cell or heading to sort by its column, and again to
+  flip the order), with an **Edit** button for changing the title,
+  department, and privacy, editing cells (click a cell → input/select,
+  saves on blur or Enter), deleting rows, and adding rows and columns with
+  the plus at the end of each.
 - **Borrowing tracker** — a live, read-only view computed from every
   document's entries with status Confirmed, In hand, or Returned; filter
   by department, source, and status; sort by any column, with Department

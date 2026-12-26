@@ -2,11 +2,13 @@
 
 import { use, useMemo, useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import PageShell from "@/components/PageShell";
 import PageHeader from "@/components/PageHeader";
-import { IconLock, IconTrash } from "@/components/icons";
+import { IconCheck, IconLock, IconPencil, IconPlus, IconTrash, IconXmark } from "@/components/icons";
 import {
   useAppState,
+  allDepartments,
   departmentPillStyle,
   statusPillStyle,
   STATUS_OPTIONS,
@@ -72,8 +74,86 @@ function EntryField({ column, value, onChange, onCommit, autoFocus }) {
   );
 }
 
-export default function DocumentDetailPage({ params }) {
+// Title, department and privacy, shown above the table while editing.
+function DocumentDetails({ doc }) {
+  const { state, dispatch } = useAppState();
+  const [title, setTitle] = useState(doc.title);
+  const departments = allDepartments(state).filter((d) => d !== "All departments");
+  // A document without a department still needs its current value in the menu.
+  if (!departments.includes(doc.department)) departments.unshift(doc.department);
+
+  function update(patch) {
+    dispatch({ type: "UPDATE_DOCUMENT", documentId: doc.id, patch });
+  }
+
+  function commitTitle() {
+    const newTitle = title.trim() || doc.title; // a blank title goes back to the old one
+    setTitle(newTitle);
+    if (newTitle !== doc.title) update({ title: newTitle });
+  }
+
+  return (
+    <div className={styles.details}>
+      <label className={`${styles.detailField} ${styles.titleField}`}>
+        Title
+        <input
+          value={title}
+          onChange={(e) => setTitle(e.target.value)}
+          onBlur={commitTitle}
+          onKeyDown={(e) => e.key === "Enter" && commitTitle()}
+        />
+      </label>
+      <label className={styles.detailField}>
+        Department
+        <select value={doc.department} onChange={(e) => update({ department: e.target.value })}>
+          {departments.map((d) => (
+            <option key={d}>{d}</option>
+          ))}
+        </select>
+      </label>
+      <label className={styles.privacyField}>
+        <input
+          type="checkbox"
+          checked={doc.visibility === "private"}
+          onChange={(e) => update({ visibility: e.target.checked ? "private" : "shared" })}
+        />
+        Private — only visible to {privateDocAudience(doc.department)}
+      </label>
+    </div>
+  );
+}
+
+// The check and X beside a row or column that's being added.
+function AddActions({ what, onSave, onCancel }) {
+  return (
+    <div className={styles.addActions}>
+      <button
+        type="button"
+        className={styles.confirmBtn}
+        onClick={onSave}
+        aria-label={`Save new ${what}`}
+        title={`Save new ${what}`}
+      >
+        <IconCheck width={12} height={12} />
+      </button>
+      <button
+        type="button"
+        className={styles.iconBtn}
+        onClick={onCancel}
+        aria-label={`Cancel new ${what}`}
+        title="Cancel"
+      >
+        <IconXmark width={12} height={12} />
+      </button>
+    </div>
+  );
+}
+
+export default function DocumentDetailPage({ params, searchParams }) {
   const { id } = use(params);
+  // Edit mode lives in the URL (?edit=1), so the documents list can link to it.
+  const editMode = use(searchParams).edit === "1";
+  const router = useRouter();
   const { state, dispatch } = useAppState();
   const doc = state.documents.find((d) => d.id === id);
 
@@ -92,7 +172,8 @@ export default function DocumentDetailPage({ params }) {
     copy.sort((a, b) => {
       const av = (a[sortKey] ?? "").toString();
       const bv = (b[sortKey] ?? "").toString();
-      return sortDir === "asc" ? av.localeCompare(bv) : bv.localeCompare(av);
+      const cmp = av.localeCompare(bv, undefined, { numeric: true }); // 2 before 10
+      return sortDir === "asc" ? cmp : -cmp;
     });
     return copy;
   }, [doc, sortKey, sortDir]);
@@ -108,10 +189,44 @@ export default function DocumentDetailPage({ params }) {
     );
   }
 
-  function startAdd() {
+  // Sorts by a column, or flips the direction if it's already sorted by it.
+  function sortBy(key) {
+    if (key === sortKey) {
+      setSortDir(sortDir === "asc" ? "desc" : "asc");
+    } else {
+      setSortKey(key);
+      setSortDir("asc");
+    }
+  }
+
+  function startEditing() {
+    router.replace(`/documents/${doc.id}?edit=1`, { scroll: false });
+  }
+
+  function stopEditing() {
+    const blank = blankRow();
+    const rowStarted = adding && doc.columns.some((c) => draft[c.key] !== blank[c.key]);
+    const columnStarted = addingColumn && newColumnLabel.trim();
+    if (
+      (rowStarted || columnStarted) &&
+      !window.confirm(`Discard the ${rowStarted ? "row" : "column"} you haven't added yet?`)
+    ) {
+      return;
+    }
+    setAdding(false);
+    cancelColumn();
+    setEditingCell(null);
+    router.replace(`/documents/${doc.id}`, { scroll: false });
+  }
+
+  function blankRow() {
     const blank = {};
     for (const col of doc.columns) blank[col.key] = col.key === "status" ? "Draft" : "";
-    setDraft(blank);
+    return blank;
+  }
+
+  function startAdd() {
+    setDraft(blankRow());
     setAdding(true);
   }
 
@@ -153,9 +268,23 @@ export default function DocumentDetailPage({ params }) {
       documentId: doc.id,
       column: { key: `col-${Date.now()}`, label: newColumnLabel.trim() },
     });
+    cancelColumn();
+  }
+
+  function cancelColumn() {
     setNewColumnLabel("");
     setAddingColumn(false);
   }
+
+  // Enter adds the new row or column, and Escape cancels it.
+  function handleAddKeys(e, save, cancel) {
+    if (e.key === "Escape") cancel();
+    if (e.key === "Enter" && e.target.tagName === "INPUT") save();
+  }
+
+  // The new column gets its own space in every row while it's being named, so
+  // the delete buttons stay to its right.
+  const namingColumn = editMode && addingColumn;
 
   return (
     <PageShell page={doc.title}>
@@ -164,9 +293,22 @@ export default function DocumentDetailPage({ params }) {
         subtitle={`${doc.department} · ${doc.entries.length} ${
           doc.entries.length === 1 ? "entry" : "entries"
         } · ${doc.visibility === "private" ? "Private document" : "Shared document"}`}
+        action={
+          editMode ? (
+            <button type="button" className="btn btn-primary" onClick={stopEditing}>
+              <IconCheck width={14} height={14} /> Done
+            </button>
+          ) : (
+            <button type="button" className="btn btn-primary" onClick={startEditing}>
+              <IconPencil width={14} height={14} /> Edit
+            </button>
+          )
+        }
       />
 
       <div className={styles.tableCard}>
+        {editMode && <DocumentDetails key={doc.id} doc={doc} />}
+
         <div className={styles.toolbar}>
           <div className={styles.crumbs}>
             <Link href="/documents">All documents /</Link>
@@ -200,7 +342,11 @@ export default function DocumentDetailPage({ params }) {
           </div>
         </div>
 
-        <p className={styles.hint}>Click a cell or column heading to edit. Sorting changes only your view.</p>
+        <p className={styles.hint}>
+          {editMode
+            ? "Click a cell to edit it, or a column heading to sort. Use the pluses to add a row or column."
+            : "Click a cell or column heading to sort by that column, and again to flip the order. Sorting changes only your view."}
+        </p>
 
         <div className={styles.tableScroll}>
           <table className={styles.table}>
@@ -208,11 +354,39 @@ export default function DocumentDetailPage({ params }) {
               <tr>
                 <th>#</th>
                 {doc.columns.map((c) => (
-                  <th key={c.key} onClick={() => setSortKey(c.key)}>
+                  <th key={c.key} onClick={() => sortBy(c.key)}>
                     {c.label}
                   </th>
                 ))}
-                <th />
+                {namingColumn && (
+                  <th className={styles.newColumnCell}>
+                    <input
+                      value={newColumnLabel}
+                      onChange={(e) => setNewColumnLabel(e.target.value)}
+                      onKeyDown={(e) => handleAddKeys(e, saveColumn, cancelColumn)}
+                      placeholder="Column name"
+                      aria-label="Column name"
+                      autoFocus
+                    />
+                  </th>
+                )}
+                {editMode && (
+                  <th className={`${styles.actionCell} ${styles.addColumnCell}`}>
+                    {addingColumn ? (
+                      <AddActions what="column" onSave={saveColumn} onCancel={cancelColumn} />
+                    ) : (
+                      <button
+                        type="button"
+                        className={styles.iconBtn}
+                        onClick={() => setAddingColumn(true)}
+                        aria-label="Add column"
+                        title="Add column"
+                      >
+                        <IconPlus width={12} height={12} />
+                      </button>
+                    )}
+                  </th>
+                )}
               </tr>
             </thead>
             <tbody>
@@ -221,6 +395,7 @@ export default function DocumentDetailPage({ params }) {
                   <td>{i + 1}</td>
                   {doc.columns.map((c) => {
                     const isEditing =
+                      editMode &&
                       editingCell?.entryId === entry.id && editingCell.key === c.key;
                     if (isEditing) {
                       return (
@@ -238,8 +413,8 @@ export default function DocumentDetailPage({ params }) {
                     return (
                       <td
                         key={c.key}
-                        className={styles.editableCell}
-                        onClick={() => startEditCell(entry, c)}
+                        className={styles.clickableCell}
+                        onClick={() => (editMode ? startEditCell(entry, c) : sortBy(c.key))}
                       >
                         {c.key === "status" && entry[c.key] ? (
                           <span className="pill" style={statusPillStyle(entry[c.key])}>
@@ -251,74 +426,57 @@ export default function DocumentDetailPage({ params }) {
                       </td>
                     );
                   })}
-                  <td className={styles.rowDelete}>
-                    <button
-                      type="button"
-                      className={styles.iconBtn}
-                      onClick={() => deleteRow(entry)}
-                      aria-label="Delete row"
-                    >
-                      <IconTrash width={14} height={14} />
-                    </button>
-                  </td>
+                  {namingColumn && <td />}
+                  {editMode && (
+                    <td className={styles.actionCell}>
+                      <button
+                        type="button"
+                        className={styles.iconBtn}
+                        onClick={() => deleteRow(entry)}
+                        aria-label="Delete row"
+                      >
+                        <IconTrash width={14} height={14} />
+                      </button>
+                    </td>
+                  )}
                 </tr>
               ))}
-              {adding && (
-                <tr>
+              {editMode && adding && (
+                <tr onKeyDown={(e) => handleAddKeys(e, saveRow, () => setAdding(false))}>
                   <td>{sortedEntries.length + 1}</td>
-                  {doc.columns.map((c) => (
+                  {doc.columns.map((c, i) => (
                     <td key={c.key}>
                       <EntryField
                         column={c}
                         value={draft[c.key] ?? ""}
                         onChange={(v) => setDraft((d) => ({ ...d, [c.key]: v }))}
+                        autoFocus={i === 0}
                       />
                     </td>
                   ))}
-                  <td />
+                  {namingColumn && <td />}
+                  <td className={styles.actionCell}>
+                    <AddActions what="row" onSave={saveRow} onCancel={() => setAdding(false)} />
+                  </td>
+                </tr>
+              )}
+              {editMode && !adding && (
+                <tr>
+                  <td colSpan={doc.columns.length + (namingColumn ? 3 : 2)} className={styles.addRowCell}>
+                    <button
+                      type="button"
+                      className={styles.addRowBtn}
+                      onClick={startAdd}
+                      aria-label="Add row"
+                      title="Add row"
+                    >
+                      <IconPlus width={12} height={12} />
+                    </button>
+                  </td>
                 </tr>
               )}
             </tbody>
           </table>
-        </div>
-
-        <div className={styles.bottomActions}>
-          {adding ? (
-            <div style={{ display: "flex", gap: 10 }}>
-              <button className="btn btn-primary" onClick={saveRow}>
-                Save row
-              </button>
-              <button className="btn btn-secondary" onClick={() => setAdding(false)}>
-                Cancel
-              </button>
-            </div>
-          ) : (
-            <button className="btn btn-secondary" onClick={startAdd}>
-              + Add row
-            </button>
-          )}
-
-          {addingColumn ? (
-            <div style={{ display: "flex", gap: 10 }}>
-              <input
-                value={newColumnLabel}
-                onChange={(e) => setNewColumnLabel(e.target.value)}
-                placeholder="Column name"
-                autoFocus
-                onKeyDown={(e) => e.key === "Enter" && saveColumn()}
-              />
-              <button className="btn btn-primary" onClick={saveColumn}>
-                Add column
-              </button>
-              <button className="btn btn-secondary" onClick={() => setAddingColumn(false)}>
-                Cancel
-              </button>
-            </div>
-          ) : (
-            <button className="btn btn-secondary" onClick={() => setAddingColumn(true)}>
-              + Add column
-            </button>
-          )}
         </div>
       </div>
     </PageShell>

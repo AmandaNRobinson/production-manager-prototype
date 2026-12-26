@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import PageShell from "@/components/PageShell";
 import PageHeader from "@/components/PageHeader";
 import DocumentForm from "@/components/DocumentForm";
@@ -21,7 +22,7 @@ export default function DocumentsPage() {
   const currentPerson = useCurrentPerson();
   const [department, setDepartment] = useState(() => defaultOwnDepartmentFilter(currentPerson));
   const [showForm, setShowForm] = useState(false);
-  const [editingDocument, setEditingDocument] = useState(null);
+  const router = useRouter();
 
   useEffect(() => {
     setDepartment(defaultOwnDepartmentFilter(currentPerson));
@@ -39,7 +40,7 @@ export default function DocumentsPage() {
   function handleEdit(e, doc) {
     e.preventDefault();
     e.stopPropagation();
-    setEditingDocument(doc);
+    router.push(`/documents/${doc.id}?edit=1`);
   }
 
   const documents = useMemo(
@@ -129,9 +130,6 @@ export default function DocumentsPage() {
       </div>
 
       {showForm && <DocumentForm onClose={() => setShowForm(false)} />}
-      {editingDocument && (
-        <DocumentForm editingDocument={editingDocument} onClose={() => setEditingDocument(null)} />
-      )}
     </PageShell>
   );
 }
