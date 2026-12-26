@@ -17,9 +17,8 @@ import {
   personName,
   personDepartment,
   privateDocAudience,
-  TODAY,
-  OPENING_NIGHT,
 } from "@/lib/state";
+import { toDateString, useToday } from "@/lib/today";
 import { useSessionState } from "@/lib/useSessionState";
 import styles from "./page.module.css";
 
@@ -35,9 +34,16 @@ function dayLabel(dateStr) {
   return `${weekday} ${d.getDate()}`;
 }
 
+function countdownLabel(days) {
+  if (days < 0) return null;
+  if (days === 0) return "Opening night is tonight";
+  return `${days} ${days === 1 ? "day" : "days"} to places`;
+}
+
 export default function OverviewPage() {
   const { state, dispatch } = useAppState();
   const currentPerson = useCurrentPerson();
+  const today = useToday();
   const [department, setDepartment] = useSessionState(
     "overview:department",
     "All departments",
@@ -45,8 +51,10 @@ export default function OverviewPage() {
   );
   const [type, setType] = useSessionState("overview:type", "All types", allEventTypes(state));
 
+  const openingNight = new Date(`${state.openingNight}T00:00:00`);
+  const openingLabel = openingNight.toLocaleDateString("en-US", { month: "long", day: "numeric" });
   const daysToOpening = Math.round(
-    (new Date(`${OPENING_NIGHT}T00:00:00`) - new Date(`${TODAY}T00:00:00`)) / 86400000
+    (openingNight - new Date(`${today}T00:00:00`)) / 86400000
   );
 
   const documents = useMemo(
@@ -67,11 +75,11 @@ export default function OverviewPage() {
   );
 
   const eventsByDay = useMemo(() => {
-    const oneWeekOut = new Date(`${TODAY}T00:00:00`);
+    const oneWeekOut = new Date(`${today}T00:00:00`);
     oneWeekOut.setDate(oneWeekOut.getDate() + 6);
-    const windowEnd = oneWeekOut.toISOString().slice(0, 10);
+    const windowEnd = toDateString(oneWeekOut);
     const filtered = state.events
-      .filter((e) => e.date >= TODAY && e.date <= windowEnd)
+      .filter((e) => e.date >= today && e.date <= windowEnd)
       .filter((e) => department === "All departments" || e.department === department)
       .filter((e) => type === "All types" || e.type === type)
       .sort((a, b) => (a.date + a.start).localeCompare(b.date + b.start));
@@ -81,7 +89,7 @@ export default function OverviewPage() {
       groups.get(e.date).push(e);
     }
     return Array.from(groups.entries());
-  }, [state.events, department, type]);
+  }, [state.events, department, type, today]);
 
   return (
     <PageShell page="Overview">
@@ -97,11 +105,17 @@ export default function OverviewPage() {
 
       <StatusBanner
         message={
-          <>
-            <strong>We&rsquo;re in rehearsal.</strong> Opening night is December 10.
-          </>
+          daysToOpening >= 0 ? (
+            <>
+              <strong>We&rsquo;re in rehearsal.</strong> Opening night is {openingLabel}.
+            </>
+          ) : (
+            <>
+              <strong>The show has opened.</strong> Opening night was {openingLabel}.
+            </>
+          )
         }
-        countdown={`${daysToOpening} days to places`}
+        countdown={countdownLabel(daysToOpening)}
       />
 
       <div className={styles.grid}>
@@ -245,6 +259,9 @@ export default function OverviewPage() {
             </Link>
           </div>
         </div>
+        {eventsByDay.length === 0 && (
+          <p className={styles.docMeta}>No events in the next 7 days.</p>
+        )}
         <div className={styles.eventsWeek}>
           {eventsByDay.map(([date, events]) => (
             <div className={styles.eventDay} key={date}>

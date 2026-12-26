@@ -19,7 +19,7 @@ Build admins first, because only admins can add productions.
 | `loadPeople` in `lib/people.js` | Your production is the first one your account is found in, and everyone who logs in has a role or membership somewhere |
 | `components/ProfileGate.js` | There's nothing to choose between |
 | `PageHeader.js`, `Sidebar.js`, `TopBar.js` in `components/` | The name is always "Antigone" |
-| `TODAY` and `OPENING_NIGHT` in `lib/state.js` | Dates are fixed for the prototype |
+| `OPENING_NIGHT_DAY` and `sampleDate()` in `lib/state.js` | The sample schedule is placed in the current month |
 | Events and to-dos in `lib/state.js` | Every production has the same samples. Save these to Supabase first, or they'll look wrong in a new production |
 
 ---

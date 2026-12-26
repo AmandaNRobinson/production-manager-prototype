@@ -13,8 +13,8 @@ import {
   priorityPillStyle,
   defaultDepartmentFilter,
   defaultTypeFilter,
-  TODAY,
 } from "@/lib/state";
+import { useToday } from "@/lib/today";
 import { useSessionState } from "@/lib/useSessionState";
 import styles from "./page.module.css";
 
@@ -38,8 +38,9 @@ function buildMonthGrid(year, month) {
 export default function CalendarPage() {
   const { state } = useAppState();
   const currentPerson = useCurrentPerson();
-  const [year, setYear] = useSessionState("calendar:year", Number(TODAY.slice(0, 4)));
-  const [month, setMonth] = useSessionState("calendar:month", Number(TODAY.slice(5, 7)) - 1);
+  const today = useToday();
+  const [year, setYear] = useSessionState("calendar:year", Number(today.slice(0, 4)));
+  const [month, setMonth] = useSessionState("calendar:month", Number(today.slice(5, 7)) - 1);
   const [department, setDepartment] = useSessionState(
     "calendar:department",
     defaultDepartmentFilter(currentPerson),
@@ -138,12 +139,12 @@ export default function CalendarPage() {
           {cells.map((date, i) =>
             date ? (
               <div
-                className={`${styles.day} ${date === TODAY ? styles.dayToday : ""}`}
+                className={`${styles.day} ${date === today ? styles.dayToday : ""}`}
                 key={date}
               >
                 <div className={styles.dayNumber}>
                   {Number(date.slice(-2))}
-                  {date === TODAY && <span className={styles.todayBadge}>Today</span>}
+                  {date === today && <span className={styles.todayBadge}>Today</span>}
                 </div>
                 {(eventsByDate.get(date) ?? [])
                   .sort((a, b) => a.start.localeCompare(b.start))
@@ -168,8 +169,8 @@ export default function CalendarPage() {
       {showForm && (
         <EventForm
           defaultDate={
-            `${year}-${pad(month + 1)}` === TODAY.slice(0, 7)
-              ? TODAY
+            `${year}-${pad(month + 1)}` === today.slice(0, 7)
+              ? today
               : `${year}-${pad(month + 1)}-01`
           }
           onClose={() => setShowForm(false)}

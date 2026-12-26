@@ -94,7 +94,7 @@ export default function Sidebar() {
         <NavGroup label="WORKSPACE" links={workspaceLinks} pathname={pathname} onNavigate={close} />
         <NavGroup label="PRODUCTION" links={productionLinks} pathname={pathname} onNavigate={close} />
 
-        <div className={styles.footerNote}>WPI Theatre · Fall 2026</div>
+        <div className={styles.footerNote}>WPI Theatre · Winter 2026–27</div>
       </nav>
     </>
   );

@@ -43,9 +43,10 @@ the same space**
 2. Click **+ Create event**.
 3. Fill in a Title, Type, and Department.
 4. Pick a Date and Space that's already booked for an overlapping time —
-   e.g. **December 9** in the **Little Theatre** already has "Dress
-   rehearsal" booked 18:00–21:00, so a Start/End of 19:00–20:00 there will
-   conflict.
+   e.g. the **Wednesday before opening night** (**December 23** or
+   **January 20**, depending on the month you're in) in the **Little
+   Theatre** already has "Dress rehearsal" booked 18:00–21:00, so a
+   Start/End of 19:00–20:00 there will conflict.
 5. Click **Create event**. A warning banner appears naming the
    conflicting event, its time, and its space.
 6. Either change the time/space and submit again, or click **Create
@@ -150,9 +151,10 @@ spec I wrote up front. Roughly:
   actually editable in place rather than only appendable.
 - Having the sidebar collapse behind a hamburger menu below 900px so page
   content gets the full width on small screens.
-- Moving the first week of seeded events/to-dos into December, adding a
-  few more through opening night, and defaulting the Calendar to December
-  with a "Today" indicator, since usability sessions will run in December.
+- Spreading the sample events/to-dos across the month the viewer is in, from
+  the first production meeting through opening night to strike on the
+  month's last Monday, and having the Calendar open on that month with a
+  "Today" indicator that shows the viewer's real date.
 - Limiting Overview's "Upcoming events" to about a week out (people can check
   the full Calendar for anything further away), using the Exec department's
   color for the "Today" indicator since it's otherwise unused on the
@@ -212,13 +214,11 @@ spec I wrote up front. Roughly:
   check works, how the borrowing tracker filters, the edit/delete
   confirmation flow, how clicking a document cell while editing swaps it for an input or
   select, etc.) and all component/file structure.
-- Using a fixed simulated "today" (`TODAY` in `lib/state.js`, currently
-  December 2, 2026) instead of the real device clock for the Calendar's
-  default month and "Today" marker. The real date would only line up with
-  December 2026 by coincidence, so a fixed date keeps the demo correct
-  no matter when a session actually runs; the opening-night countdown on
-  Overview is computed from this same constant so the two can't drift out
-  of sync.
+- Reading "today" from the viewer's device in one place (`lib/today.js`), in
+  their own time zone, for the Calendar, the opening-night countdown and
+  upcoming events on Overview, and the default dates in forms. The sample
+  schedule in `lib/state.js` is stored as days before strike and turned into
+  real dates when the app loads, so it never goes out of date.
 - Folding the old "Received" status into "Ready" (since renamed to "In
   hand") instead of keeping both: for a built item (a scenic piece, a
   costume alteration) "ready" already meant "done and available," and for
@@ -364,6 +364,7 @@ lib/
   columnTypes.js       What each column type accepts, and how it sorts
   useWarnBeforeLeaving.js, unsavedChanges.js
                        Ask before unsaved changes are lost
+  today.js             The viewer's current date
   state.js             All shared state: seed data, the reducer, and
                         every selector/helper (department colors, default
                         filters, the borrowing-tracker computation, etc.)
