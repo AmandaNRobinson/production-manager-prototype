@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import { supabase } from "@/lib/supabase";
+import { clearSessionState } from "@/lib/useSessionState";
 import LoginForm from "./LoginForm";
 import ProfileGate from "./ProfileGate";
 import styles from "./LoginForm.module.css";
@@ -9,7 +10,10 @@ export default function AuthGate({ children }) {
   const [session, setSession] = useState(undefined); // undefined means "still checking"
 
   useEffect(() => {
-    const { data } = supabase.auth.onAuthStateChange((_event, session) => setSession(session));
+    const { data } = supabase.auth.onAuthStateChange((_event, session) => {
+      if (!session) clearSessionState(); // the next login starts with the usual filters
+      setSession(session);
+    });
     return () => data.subscription.unsubscribe();
   }, []);
 

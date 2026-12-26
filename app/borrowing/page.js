@@ -13,6 +13,7 @@ import {
   STATUS_OPTIONS,
 } from "@/lib/state";
 import { useSaveCell } from "@/lib/useSaveCell";
+import { useSessionState } from "@/lib/useSessionState";
 import styles from "./page.module.css";
 
 const SORT_OPTIONS = [
@@ -25,6 +26,8 @@ const SORT_OPTIONS = [
   { key: "status", label: "Status" },
   { key: "returnedOn", label: "Date returned" },
 ];
+const SORT_KEYS = SORT_OPTIONS.map((o) => o.key);
+const STATUS_FILTERS = ["All statuses", ...STATUS_OPTIONS];
 
 // Department and status are each other's secondary sort, so picking one
 // groups rows by it while still showing where each item sits on the
@@ -57,11 +60,19 @@ function sortRows(rows, sortKey, sortDir) {
 export default function BorrowingPage() {
   const { state } = useAppState();
   const { saveCell, isSaving, saveError } = useSaveCell();
-  const [department, setDepartment] = useState("All departments");
-  const [source, setSource] = useState("All sources");
-  const [status, setStatus] = useState("All statuses");
-  const [sortKey, setSortKey] = useState("department");
-  const [sortDir, setSortDir] = useState("asc");
+  const [department, setDepartment] = useSessionState(
+    "borrowing:department",
+    "All departments",
+    allDepartments(state)
+  );
+  const [source, setSource] = useSessionState(
+    "borrowing:source",
+    "All sources",
+    borrowingSources(state)
+  );
+  const [status, setStatus] = useSessionState("borrowing:status", "All statuses", STATUS_FILTERS);
+  const [sortKey, setSortKey] = useSessionState("borrowing:sortKey", "department", SORT_KEYS);
+  const [sortDir, setSortDir] = useSessionState("borrowing:sortDir", "asc");
   const [editingId, setEditingId] = useState(null);
   const [draftDate, setDraftDate] = useState("");
   const [editingQtyId, setEditingQtyId] = useState(null);
@@ -116,8 +127,7 @@ export default function BorrowingPage() {
               ))}
             </select>
             <select value={status} onChange={(e) => setStatus(e.target.value)}>
-              <option>All statuses</option>
-              {STATUS_OPTIONS.map((s) => (
+              {STATUS_FILTERS.map((s) => (
                 <option key={s}>{s}</option>
               ))}
             </select>

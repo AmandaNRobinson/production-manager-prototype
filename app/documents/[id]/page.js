@@ -54,6 +54,7 @@ import { useSaveDocument } from "@/lib/useSaveDocument";
 import { countLinks, loadHiddenLinks } from "@/lib/documents";
 import { linkWarning } from "@/lib/useDelete";
 import { useWarnBeforeLeaving } from "@/lib/useWarnBeforeLeaving";
+import { useSessionState } from "@/lib/useSessionState";
 import styles from "./page.module.css";
 
 const OTHER = "__other__"; // the "Other…" choice, which is never saved
@@ -373,8 +374,12 @@ export default function DocumentDetailPage({ params, searchParams }) {
   const lastNewId = useRef(0); // for giving new rows and columns temporary ids
   const { saveDocument, isSaving, saveError, clearSaveError } = useSaveDocument();
 
-  const [sortKey, setSortKey] = useState(doc?.columns[0]?.key);
-  const [sortDir, setSortDir] = useState("asc");
+  const [sortKey, setSortKey] = useSessionState(
+    `document:${id}:sortKey`,
+    doc?.columns[0]?.key,
+    doc?.columns.map((c) => c.key)
+  );
+  const [sortDir, setSortDir] = useSessionState(`document:${id}:sortDir`, "asc");
   const [adding, setAdding] = useState(false);
   const [draft, setDraft] = useState({}); // the row being added
   const [editingCell, setEditingCell] = useState(null); // { entryId, key } | null

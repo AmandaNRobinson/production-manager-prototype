@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import PageShell from "@/components/PageShell";
 import PageHeader from "@/components/PageHeader";
 import TodoForm from "@/components/TodoForm";
@@ -15,6 +15,7 @@ import {
   departmentPillStyle,
   defaultOwnDepartmentFilter,
 } from "@/lib/state";
+import { useSessionState } from "@/lib/useSessionState";
 import styles from "./page.module.css";
 
 function priorityPillClass(priority) {
@@ -90,20 +91,29 @@ function defaultViewingPersonId(person) {
 export default function TodoPage() {
   const { state, dispatch } = useAppState();
   const currentPerson = useCurrentPerson();
-  const [department, setDepartment] = useState(() => defaultOwnDepartmentFilter(currentPerson));
-  const [viewingPersonId, setViewingPersonId] = useState(() => defaultViewingPersonId(currentPerson));
+  const peopleIds = state.people.map((p) => p.id);
+  const [viewingPersonId, setViewingPersonId] = useSessionState(
+    "todo:person",
+    defaultViewingPersonId(currentPerson),
+    isExec(currentPerson) ? ["all", ...peopleIds] : peopleIds
+  );
+  const [department, setDepartment] = useSessionState(
+    "todo:department",
+    departmentFor(viewingPersonId),
+    allDepartments(state)
+  );
   const [form, setForm] = useState(null); // null | "todo" | "meeting"
   const [editingTodo, setEditingTodo] = useState(null);
 
-  useEffect(() => {
-    setViewingPersonId(defaultViewingPersonId(currentPerson));
-  }, [currentPerson.id]);
+  // The department each person's list starts on.
+  function departmentFor(personId) {
+    return defaultOwnDepartmentFilter(state.people.find((p) => p.id === personId));
+  }
 
-  useEffect(() => {
-    const viewingPerson = state.people.find((p) => p.id === viewingPersonId);
-    setDepartment(defaultOwnDepartmentFilter(viewingPerson));
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [viewingPersonId]);
+  function viewPerson(personId) {
+    setViewingPersonId(personId);
+    setDepartment(departmentFor(personId));
+  }
 
   const viewingAll = viewingPersonId === "all";
 
@@ -165,7 +175,7 @@ export default function TodoPage() {
               <option key={d}>{d}</option>
             ))}
           </select>
-          <select value={viewingPersonId} onChange={(e) => setViewingPersonId(e.target.value)}>
+          <select value={viewingPersonId} onChange={(e) => viewPerson(e.target.value)}>
             {isExec(currentPerson) && <option value="all">All people</option>}
             {state.people.map((p) => (
               <option key={p.id} value={p.id}>

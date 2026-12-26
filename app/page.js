@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useMemo } from "react";
 import Link from "next/link";
 import PageShell from "@/components/PageShell";
 import PageHeader from "@/components/PageHeader";
@@ -20,6 +20,7 @@ import {
   TODAY,
   OPENING_NIGHT,
 } from "@/lib/state";
+import { useSessionState } from "@/lib/useSessionState";
 import styles from "./page.module.css";
 
 function priorityPillClass(priority) {
@@ -37,8 +38,12 @@ function dayLabel(dateStr) {
 export default function OverviewPage() {
   const { state, dispatch } = useAppState();
   const currentPerson = useCurrentPerson();
-  const [department, setDepartment] = useState("All departments");
-  const [type, setType] = useState("All types");
+  const [department, setDepartment] = useSessionState(
+    "overview:department",
+    "All departments",
+    allDepartments(state)
+  );
+  const [type, setType] = useSessionState("overview:type", "All types", allEventTypes(state));
 
   const daysToOpening = Math.round(
     (new Date(`${OPENING_NIGHT}T00:00:00`) - new Date(`${TODAY}T00:00:00`)) / 86400000

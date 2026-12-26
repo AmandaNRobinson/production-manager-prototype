@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import PageShell from "@/components/PageShell";
@@ -18,20 +18,20 @@ import {
   timeAgo,
 } from "@/lib/state";
 import { useDelete } from "@/lib/useDelete";
+import { useSessionState } from "@/lib/useSessionState";
 import styles from "./page.module.css";
 
 export default function DocumentsPage() {
   const { state } = useAppState();
   const { deleteDocument, isDeleting, deleteError } = useDelete();
   const currentPerson = useCurrentPerson();
-  const [department, setDepartment] = useState(() => defaultOwnDepartmentFilter(currentPerson));
+  const [department, setDepartment] = useSessionState(
+    "documents:department",
+    defaultOwnDepartmentFilter(currentPerson),
+    allDepartments(state)
+  );
   const [showForm, setShowForm] = useState(false);
   const router = useRouter();
-
-  useEffect(() => {
-    setDepartment(defaultOwnDepartmentFilter(currentPerson));
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [currentPerson.id]);
 
   function handleDelete(e, doc) {
     e.preventDefault();

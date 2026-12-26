@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import PageShell from "@/components/PageShell";
 import PageHeader from "@/components/PageHeader";
 import EventForm from "@/components/EventForm";
@@ -15,6 +15,7 @@ import {
   defaultTypeFilter,
   TODAY,
 } from "@/lib/state";
+import { useSessionState } from "@/lib/useSessionState";
 import styles from "./page.module.css";
 
 function pad(n) {
@@ -37,17 +38,19 @@ function buildMonthGrid(year, month) {
 export default function CalendarPage() {
   const { state } = useAppState();
   const currentPerson = useCurrentPerson();
-  const [year, setYear] = useState(() => Number(TODAY.slice(0, 4)));
-  const [month, setMonth] = useState(() => Number(TODAY.slice(5, 7)) - 1);
-  const [department, setDepartment] = useState(() => defaultDepartmentFilter(currentPerson));
-  const [type, setType] = useState(() => defaultTypeFilter(currentPerson));
+  const [year, setYear] = useSessionState("calendar:year", Number(TODAY.slice(0, 4)));
+  const [month, setMonth] = useSessionState("calendar:month", Number(TODAY.slice(5, 7)) - 1);
+  const [department, setDepartment] = useSessionState(
+    "calendar:department",
+    defaultDepartmentFilter(currentPerson),
+    allDepartments(state)
+  );
+  const [type, setType] = useSessionState(
+    "calendar:type",
+    defaultTypeFilter(currentPerson),
+    allEventTypes(state)
+  );
   const [showForm, setShowForm] = useState(false);
-
-  useEffect(() => {
-    setDepartment(defaultDepartmentFilter(currentPerson));
-    setType(defaultTypeFilter(currentPerson));
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [currentPerson.id]);
 
   const cells = useMemo(() => buildMonthGrid(year, month), [year, month]);
 
