@@ -6,6 +6,7 @@ import PageHeader from "@/components/PageHeader";
 import EventForm from "@/components/EventForm";
 import CheckboxFilter from "@/components/CheckboxFilter";
 import {
+  CAN_CHANGE_SCHEDULE,
   useAppState,
   useCurrentPerson,
   allEventTypes,
@@ -96,9 +97,11 @@ export default function CalendarPage() {
         title="Calendar"
         subtitle="Production events and to-do due dates, by month."
         action={
-          <button className="btn btn-primary" onClick={() => setShowForm(true)}>
-            + Create event
-          </button>
+          CAN_CHANGE_SCHEDULE && (
+            <button className="btn btn-primary" onClick={() => setShowForm(true)}>
+              + Create event
+            </button>
+          )
         }
       />
 

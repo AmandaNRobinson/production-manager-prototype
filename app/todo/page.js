@@ -6,6 +6,7 @@ import PageHeader from "@/components/PageHeader";
 import TodoForm from "@/components/TodoForm";
 import { IconCheck, IconPencil, IconTrash } from "@/components/icons";
 import {
+  CAN_CHANGE_SCHEDULE,
   useAppState,
   useCurrentPerson,
   isExec,
@@ -38,14 +39,16 @@ function TodoGroup({ title, todos, metaFor, dispatch, emptyText, onEdit, onDelet
       {todos.map((t) => (
         <div className={styles.row} key={t.id}>
           <div className={styles.topLine}>
-            <button
-              type="button"
-              className={`${styles.checkbox} ${t.done ? styles.checked : ""}`}
-              onClick={() => dispatch({ type: "TOGGLE_TODO", todoId: t.id })}
-              aria-label={`Complete ${t.title}`}
-            >
-              {t.done && <IconCheck width={18} height={18} />}
-            </button>
+            {CAN_CHANGE_SCHEDULE && (
+              <button
+                type="button"
+                className={`${styles.checkbox} ${t.done ? styles.checked : ""}`}
+                onClick={() => dispatch({ type: "TOGGLE_TODO", todoId: t.id })}
+                aria-label={`Complete ${t.title}`}
+              >
+                {t.done && <IconCheck width={18} height={18} />}
+              </button>
+            )}
             <div className={`${styles.title} ${t.done ? styles.done : ""}`}>{t.title}</div>
             <div className={styles.tags}>
               <span className="pill" style={departmentPillStyle(t.department)}>
@@ -53,26 +56,28 @@ function TodoGroup({ title, todos, metaFor, dispatch, emptyText, onEdit, onDelet
               </span>
               <span className={priorityPillClass(t.priority)}>{t.priority}</span>
             </div>
-            <div className={styles.actionsCol}>
-              <button
-                type="button"
-                className={styles.iconBtn}
-                onClick={() => onEdit(t)}
-                aria-label={`Edit ${t.title}`}
-              >
-                <IconPencil width={15} height={15} />
-              </button>
-              <button
-                type="button"
-                className={styles.iconBtn}
-                onClick={() => onDelete(t)}
-                aria-label={`Delete ${t.title}`}
-              >
-                <IconTrash width={15} height={15} />
-              </button>
-            </div>
+            {CAN_CHANGE_SCHEDULE && (
+              <div className={styles.actionsCol}>
+                <button
+                  type="button"
+                  className={styles.iconBtn}
+                  onClick={() => onEdit(t)}
+                  aria-label={`Edit ${t.title}`}
+                >
+                  <IconPencil width={15} height={15} />
+                </button>
+                <button
+                  type="button"
+                  className={styles.iconBtn}
+                  onClick={() => onDelete(t)}
+                  aria-label={`Delete ${t.title}`}
+                >
+                  <IconTrash width={15} height={15} />
+                </button>
+              </div>
+            )}
           </div>
-          <div className={styles.meta}>
+          <div className={`${styles.meta} ${CAN_CHANGE_SCHEDULE ? styles.metaIndent : ""}`}>
             {metaFor(t)} · {shortDate(t.dueDate)}
           </div>
         </div>
@@ -157,14 +162,16 @@ export default function TodoPage() {
         title="To-do list"
         subtitle="Personal tasks and requests to and from teammates."
         action={
-          <div style={{ display: "flex", gap: 10 }}>
-            <button className="btn btn-secondary" onClick={() => setForm("meeting")}>
-              + Request meeting
-            </button>
-            <button className="btn btn-primary" onClick={() => setForm("todo")}>
-              + Add to-do
-            </button>
-          </div>
+          CAN_CHANGE_SCHEDULE && (
+            <div style={{ display: "flex", gap: 10 }}>
+              <button className="btn btn-secondary" onClick={() => setForm("meeting")}>
+                + Request meeting
+              </button>
+              <button className="btn btn-primary" onClick={() => setForm("todo")}>
+                + Add to-do
+              </button>
+            </div>
+          )
         }
       />
 

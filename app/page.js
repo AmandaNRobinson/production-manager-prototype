@@ -7,6 +7,7 @@ import PageHeader from "@/components/PageHeader";
 import StatusBanner from "@/components/StatusBanner";
 import { IconDocument, IconLock, IconCheck } from "@/components/icons";
 import {
+  CAN_CHANGE_SCHEDULE,
   useAppState,
   useCurrentPerson,
   canCreateDocuments,
@@ -104,9 +105,11 @@ export default function OverviewPage() {
         title={`Good afternoon, ${currentPerson.name}.`}
         subtitle="Production documents, your to-dos, and events for the next 7 days."
         action={
-          <Link href="/calendar" className="btn btn-primary">
-            + Create event
-          </Link>
+          CAN_CHANGE_SCHEDULE && (
+            <Link href="/calendar" className="btn btn-primary">
+              + Create event
+            </Link>
+          )
         }
       />
 
@@ -204,15 +207,17 @@ export default function OverviewPage() {
           </div>
           {myTodos.map((todo) => (
             <div className={styles.todoRow} key={todo.id}>
-              <button
-                type="button"
-                className={`${styles.checkbox} ${todo.done ? styles.checked : ""}`}
-                onClick={() => dispatch({ type: "TOGGLE_TODO", todoId: todo.id })}
-                aria-label={`Complete ${todo.title}`}
-              >
-                {todo.done && <IconCheck width={16} height={16} />}
-              </button>
-              <div>
+              {CAN_CHANGE_SCHEDULE && (
+                <button
+                  type="button"
+                  className={`${styles.checkbox} ${todo.done ? styles.checked : ""}`}
+                  onClick={() => dispatch({ type: "TOGGLE_TODO", todoId: todo.id })}
+                  aria-label={`Complete ${todo.title}`}
+                >
+                  {todo.done && <IconCheck width={16} height={16} />}
+                </button>
+              )}
+              <div className={styles.todoText}>
                 <div className={`${styles.todoTitle} ${todo.done ? styles.todoDone : ""}`}>
                   {todo.title}
                 </div>
@@ -235,9 +240,11 @@ export default function OverviewPage() {
             </div>
           ))}
           {myTodos.length === 0 && <p className={styles.docMeta}>Nothing due — enjoy it.</p>}
-          <Link href="/todo" className={styles.newLink}>
-            + Add a to-do
-          </Link>
+          {CAN_CHANGE_SCHEDULE && (
+            <Link href="/todo" className={styles.newLink}>
+              + Add a to-do
+            </Link>
+          )}
         </div>
       </div>
 

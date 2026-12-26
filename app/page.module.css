@@ -241,12 +241,16 @@
     flex-wrap: wrap;
   }
 
-  .todoRow > .checkbox + div {
+  .todoText {
     flex: 1 1 calc(100% - 40px);
     min-width: 0;
   }
 
   .tags {
+    margin-left: 0;
+  }
+
+  .checkbox ~ .tags {
     margin-left: 32px;
   }
 }

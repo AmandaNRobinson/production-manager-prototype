@@ -92,9 +92,13 @@
 }
 
 .meta {
-  margin-left: 36px;
   font-size: 13px;
   color: var(--ink-soft);
+}
+
+/* Lines it up with the title, past the checkbox. */
+.metaIndent {
+  margin-left: 36px;
 }
 
 .tags {

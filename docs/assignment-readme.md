@@ -30,6 +30,12 @@ any of it is real software.
 
 ## Evaluation tasks
 
+> **Turn the to-do and event buttons on first.** They're hidden at the moment,
+> because to-dos and events aren't saved to the database yet. Scheduling an
+> event, marking a to-do done, and requesting a meeting all need them. To bring
+> them back, change `CAN_CHANGE_SCHEDULE` to `true` near the top of
+> `lib/state.js`. The live site needs to be deployed again to pick up the change.
+
 Each role group below assumes you've logged in as one of that role's sample
 people first. Their accounts have to be created in Supabase and linked to
 the person (see `docs/supabase-guide.md`, sections 4 and 5).
@@ -274,6 +280,9 @@ few things intentionally don't work the way a real app would:
   horizontal scrolling on a phone-sized screen.
 
 ## Features
+
+The buttons for changing to-dos and events, including meeting requests, are
+hidden at the moment (see the note under [Evaluation tasks](#evaluation-tasks)).
 
 - **Overview** — role-personalized dashboard: opening-night countdown
   banner, a filtered preview of Documents and of "My to-do list," and

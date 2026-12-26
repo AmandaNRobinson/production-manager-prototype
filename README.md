@@ -9,8 +9,8 @@ Everyone works from the same information, but pages open on what matters to each
 ## Features
 
 - **Overview:** a countdown to opening night, your to-dos, production documents, and events for the next seven days.
-- **Calendar:** events and to-do due dates by month, with checkbox filters for departments and event types. If a new event overlaps another in the same space, you get a warning and can choose to book it anyway.
-- **To-do list:** tasks grouped by who assigned them, with due dates and priorities. You can assign tasks to other people or send them a meeting request.
+- **Calendar:** events and to-do due dates by month, with checkbox filters for departments and event types.
+- **To-do list:** tasks grouped by who assigned them, with due dates and priorities.
 - **Documents:** piece lists, build lists, and notes, as tables you can shape to fit.
   - Columns can hold text, numbers, dates, dropdowns, checkboxes, or people.
   - Rows can link to an item in another document and stay up to date with it.
@@ -24,9 +24,9 @@ Each page remembers its filters and sorting until you log out or close the tab.
 
 This is a working prototype. Logins, people, roles, and documents are stored in a database. These parts aren't finished:
 
-- **Events and to-dos aren't saved.** They start from sample data, and changes are lost when you reload the page.
+- **Events and to-dos are samples you can only view.** They aren't saved to the database yet, so the buttons for adding, changing and requesting meetings are hidden. To try them, set `CAN_CHANGE_SCHEDULE` to `true` in `lib/state.js`. Changes are lost when you reload the page.
 - **Changes don't appear live.** You need to reload to see what someone else changed in a document.
-- **Meeting requests only add a to-do.** They don't create a calendar event or notify anyone, and the notification bell doesn't do anything yet.
+- **The notification bell doesn't do anything yet.**
 - **There's one production.** The app is set up for a sample production of *Antigone*, with a sample schedule that always falls in the current month.
 - **Accounts are created by hand** in Supabase. There's no sign-up page.
 
