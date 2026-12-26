@@ -7,11 +7,9 @@ import PageHeader from "@/components/PageHeader";
 import { IconLock, IconTrash } from "@/components/icons";
 import {
   useAppState,
-  useCurrentPerson,
   departmentPillStyle,
   statusPillStyle,
   STATUS_OPTIONS,
-  canViewDocument,
   privateDocAudience,
 } from "@/lib/state";
 import styles from "./page.module.css";
@@ -77,7 +75,6 @@ function EntryField({ column, value, onChange, onCommit, autoFocus }) {
 export default function DocumentDetailPage({ params }) {
   const { id } = use(params);
   const { state, dispatch } = useAppState();
-  const currentPerson = useCurrentPerson();
   const doc = state.documents.find((d) => d.id === id);
 
   const [sortKey, setSortKey] = useState(doc?.columns[0]?.key);
@@ -103,21 +100,7 @@ export default function DocumentDetailPage({ params }) {
   if (!doc) {
     return (
       <PageShell page="Documents">
-        <p>Document not found.</p>
-        <Link href="/documents" className="btn btn-secondary">
-          Back to documents
-        </Link>
-      </PageShell>
-    );
-  }
-
-  if (!canViewDocument(currentPerson, doc)) {
-    return (
-      <PageShell page="Documents">
-        <p>
-          This document is private to {privateDocAudience(doc.department)}, so your account
-          can&rsquo;t open it.
-        </p>
+        <p>This document doesn&rsquo;t exist, or your account can&rsquo;t open it.</p>
         <Link href="/documents" className="btn btn-secondary">
           Back to documents
         </Link>

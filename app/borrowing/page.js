@@ -5,7 +5,6 @@ import PageShell from "@/components/PageShell";
 import PageHeader from "@/components/PageHeader";
 import {
   useAppState,
-  useCurrentPerson,
   allDepartments,
   borrowingSources,
   getBorrowedEntries,
@@ -56,7 +55,6 @@ function sortRows(rows, sortKey, sortDir) {
 
 export default function BorrowingPage() {
   const { state, dispatch } = useAppState();
-  const currentPerson = useCurrentPerson();
   const [department, setDepartment] = useState("All departments");
   const [source, setSource] = useState("All sources");
   const [status, setStatus] = useState("All statuses");
@@ -70,11 +68,11 @@ export default function BorrowingPage() {
   const rows = useMemo(
     () =>
       sortRows(
-        getBorrowedEntries(state, { department, source, status, person: currentPerson }),
+        getBorrowedEntries(state, { department, source, status }),
         sortKey,
         sortDir
       ),
-    [state, department, source, status, sortKey, sortDir, currentPerson]
+    [state, department, source, status, sortKey, sortDir]
   );
 
   function startEdit(row) {
@@ -121,7 +119,7 @@ export default function BorrowingPage() {
               ))}
             </select>
             <select value={source} onChange={(e) => setSource(e.target.value)}>
-              {borrowingSources(state, currentPerson).map((s) => (
+              {borrowingSources(state).map((s) => (
                 <option key={s}>{s}</option>
               ))}
             </select>
@@ -183,7 +181,10 @@ export default function BorrowingPage() {
                         />
                       </td>
                     ) : (
-                      <td className={styles.editableCell} onClick={() => startEditQty(r)}>
+                      <td
+                        className={r.canEditQuantity ? styles.editableCell : undefined}
+                        onClick={r.canEditQuantity ? () => startEditQty(r) : undefined}
+                      >
                         {r.quantity || "—"}
                       </td>
                     )}
@@ -216,7 +217,10 @@ export default function BorrowingPage() {
                         />
                       </td>
                     ) : (
-                      <td className={styles.editableCell} onClick={() => startEdit(r)}>
+                      <td
+                        className={r.canEditReturnedOn ? styles.editableCell : undefined}
+                        onClick={r.canEditReturnedOn ? () => startEdit(r) : undefined}
+                      >
                         {r.returnedOn || "—"}
                       </td>
                     )}

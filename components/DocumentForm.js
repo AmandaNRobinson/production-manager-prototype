@@ -2,7 +2,7 @@
 
 import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { useAppState, allDepartments, privateDocAudience } from "@/lib/state";
+import { useAppState, useCurrentPerson, allDepartments, privateDocAudience } from "@/lib/state";
 import { IconXmark } from "./icons";
 import formStyles from "./EventForm.module.css";
 import styles from "./DocumentForm.module.css";
@@ -41,6 +41,7 @@ function privacyLabel(department) {
 
 export default function DocumentForm({ editingDocument, onClose }) {
   const { state, dispatch } = useAppState();
+  const currentPerson = useCurrentPerson();
   const router = useRouter();
   const departments = allDepartments(state).filter((d) => d !== "All departments");
   const nextUid = useRef(0);
@@ -97,6 +98,7 @@ export default function DocumentForm({ editingDocument, onClose }) {
       type: "ADD_DOCUMENT",
       document: {
         id,
+        creatorId: currentPerson.id,
         title,
         department,
         kind,

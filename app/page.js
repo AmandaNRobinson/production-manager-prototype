@@ -16,7 +16,6 @@ import {
   typePillStyle,
   personName,
   personDepartment,
-  canViewDocument,
   privateDocAudience,
   TODAY,
   OPENING_NIGHT,
@@ -47,10 +46,10 @@ export default function OverviewPage() {
 
   const documents = useMemo(
     () =>
-      state.documents
-        .filter((d) => canViewDocument(currentPerson, d))
-        .filter((d) => department === "All departments" || d.department === department),
-    [state.documents, department, currentPerson]
+      state.documents.filter(
+        (d) => department === "All departments" || d.department === department
+      ),
+    [state.documents, department]
   );
 
   const myTodos = useMemo(

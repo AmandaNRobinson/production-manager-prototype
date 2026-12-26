@@ -1,13 +1,27 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { loadDepartments, loadDocuments } from "@/lib/documents";
 import { loadPeople } from "@/lib/people";
 import { AppStateProvider } from "@/lib/state";
 import { supabase } from "@/lib/supabase";
 import styles from "./LoginForm.module.css";
 
-// Runs after login. Finds out which person this account belongs to, then
-// shows the app. Pages can rely on there being a current person.
+// Everything the app needs from Supabase before it can show a page.
+async function loadProfile(userId) {
+  const { people, currentPerson } = await loadPeople(userId);
+  if (!currentPerson) return { people, currentPerson };
+
+  const [documents, departments] = await Promise.all([
+    loadDocuments(currentPerson.productionId),
+    loadDepartments(currentPerson.productionId),
+  ]);
+  return { people, currentPerson, documents, departments };
+}
+
+// Runs after login. Finds out which person this account belongs to and loads
+// their production, then shows the app. Pages can rely on there being a
+// current person.
 export default function ProfileGate({ userId, children }) {
   const [profile, setProfile] = useState(null); // null means "still loading"
   const [failed, setFailed] = useState(false);
@@ -15,10 +29,10 @@ export default function ProfileGate({ userId, children }) {
 
   useEffect(() => {
     let cancelled = false; // ignore the answer if this has been replaced
-    loadPeople(userId)
+    loadProfile(userId)
       .then((result) => !cancelled && setProfile(result))
       .catch((error) => {
-        console.error("Couldn't load people:", error);
+        console.error("Couldn't load the workspace:", error.message);
         if (!cancelled) setFailed(true);
       });
     return () => {
@@ -54,7 +68,12 @@ export default function ProfileGate({ userId, children }) {
   }
 
   return (
-    <AppStateProvider people={profile.people} currentPersonId={profile.currentPerson.id}>
+    <AppStateProvider
+      people={profile.people}
+      currentPersonId={profile.currentPerson.id}
+      documents={profile.documents}
+      departments={profile.departments}
+    >
       {children}
     </AppStateProvider>
   );

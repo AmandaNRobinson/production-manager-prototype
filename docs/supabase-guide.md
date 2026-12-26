@@ -421,48 +421,52 @@ const { data, error } = await supabase.from("production_member").select(`
 
 ## 7. Loading documents
 
-> **Your turn.** The query is complete, and the conversion is only started. It returns nothing until section 9's read policies exist. Before moving on, write:
->
-> - The rest of the conversion: rows, cells, title, department and visibility
-> - Loading it into the app's state in place of `seedDocuments`
+> **Done.** This is already in the app. It needs the SQL from [section 11](#special-columns) and the read policies from section 9 to be in your database.
 
-You store a document as columns, rows and cells. The pages expect this:
+Documents now load right after people, in `ProfileGate`:
 
-```js
-{
-  id, title, department, kind, visibility, // "private" or "shared"
-  columns: [{ key, label }],
-  entries: [{ id, [columnKey]: value }],
-}
+```
+loadPeople()        Who is this, and which production are they in?
+loadDocuments()     That production's documents  -> lib/documents.js
+loadDepartments()   Its departments, for menus   -> lib/documents.js
 ```
 
-If you convert the data once, right after loading, the pages can stay almost the same. A new file such as `lib/documents.js` is a good place for it.
+The last two run at the same time with `Promise.all`, because neither needs the other. They wait for the first, because they need its production id.
+
+**The query.** You store a document as columns, rows and cells. One request brings them all back, nested:
 
 ```js
 const { data, error } = await supabase.from("document").select(`
-  id, production_id, creator_id, name, document_type, public_permission,
+  id, creator_id, name, document_type, public_permission,
   document_department ( production_department ( department ( department_name ) ) ),
   document_column ( id, column_title, position, field_key ),
   document_row ( id, position, document_cell ( column_id, value ) )
-`);
+`).eq("production_id", productionId).order("id");
 ```
 
-The conversion for one document looks like this:
+**The conversion.** `toDocument()` turns that into the shape the pages already used, so they barely had to change:
 
 ```js
-const columns = [...doc.document_column]
-  .sort((a, b) => a.position - b.position)
-  .map((c) => ({ key: c.field_key ?? `col-${c.id}`, label: c.column_title }));
+{ id, creatorId, title, department, kind, visibility, columns: [{ key, label }], entries: [{ id, [key]: value }] }
 ```
 
-Do the same for rows: sort by `position`, then build one object per row by matching each cell's `column_id` to its column.
+The main job is turning cells into entries. A cell only knows its `column_id`, so the code first makes a lookup from column id to key. Each cell then fills in one value of its row's entry.
 
-- **The key comes from `field_key`.** The pages look for special keys such as `status` and `returnBy`. Custom columns don't have one, so they use their id instead. Run the SQL in [section 11](#special-columns) first, or this query fails.
-- **Convert ids to strings.** The id in a page's address is always a string, so `doc.id === id` fails if one side is a number.
-- **Always sort by `position`.** Databases don't promise an order.
-- **`allDepartments()` works from events and documents.** Once private documents stop loading for some people, a department could vanish from the menus. Use the `production_department` table instead.
+**Why it's built this way**
 
-**Check it worked:** the Costume piece list should look the same as it does now.
+- **The key comes from `field_key`.** The pages look for keys such as `status`. Custom columns don't have one, so they use their id, like `col-12`.
+- **Rows and columns are sorted by `position`.** Databases don't promise an order.
+- **The app no longer checks who can see a document.** `canViewDocument()` is gone from `lib/state.js`. The database only sends documents the person may see, including ones shared with them, which the old check knew nothing about.
+- **A document you can't open looks the same as one that doesn't exist.** The app can't tell them apart, and that's good: it doesn't reveal that a private document is there.
+- **Menus use `production_department`.** Otherwise a department whose only documents are private would vanish from some people's menus.
+- **Every value is text,** because `document_cell.value` is. Convert it before doing any math.
+
+**What to know**
+
+- **Changes still aren't saved.** Editing works on screen, but a reload brings back what's in the database. Section 8 fixes that.
+- **One department per document.** Your schema allows several, but the app shows only the first by name.
+
+**Check it worked:** sign in as Mrs. Peacock. Documents should list 6 documents under "All departments", without the audition notes. If they appear with no columns or rows, the read policies on `document_column`, `document_row` or `document_cell` are missing. If you see "Something went wrong", the browser console has the reason. "column document_column.field_key does not exist" means section 11's SQL hasn't been run.
 
 ---
 
@@ -528,7 +532,7 @@ Functions you call from the app go in `production_manager`, since that schema is
 
 > **Your turn.** `can_view_document` and the read policies for documents, cells and shares are complete. Before loading documents, add the read policies for `document_row`, `document_column` and `document_department`. Before saving, write `can_edit_document` and the write policies.
 
-`canViewDocument()` in `lib/state.js` holds today's rule: anyone can see a shared document, but only its department and Exec can see a private one. That runs in the browser, so it hides documents without protecting them.
+The app's original rule was that anyone can see a shared document, but only its department and Exec can see a private one. That check ran in the browser, so it hid documents without protecting them.
 
 The database version below follows the same rule and adds your two share tables. First, give `document_user_share` a permission, like `document_department_share` has:
 
@@ -827,7 +831,7 @@ When you save a new document (section 8), store each suggested column's `key` as
 
 ### Tracker values
 
-**Date returned** is an ordinary column that new piece lists suggest. If a document has it, the tracker shows the date and lets you edit it. If not, the tracker should show "—" and not be editable, because there's nowhere to save the date. **Return by** works the same way.
+**Date returned** is an ordinary column that new piece lists suggest. If a document has it, the tracker shows the date and lets you edit it. If not, the tracker shows "—" and can't be edited, because there's nowhere to save the date. **Return by** only shows up when the document has that column, too.
 
 This adds the column to the sample piece lists and fills in the one date the app already has. Run it once, after the SQL above:
 
@@ -851,26 +855,10 @@ where piece.value = 'Ceramic urn';
 
 A column someone adds by hand and names "Date returned" has no `field_key`, so the tracker won't recognize it. If that matters to you, let people pick from the suggested columns when they add one.
 
-**Responsible** is whoever holds the highest-ranking role in the document's department. Working it out each time means it stays right when roles change. It needs the rank, so make two edits in `lib/people.js`:
+**Responsible** is whoever holds the highest-ranking role in the document's department. The app works it out each time, so it stays right when roles change. The code is `highestRanked()` and `responsibleNames()` in `lib/state.js`, using the `rank_level` that `lib/people.js` now loads.
 
-- In `MEMBER_QUERY`, add `rank ( rank_level )` next to `role_title`.
-- In `toPerson`, add `level: r.rank.rank_level` to each role.
-
-```js
-// Everyone tied for the highest rank in a department.
-export function defaultResponsible(people, department) {
-  const levelOf = (person) =>
-    Math.max(...person.roles.filter((r) => r.department === department).map((r) => r.level));
-  const members = people.filter((p) => p.departments.includes(department));
-  const highest = Math.max(...members.map(levelOf));
-  return members.filter((p) => levelOf(p) === highest);
-}
-```
-
-Use it in `getBorrowedEntries()` in place of `entry.responsible`. Two cases to handle:
-
-- **A tie returns several people.** In the sample data, Exec has a Stage Manager and a Producer at the same rank. You could show both names.
-- **Nobody has a role in the department.** *Decided: use the document's creator.* Props and House are like this in the sample data, so the list comes back empty. The creator gives the same names the tracker shows today. Match `creator_id`, which is in the section 7 query, to a person's `id`. Convert it to a string first.
+- **A tie shows everyone.** In the sample data, Exec has a Stage Manager and a Producer at the same rank.
+- **If nobody has a role in the department,** it's the document's creator. Props and House are like this in the sample data.
 
 To let someone choose a different person later, add an optional Responsible column with its own `field_key`, and use this default when it's empty.
 
@@ -1076,9 +1064,9 @@ Guest sign-ins are limited to 30 an hour from one network address by default. A 
 4. Get the department query working (section 3). *Done.*
 5. Link accounts to people and add the read policies (section 5). *Done.*
 6. Replace "Viewing as" (section 6). *Done.*
-7. Run the SQL for special columns and tracker values (section 11, items 1 and 2). *Decided.*
+7. Run the SQL for special columns and tracker values (section 11, items 1 and 2).
 8. Add the read policies for documents and test them as three people (section 9).
-9. Load documents into the app (section 7).
+9. Load documents into the app (section 7). *Done.*
 10. Settle the remaining decisions (section 11, items 3, 5 and 7).
 11. Write `can_edit_document` and the write policies (section 9).
 12. Save cell edits, then the other actions (section 8).

@@ -12,7 +12,6 @@ import {
   allDepartments,
   departmentPillStyle,
   defaultOwnDepartmentFilter,
-  canViewDocument,
   privateDocAudience,
 } from "@/lib/state";
 import styles from "./page.module.css";
@@ -45,10 +44,10 @@ export default function DocumentsPage() {
 
   const documents = useMemo(
     () =>
-      state.documents
-        .filter((d) => canViewDocument(currentPerson, d))
-        .filter((d) => department === "All departments" || d.department === department),
-    [state.documents, department, currentPerson]
+      state.documents.filter(
+        (d) => department === "All departments" || d.department === department
+      ),
+    [state.documents, department]
   );
 
   return (

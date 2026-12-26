@@ -228,16 +228,11 @@ spec I wrote up front. Roughly:
 This is a prototype for a moderated usability study, not a real product. A
 few things intentionally don't work the way a real app would:
 
-- **Only accounts and people are real so far.** Login, names, and roles come
-  from Supabase. Documents, events, and to-dos still live in memory (React
-  state) and reset to the seeded data on a full page reload or a log out. This was a deliberate
-  choice — state should persist while clicking between pages during one
-  interview, but reset cleanly before the next person's session.
-- **Private documents are a UI simulation, not real access control.**
-  The app hides them based on the signed-in person's roles, but the sample
-  documents are still part of the page's code, so anyone could find them
-  there. That changes once documents load from Supabase, where the database
-  can enforce who sees what.
+- **Changes aren't saved yet.** Login, people, roles, and documents come from
+  Supabase, and the database decides which private documents each person can
+  see. Events and to-dos are still sample data in memory (React state). Any
+  change to a document, event, or to-do resets on a full page reload or a log
+  out.
 - **Notifications are decorative.** The bell icon in the top bar doesn't open
   a real notification list.
 - **No real-time sync or multi-user testing.** Everything runs in one
@@ -335,7 +330,7 @@ app/
 components/
   Sidebar.js, TopBar.js, PageShell.js, PageHeader.js   Shared page chrome
   EventForm.js, TodoForm.js, DocumentForm.js           Create/edit modals
-  AuthGate.js, LoginForm.js, ProfileGate.js            Login, then loading the person
+  AuthGate.js, LoginForm.js, ProfileGate.js            Login, then loading data
   UserMenu.js                                          Avatar menu
   StatusBanner.js                                      The "opening night" banner
   icons.js                                             Font Awesome icon set
@@ -343,6 +338,7 @@ components/
 lib/
   supabase.js          The shared Supabase connection
   people.js            Loads people and their roles from Supabase
+  documents.js         Loads documents and departments from Supabase
   state.js             All shared state: seed data, the reducer, and
                         every selector/helper (department colors, default
                         filters, the borrowing-tracker computation, etc.)
@@ -353,7 +349,7 @@ lib/
 - [Next.js](https://nextjs.org) (App Router), plain JavaScript (no
   TypeScript) and CSS Modules — no UI framework.
 - Shared state via React Context + `useReducer` (`lib/state.js`).
-- [Supabase](https://supabase.com) for login and people.
+- [Supabase](https://supabase.com) for login, people, and documents.
 - Icons from [Font Awesome Free](https://fontawesome.com) (solid style),
   self-hosted as inline SVGs rather than loaded from a CDN.
 - Fonts: [Cal Sans](https://github.com/calcom/sans) (self-hosted, page
