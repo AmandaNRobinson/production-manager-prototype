@@ -169,7 +169,7 @@ export default function TodoPage() {
             {isExec(currentPerson) && <option value="all">All people</option>}
             {state.people.map((p) => (
               <option key={p.id} value={p.id}>
-                {p.name}
+                {personName(state, p.id)}
               </option>
             ))}
           </select>

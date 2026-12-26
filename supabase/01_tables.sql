@@ -10,7 +10,9 @@ create table production_manager."user" (
   first_name text not null,
   last_name text not null,
   -- The login this person uses. Blank until their account is linked.
-  auth_id uuid unique references auth.users (id) on delete set null
+  auth_id uuid unique references auth.users (id) on delete set null,
+  -- Set by a trigger when their login is deleted (see 03_functions.sql).
+  account_deleted boolean not null default false
 );
 
 create table production_manager.production (
@@ -24,6 +26,8 @@ create table production_manager.production_member (
   user_id bigint not null references production_manager."user" (id) on delete cascade,
   production_id bigint not null references production_manager.production (id) on delete cascade,
   date_joined timestamptz not null default now(),
+  -- Set this instead of deleting someone, so their name and work are kept.
+  has_left boolean not null default false,
   primary key (user_id, production_id)
 );
 
@@ -86,8 +90,9 @@ create table production_manager.document (
     check (public_permission in ('none', 'view', 'edit')),
   document_type text not null,
   primary key (id, production_id),
-  foreign key (creator_id, production_id)
-    references production_manager.production_member (user_id, production_id) on delete cascade
+  -- No "on delete", so nobody can be deleted while they have documents.
+  constraint document_creator_fkey foreign key (creator_id, production_id)
+    references production_manager.production_member (user_id, production_id)
 );
 
 create table production_manager.document_department (
@@ -109,6 +114,15 @@ create table production_manager.document_column (
   position smallint not null,
   -- A name the app looks for, such as 'status'. Blank for custom columns.
   field_key text,
+  -- What kind of values it holds, which decides how cells are edited and sorted.
+  column_type text not null default 'text'
+    constraint document_column_type_check
+    check (column_type in ('text', 'long_text', 'number', 'date', 'dropdown',
+                           'checkbox', 'checkbox_progress', 'person')),
+  -- The choices in a dropdown, in order: ["Palace", "Upstage"]
+  options jsonb not null default '[]'
+    constraint document_column_options_check
+    check (jsonb_typeof(options) = 'array'),
   primary key (id, document_id, production_id),
   foreign key (document_id, production_id)
     references production_manager.document (id, production_id) on delete cascade

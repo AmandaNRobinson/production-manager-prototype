@@ -5,8 +5,9 @@
   display: flex;
   align-items: flex-start;
   justify-content: center;
-  padding-top: 10vh;
+  padding: 10vh 0 5vh;
   z-index: 20;
+  overflow-y: auto; /* so a tall form can still be reached */
 }
 
 .panel {

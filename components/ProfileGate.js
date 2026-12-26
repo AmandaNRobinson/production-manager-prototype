@@ -61,8 +61,8 @@ export default function ProfileGate({ userId, children }) {
   if (!profile.currentPerson) {
     return (
       <Message
-        title="Almost there"
-        text="You're logged in, but this account isn't linked to anyone in a production yet."
+        title="You're not in a production"
+        text="You're logged in, but this account isn't linked to a current member of a production. If that's a mistake, ask your stage manager or producer."
       />
     );
   }

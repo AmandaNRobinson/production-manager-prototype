@@ -15,6 +15,7 @@ import {
   defaultOwnDepartmentFilter,
   privateDocAudience,
   permissionDescription,
+  timeAgo,
 } from "@/lib/state";
 import { useDelete } from "@/lib/useDelete";
 import styles from "./page.module.css";
@@ -134,7 +135,7 @@ export default function DocumentsPage() {
             <div className={styles.meta}>
               {isDeleting(doc.id)
                 ? "Deleting…"
-                : `${doc.entries.length} entries · ${permissionDescription(doc.publicPermission)}`}
+                : `${doc.entries.length} entries · ${permissionDescription(doc.publicPermission)} · Edited ${timeAgo(doc.lastEdited)}`}
             </div>
           </Link>
         ))}

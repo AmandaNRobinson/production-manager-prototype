@@ -7,17 +7,25 @@ import PageShell from "@/components/PageShell";
 import PageHeader from "@/components/PageHeader";
 import LinkPicker from "@/components/LinkPicker";
 import LinkList from "@/components/LinkList";
-import { IconCheck, IconLink, IconLock, IconPencil, IconPlus, IconTrash, IconXmark } from "@/components/icons";
+import ColumnSettings from "@/components/ColumnSettings";
+import { TypeSelect } from "@/components/ColumnTypeFields";
+import {
+  IconArrowUp,
+  IconCheck,
+  IconLink,
+  IconLock,
+  IconPencil,
+  IconPlus,
+  IconTrash,
+  IconXmark,
+} from "@/components/icons";
 import {
   useAppState,
   useCurrentPerson,
   isExec,
   allDepartments,
-  dropdownField,
-  existingValues,
   departmentPillStyle,
   statusPillStyle,
-  STATUS_OPTIONS,
   privateDocAudience,
   permissionDescription,
   alwaysEditText,
@@ -27,7 +35,20 @@ import {
   sourceDocument,
   isPrivateCell,
   linksTo,
+  activePeople,
+  personName,
+  timeAgo,
 } from "@/lib/state";
+import {
+  areOptionsLocked,
+  CHECKED,
+  compareValues,
+  fitsType,
+  IN_PROGRESS,
+  isCheckbox,
+  nextCheckboxValue,
+  withOption,
+} from "@/lib/columnTypes";
 import { findChanges } from "@/lib/documentChanges";
 import { useSaveDocument } from "@/lib/useSaveDocument";
 import { countLinks, loadHiddenLinks } from "@/lib/documents";
@@ -37,12 +58,11 @@ import styles from "./page.module.css";
 
 const OTHER = "__other__"; // the "Other…" choice, which is never saved
 
-// A menu of the values already used in the production. "Other…" swaps it for a
-// text box, for typing a new one.
-function ExistingValueField({ column, documents, value, onChange, onCommit, autoFocus }) {
+// A menu of the column's options. "Other…" swaps it for a text box, for typing
+// a new one.
+function DropdownField({ column, value, onChange, onCommit, autoFocus }) {
   const [valueBefore, setValueBefore] = useState(null); // set while typing a new value
   const [wentBack, setWentBack] = useState(false);
-  const options = existingValues(documents, dropdownField(column));
   const typing = valueBefore !== null;
   const textBox = useRef(null);
 
@@ -52,7 +72,7 @@ function ExistingValueField({ column, documents, value, onChange, onCommit, auto
     if (typing) textBox.current.select();
   }, [typing]);
 
-  if (typing || options.length === 0) {
+  if (typing || column.options.length === 0) {
     return (
       <div className={styles.otherField}>
         <input
@@ -87,8 +107,9 @@ function ExistingValueField({ column, documents, value, onChange, onCommit, auto
   }
 
   const selected = value.trim();
-  // The current value needs an option, even if no saved row uses it any more.
-  if (selected && !options.includes(selected)) options.unshift(selected);
+  // The current value needs an option, even if it was removed from the column.
+  const options =
+    selected && !column.options.includes(selected) ? [selected, ...column.options] : column.options;
 
   return (
     <select
@@ -106,8 +127,12 @@ function ExistingValueField({ column, documents, value, onChange, onCommit, auto
       }}
     >
       <option value="">—</option>
-      <option value={OTHER}>Other…</option>
-      <hr />
+      {!areOptionsLocked(column) && (
+        <>
+          <option value={OTHER}>Other…</option>
+          <hr />
+        </>
+      )}
       {options.map((o) => (
         <option key={o}>{o}</option>
       ))}
@@ -115,71 +140,93 @@ function ExistingValueField({ column, documents, value, onChange, onCommit, auto
   );
 }
 
-function EntryField({ column, documents, value, onChange, onCommit, autoFocus }) {
-  if (dropdownField(column)) {
-    return (
-      <ExistingValueField
-        column={column}
-        documents={documents}
-        value={value}
-        onChange={onChange}
-        onCommit={onCommit}
-        autoFocus={autoFocus}
-      />
-    );
-  }
-  if (column.key === "status") {
-    return (
-      <select
-        className={styles.entryInput}
-        value={value}
-        autoFocus={autoFocus}
-        onChange={(e) => {
-          onChange(e.target.value);
-          onCommit?.(e.target.value);
-        }}
-      >
-        <option value="">—</option>
-        {STATUS_OPTIONS.map((s) => (
-          <option key={s}>{s}</option>
-        ))}
-      </select>
-    );
-  }
-  if (column.key === "returnBy" || column.key === "returnedOn") {
-    return (
-      <input
-        className={styles.entryInput}
-        type="date"
-        value={value}
-        autoFocus={autoFocus}
-        onChange={(e) => onChange(e.target.value)}
-        onBlur={() => onCommit?.(value)}
-        onKeyDown={(e) => e.key === "Enter" && onCommit?.(value)}
-      />
-    );
-  }
-  if (column.key === "quantity") {
-    return (
-      <input
-        className={styles.entryInput}
-        type="number"
-        min="0"
-        value={value}
-        autoFocus={autoFocus}
-        onChange={(e) => onChange(e.target.value)}
-        onBlur={() => onCommit?.(value)}
-        onKeyDown={(e) => e.key === "Enter" && onCommit?.(value)}
-      />
-    );
-  }
+// A menu of the people in the production. It keeps the name, not an id, like
+// the text these columns may already have.
+function PersonField({ column, people, value, onChange, onCommit, autoFocus }) {
+  const names = value && !people.includes(value) ? [value, ...people] : people;
   return (
-    <input
+    <select
       className={styles.entryInput}
       value={value}
+      aria-label={column.label}
       autoFocus={autoFocus}
-      onChange={(e) => onChange(e.target.value)}
-      onBlur={() => onCommit?.(value)}
+      onChange={(e) => {
+        onChange(e.target.value);
+        onCommit?.(e.target.value);
+      }}
+    >
+      <option value="">—</option>
+      {names.map((name) => (
+        <option key={name}>{name}</option>
+      ))}
+    </select>
+  );
+}
+
+// Each click moves to the next step. An old value that isn't one of the steps
+// is shown beside the box until then.
+function CheckboxField({ column, value, onChange, autoFocus }) {
+  return (
+    <button
+      type="button"
+      role="checkbox"
+      aria-checked={value === CHECKED ? true : value === IN_PROGRESS ? "mixed" : false}
+      aria-label={value ? `${column.label}: ${value}` : column.label}
+      className={styles.checkboxBtn}
+      autoFocus={autoFocus}
+      onClick={() => onChange(nextCheckboxValue(column, value))}
+    >
+      <CheckboxMark column={column} value={value} />
+    </button>
+  );
+}
+
+// The box itself, without any behavior.
+function CheckboxMark({ column, value }) {
+  const fits = fitsType(value, column, []);
+  return (
+    <span className={styles.checkboxValue}>
+      <span
+        className={`${styles.checkbox} ${value === CHECKED ? styles.checked : ""} ${
+          fits && value === IN_PROGRESS ? styles.inProgress : ""
+        }`}
+        aria-hidden="true"
+      >
+        {value === CHECKED && <IconCheck width={11} height={11} />}
+      </span>
+      {(column.type === "checkbox_progress" || !fits) && value}
+    </span>
+  );
+}
+
+const INPUT_TYPES = { number: "number", date: "date" };
+
+// The right kind of field for a column's type. `onCommit` is called when
+// someone finishes with it.
+function EntryField({ column, people, value, onChange, onCommit, autoFocus }) {
+  const props = { column, value, onChange, onCommit, autoFocus };
+  if (column.type === "dropdown") return <DropdownField {...props} />;
+  if (column.type === "person") return <PersonField {...props} people={people} />;
+  if (isCheckbox(column.type)) return <CheckboxField {...props} />;
+
+  const fieldProps = {
+    className: styles.entryInput,
+    value,
+    "aria-label": column.label,
+    autoFocus,
+    onChange: (e) => onChange(e.target.value),
+    onBlur: () => onCommit?.(value),
+  };
+  if (column.type === "long_text") return <textarea {...fieldProps} rows={3} />;
+
+  return (
+    <input
+      {...fieldProps}
+      type={INPUT_TYPES[column.type] ?? "text"}
+      min={column.key === "quantity" ? "0" : undefined}
+      step={column.type === "number" ? "any" : undefined}
+      // Number boxes can't show an old value that isn't a number.
+      placeholder={column.type === "number" && value ? value : undefined}
       onKeyDown={(e) => e.key === "Enter" && onCommit?.(value)}
     />
   );
@@ -226,12 +273,60 @@ function DocumentDetails({ doc, onChange }) {
 
 // A cell's value. Statuses get a colored label.
 function CellValue({ column, value }) {
+  if (isCheckbox(column.type)) {
+    return (
+      <>
+        <CheckboxMark column={column} value={value ?? ""} />
+        <span className={styles.srOnly}>{!value ? "Not done" : column.type === "checkbox" && value === CHECKED && value}</span>
+      </>
+    );
+  }
   if (!value) return "—";
+  if (column.type === "long_text") return <span className={styles.longText}>{value}</span>;
   if (column.key !== "status") return value;
   return (
     <span className="pill" style={statusPillStyle(value)}>
       {value}
     </span>
+  );
+}
+
+// A column's title, with an arrow for sorting. Clicking the rest of the heading
+// opens the column's settings while editing, and sorts otherwise. `sorted` is
+// "asc", "desc" or null.
+function ColumnHeading({ column, sorted, onSort, onOpenSettings }) {
+  const next = sorted === "asc" ? "descending" : "ascending";
+  return (
+    <th
+      className={styles.heading}
+      aria-sort={sorted ? (sorted === "asc" ? "ascending" : "descending") : undefined}
+      onClick={onOpenSettings ?? onSort}
+    >
+      <div className={styles.headingContent}>
+        {/* Its clicks are handled by the heading. It's a button for the keyboard. */}
+        <button
+          type="button"
+          className={styles.headingTitle}
+          title={onOpenSettings ? "Change column type" : undefined}
+        >
+          {column.label}
+        </button>
+        <button
+          type="button"
+          className={`${styles.sortBtn} ${sorted ? styles.sorted : ""} ${
+            sorted === "desc" ? styles.descending : ""
+          }`}
+          onClick={(e) => {
+            e.stopPropagation(); // or the heading would handle it too
+            onSort();
+          }}
+          aria-label={`Sort by ${column.label}, ${next}`}
+          title={`Sort ${next}`}
+        >
+          <IconArrowUp width={11} height={11} aria-hidden="true" />
+        </button>
+      </div>
+    </th>
   );
 }
 
@@ -302,6 +397,8 @@ export default function DocumentDetailPage({ params, searchParams }) {
     };
   }, [id]);
   const [newColumnLabel, setNewColumnLabel] = useState("");
+  const [newColumnType, setNewColumnType] = useState("text");
+  const [settingsKey, setSettingsKey] = useState(null); // the column whose settings are open
 
   const sortedEntries = useMemo(() => {
     if (!doc) return [];
@@ -309,10 +406,9 @@ export default function DocumentDetailPage({ params, searchParams }) {
     const entriesById = allEntriesById(state.documents);
     const copy = doc.entries.map((e) => displayEntry(e, entriesById));
 
+    const sortColumn = doc.columns.find((c) => c.key === sortKey);
     copy.sort((a, b) => {
-      const av = (a[sortKey] ?? "").toString();
-      const bv = (b[sortKey] ?? "").toString();
-      const cmp = av.localeCompare(bv, undefined, { numeric: true }); // 2 before 10
+      const cmp = compareValues(sortColumn, a[sortKey] ?? "", b[sortKey] ?? "");
       return sortDir === "asc" ? cmp : -cmp;
     });
     return copy;
@@ -360,6 +456,7 @@ export default function DocumentDetailPage({ params, searchParams }) {
     // A new column gets a different key once it's saved, so don't sort by the old one.
     if (!savedDoc.columns.some((c) => c.key === sortKey)) setSortKey(savedDoc.columns[0]?.key);
     setEditingCell(null);
+    setSettingsKey(null);
     setRowError("");
     cancelRow();
     cancelColumn();
@@ -377,7 +474,7 @@ export default function DocumentDetailPage({ params, searchParams }) {
     let edited = doc;
     if (cellStarted) edited = withCell(edited, editingCell, cellDraft);
     if (rowStarted) edited = withRow(edited, draft);
-    if (columnStarted) edited = withColumn(edited, newColumnLabel.trim());
+    if (columnStarted) edited = withColumn(edited, newColumnLabel.trim(), newColumnType);
     if (!confirmAccess(edited)) return;
 
     // Keep these in the draft, so nothing is lost if saving fails.
@@ -416,17 +513,31 @@ export default function DocumentDetailPage({ params, searchParams }) {
   }
 
   function withCell(document, { entryId, key }, value) {
+    // Unchanged, so don't bring back an option that was removed.
+    const before = document.entries.find((e) => e.id === entryId)?.[key] ?? "";
+    if (value === before) return document;
     const entries = document.entries.map((e) => (e.id === entryId ? { ...e, [key]: value } : e));
-    return { ...document, entries };
+    return withNewOptions({ ...document, entries }, { [key]: value });
   }
 
   function withRow(document, values) {
-    return { ...document, entries: [...document.entries, { ...values, id: newId() }] };
+    const entries = [...document.entries, { ...values, id: newId() }];
+    return withNewOptions({ ...document, entries }, values);
   }
 
-  function withColumn(document, label) {
+  // Values typed with "Other…" join their column's options.
+  function withNewOptions(document, values) {
+    const columns = document.columns.map((c) => {
+      if (c.type !== "dropdown" || areOptionsLocked(c)) return c;
+      const options = withOption(c.options, values[c.key] ?? "");
+      return options === c.options ? c : { ...c, options };
+    });
+    return { ...document, columns };
+  }
+
+  function withColumn(document, label, type) {
     const columnId = newId();
-    const column = { id: columnId, key: `col-${columnId}`, label };
+    const column = { id: columnId, key: `col-${columnId}`, label, type, options: [] };
     return { ...document, columns: [...document.columns, column] };
   }
 
@@ -497,13 +608,25 @@ export default function DocumentDetailPage({ params, searchParams }) {
 
   function addColumn() {
     if (!newColumnLabel.trim()) return;
-    setDraftDoc(withColumn(doc, newColumnLabel.trim()));
+    const edited = withColumn(doc, newColumnLabel.trim(), newColumnType);
+    setDraftDoc(edited);
+    // These have more to choose: the options, or the checkbox style.
+    if (newColumnType === "dropdown" || newColumnType === "checkbox") {
+      setSettingsKey(edited.columns.at(-1).key);
+    }
     cancelColumn();
   }
 
   function cancelColumn() {
     setNewColumnLabel("");
+    setNewColumnType("text");
     setAddingColumn(false);
+  }
+
+  function changeColumn(key, details) {
+    const columns = doc.columns.map((c) => (c.key === key ? { ...c, ...details } : c));
+    setDraftDoc({ ...doc, columns });
+    setSettingsKey(null);
   }
 
   // Enter adds the new row or column, and Escape cancels it.
@@ -519,16 +642,22 @@ export default function DocumentDetailPage({ params, searchParams }) {
   // the delete buttons stay to its right.
   const namingColumn = editMode && addingColumn;
 
-  // Where the menus get their values. This document's unsaved edits count too.
-  const documents = state.documents.map((d) => (d.id === doc.id ? doc : d));
+  const names = (people) => [...new Set(people.map((p) => p.name))];
+  const people = names(activePeople(state)); // for the person menus
+  const settingsColumn = editMode && doc.columns.find((c) => c.key === settingsKey);
 
   return (
     <PageShell page={savedDoc.title}>
       <PageHeader
         title={savedDoc.title}
-        subtitle={`${doc.department} · ${doc.entries.length} ${
-          doc.entries.length === 1 ? "entry" : "entries"
-        } · ${permissionDescription(doc.publicPermission)}`}
+        subtitle={
+          <>
+            {doc.department} · {doc.entries.length} {doc.entries.length === 1 ? "entry" : "entries"}{" "}
+            · {permissionDescription(doc.publicPermission)}
+            <br />
+            Created by {personName(state, doc.creatorId)} · Edited {timeAgo(savedDoc.lastEdited)}
+          </>
+        }
         action={
           editMode ? (
             <div className={styles.editActions}>
@@ -585,27 +714,11 @@ export default function DocumentDetailPage({ params, searchParams }) {
               </span>
             )}
           </div>
-          <div className={styles.sortControls}>
-            <select value={sortKey} onChange={(e) => setSortKey(e.target.value)}>
-              {doc.columns.map((c) => (
-                <option key={c.key} value={c.key}>
-                  Sort by {c.label}
-                </option>
-              ))}
-            </select>
-            <button
-              type="button"
-              className="btn btn-secondary"
-              onClick={() => setSortDir(sortDir === "asc" ? "desc" : "asc")}
-            >
-              {sortDir === "asc" ? "Ascending" : "Descending"}
-            </button>
-          </div>
         </div>
 
         <p className={styles.hint}>
           {editMode
-            ? "Click a cell to edit it, or a column heading to sort. Use the pluses to add a row or column, or link an item from another document. Nothing is saved until you click Save."
+            ? "Click a cell to edit it, a column heading to change its type, or the arrow beside it to sort. Use the pluses to add a row or column, or link an item from another document. Nothing is saved until you click Save."
             : "Click a cell or column heading to sort by that column, and again to flip the order. Sorting changes only your view."}
           {sortedEntries.some((e) => e.sourceRowId && !e.sourceHidden) &&
             " Cells with a link icon come from another document. Click one to open it."}
@@ -619,9 +732,13 @@ export default function DocumentDetailPage({ params, searchParams }) {
               <tr>
                 <th>#</th>
                 {doc.columns.map((c) => (
-                  <th key={c.key} onClick={() => sortBy(c.key)}>
-                    {c.label}
-                  </th>
+                  <ColumnHeading
+                    key={c.key}
+                    column={c}
+                    sorted={c.key === sortKey ? sortDir : null}
+                    onSort={() => sortBy(c.key)}
+                    onOpenSettings={editMode ? () => setSettingsKey(c.key) : undefined}
+                  />
                 ))}
                 {namingColumn && (
                   <th className={styles.newColumnCell}>
@@ -632,6 +749,10 @@ export default function DocumentDetailPage({ params, searchParams }) {
                       placeholder="Column name"
                       aria-label="Column name"
                       autoFocus
+                    />
+                    <TypeSelect
+                      column={{ type: newColumnType, options: [], label: newColumnLabel }}
+                      onChange={({ type }) => setNewColumnType(type)}
                     />
                   </th>
                 )}
@@ -683,7 +804,7 @@ export default function DocumentDetailPage({ params, searchParams }) {
                         <td key={c.key}>
                           <EntryField
                             column={c}
-                            documents={documents}
+                            people={people}
                             value={cellDraft}
                             onChange={setCellDraft}
                             onCommit={commitCell}
@@ -720,6 +841,19 @@ export default function DocumentDetailPage({ params, searchParams }) {
                         </td>
                       );
                     }
+                    if (editMode && isCheckbox(c.type)) {
+                      return (
+                        <td key={c.key}>
+                          <CheckboxField
+                            column={c}
+                            value={entry[c.key] ?? ""}
+                            onChange={(value) =>
+                              setDraftDoc(withCell(doc, { entryId: entry.id, key: c.key }, value))
+                            }
+                          />
+                        </td>
+                      );
+                    }
                     return (
                       <td
                         key={c.key}
@@ -752,7 +886,7 @@ export default function DocumentDetailPage({ params, searchParams }) {
                     <td key={c.key}>
                       <EntryField
                         column={c}
-                        documents={documents}
+                        people={people}
                         value={draft[c.key] ?? ""}
                         onChange={(v) => setDraft((d) => ({ ...d, [c.key]: v }))}
                         autoFocus={i === 0}
@@ -796,6 +930,17 @@ export default function DocumentDetailPage({ params, searchParams }) {
           links={linksTo(state.documents, showingLinks.id)}
           hiddenCount={hiddenLinks.get(showingLinks.id) ?? 0}
           onClose={() => setShowingLinks(null)}
+        />
+      )}
+
+      {settingsColumn && (
+        <ColumnSettings
+          key={settingsColumn.key}
+          column={settingsColumn}
+          values={doc.entries.map((e) => e[settingsColumn.key] ?? "").filter(Boolean)}
+          people={names(state.people)}
+          onDone={(details) => changeColumn(settingsColumn.key, details)}
+          onClose={() => setSettingsKey(null)}
         />
       )}
 

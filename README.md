@@ -112,10 +112,10 @@ saved yet, so logging in as the other person won't show it.)
 **2. Review a piece list and change how it's sorted**
 1. Open **Documents**, then open a Piece list document (e.g. "Costume
    piece list").
-2. Use the **Sort by …** dropdown to change which column it sorts by, or
-   click a column heading or any cell in that column.
-3. Click the same column again, or **Ascending**/**Descending**, to flip
-   the direction. (Sorting
+2. Click the arrow beside a column's title to sort by it. The arrow appears
+   when you point at the heading, and stays on the sorted column. Clicking
+   the rest of the heading, or any cell in that column, works too.
+3. Click the same column again to flip the direction. (Sorting
    here only changes your own view — it doesn't change the underlying
    data or anyone else's view.)
 
@@ -255,7 +255,11 @@ few things intentionally don't work the way a real app would:
   start from its "kind" (Piece list / Build list / Notes) and can be
   renamed, removed, or added to at creation time, and more columns can be
   added later from the document's own page — but an existing column's label
-  can't be edited after the document is created without recreating it.
+  can't be edited after the document is created without recreating it. Its
+  type and dropdown options can be changed at any time.
+- **Some columns keep their type.** The Borrowing tracker reads Quantity,
+  Source, Return by, Status, and Date returned, so those types are fixed.
+  Status's options are fixed too.
 - **No form validation beyond basic required fields.** There's no duplicate
   checking, character limits, or server-side validation anywhere.
 - **"Request meeting" just adds a to-do.** It doesn't create a real calendar
@@ -287,11 +291,14 @@ few things intentionally don't work the way a real app would:
 - **Documents** — filterable list by department; create a document by
   picking a kind (Piece list / Build list / Notes), each with its own
   default columns that can be renamed, removed, or added to before
-  creation (and more columns later); choose whether everyone else can
+  creation (and more columns later); give each column a type (text, long
+  text, number, date, dropdown, checkbox, or person), including a dropdown's
+  options and whether a checkbox can be in progress; choose whether everyone else can
   edit it, view it, or neither; edit or delete a document; a per-document page that opens
-  for viewing (click a cell or heading to sort by its column, and again to
-  flip the order), with an **Edit** button for changing the title,
+  for viewing (click a heading's arrow, or any cell, to sort by its column,
+  and again to flip the order), with an **Edit** button for changing the title,
   department, and access, editing cells (click a cell → input/select),
+  changing a column's type or options (click its heading),
   deleting rows, and adding rows and columns with the plus at the end of
   each. **Save** saves all of it at once, and **Cancel** discards it.
 - **Borrowing tracker** — a live, read-only view computed from every
@@ -340,6 +347,7 @@ components/
   Sidebar.js, TopBar.js, PageShell.js, PageHeader.js   Shared page chrome
   EventForm.js, TodoForm.js, DocumentForm.js           Create/edit modals
   LinkPicker.js                                        Chooses an item to link
+  ColumnSettings.js, ColumnTypeFields.js               Column types and dropdown options
   LinkList.js                                          Lists the links to an item
   AuthGate.js, LoginForm.js, ProfileGate.js            Login, then loading data
   UserMenu.js                                          Avatar menu
@@ -353,6 +361,7 @@ lib/
   useSaveCell.js, useDelete.js, useSaveDocument.js
                        Hooks that save a change, then update the page
   documentChanges.js   Works out what changed while editing a document
+  columnTypes.js       What each column type accepts, and how it sorts
   useWarnBeforeLeaving.js, unsavedChanges.js
                        Ask before unsaved changes are lost
   state.js             All shared state: seed data, the reducer, and

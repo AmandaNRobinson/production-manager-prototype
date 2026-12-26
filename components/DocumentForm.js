@@ -2,8 +2,16 @@
 
 import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { useAppState, allDepartments, alwaysEditText, PERMISSION_OPTIONS } from "@/lib/state";
+import {
+  useAppState,
+  allDepartments,
+  alwaysEditText,
+  startingOptions,
+  PERMISSION_OPTIONS,
+} from "@/lib/state";
+import { defaultType } from "@/lib/columnTypes";
 import { useCreateDocument } from "@/lib/useSaveDocument";
+import ColumnTypeFields, { TypeSelect } from "./ColumnTypeFields";
 import { IconXmark } from "./icons";
 import formStyles from "./EventForm.module.css";
 import styles from "./DocumentForm.module.css";
@@ -32,10 +40,14 @@ const KIND_COLUMNS = {
   ],
 };
 
-function toColumnState(kind) {
+function toColumnState(kind, documents) {
   // Renaming a usual column keeps its fieldKey, so the app still knows it's the
   // status, for example.
-  return KIND_COLUMNS[kind].map((c) => ({ ...c, fieldKey: c.key, isDefault: true }));
+  return KIND_COLUMNS[kind].map((c) => {
+    const type = defaultType(c.key);
+    const options = type === "dropdown" ? startingOptions(documents, c.key) : [];
+    return { ...c, fieldKey: c.key, type, options, isDefault: true };
+  });
 }
 
 export default function DocumentForm({ onClose }) {
@@ -48,18 +60,23 @@ export default function DocumentForm({ onClose }) {
   const [title, setTitle] = useState("");
   const [department, setDepartment] = useState(departments[0] ?? "Exec");
   const [kind, setKind] = useState("Piece list");
-  const [columns, setColumns] = useState(() => toColumnState("Piece list"));
+  const [columns, setColumns] = useState(() => toColumnState("Piece list", state.documents));
   const [publicPermission, setPublicPermission] = useState("edit");
 
   function handleKindChange(newKind) {
     setKind(newKind);
-    setColumns(toColumnState(newKind));
+    setColumns(toColumnState(newKind, state.documents));
   }
 
   function updateColumnLabel(index, label) {
     setColumns((cols) =>
       cols.map((c, i) => (i === index ? { ...c, label, isDefault: false } : c))
     );
+  }
+
+  // For its type and options (see ColumnTypeFields).
+  function updateColumn(index, patch) {
+    setColumns((cols) => cols.map((c, i) => (i === index ? { ...c, ...patch } : c)));
   }
 
   function removeColumn(index) {
@@ -70,7 +87,13 @@ export default function DocumentForm({ onClose }) {
     nextUid.current += 1;
     setColumns((cols) => [
       ...cols,
-      { key: `col-${Date.now()}-${nextUid.current}`, label: "", isDefault: false },
+      {
+        key: `col-${Date.now()}-${nextUid.current}`,
+        label: "",
+        type: "text",
+        options: [],
+        isDefault: false,
+      },
     ]);
   }
 
@@ -79,7 +102,7 @@ export default function DocumentForm({ onClose }) {
     if (!title.trim()) return;
     const finalColumns = columns
       .filter((c) => c.label.trim())
-      .map(({ fieldKey, label }) => ({ fieldKey, label: label.trim() }));
+      .map((c) => ({ ...c, label: c.label.trim() }));
     const id = await createDocument({
       title: title.trim(),
       department,
@@ -145,25 +168,36 @@ export default function DocumentForm({ onClose }) {
           <label>Columns</label>
           <p className={styles.hint}>
             Starting from {kind}&rsquo;s usual columns — rename or remove any of them, or
-            add your own. Greyed-out ones are just defaults waiting to be written over.
+            add your own. Greyed-out ones are just defaults waiting to be written over. The
+            menu beside each name sets what goes in it.
           </p>
           <div className={styles.columnList}>
             {columns.map((col, i) => (
-              <div className={styles.columnRow} key={col.key}>
-                <input
-                  className={col.isDefault ? styles.columnInputDefault : ""}
-                  value={col.label}
-                  placeholder="Column name"
-                  onChange={(e) => updateColumnLabel(i, e.target.value)}
+              <div key={col.key}>
+                <div className={styles.columnRow}>
+                  <input
+                    className={col.isDefault ? styles.columnInputDefault : ""}
+                    value={col.label}
+                    placeholder="Column name"
+                    onChange={(e) => updateColumnLabel(i, e.target.value)}
+                  />
+                  <TypeSelect
+                    column={col}
+                    onChange={(patch) => updateColumn(i, patch)}
+                  />
+                  <button
+                    type="button"
+                    className={styles.removeColBtn}
+                    onClick={() => removeColumn(i)}
+                    aria-label={`Remove ${col.label || "column"}`}
+                  >
+                    <IconXmark width={12} height={12} />
+                  </button>
+                </div>
+                <ColumnTypeFields
+                  column={col}
+                  onChange={(patch) => updateColumn(i, patch)}
                 />
-                <button
-                  type="button"
-                  className={styles.removeColBtn}
-                  onClick={() => removeColumn(i)}
-                  aria-label={`Remove ${col.label || "column"}`}
-                >
-                  <IconXmark width={12} height={12} />
-                </button>
               </div>
             ))}
           </div>

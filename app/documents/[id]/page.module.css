@@ -40,12 +40,6 @@
   color: var(--ink-soft);
 }
 
-.sortControls {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-
 .hint {
   font-size: 13px;
   color: var(--ink-soft);
@@ -85,6 +79,125 @@
 
 .table tr:last-child td {
   border-bottom: none;
+}
+
+.heading:hover {
+  background: var(--surface-sunken);
+}
+
+.headingContent {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.headingTitle {
+  padding: 0;
+  border: none;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+}
+
+/* Hidden until it's needed, but it keeps its space so nothing moves. */
+.sortBtn {
+  display: flex;
+  flex-shrink: 0;
+  padding: 5px;
+  border: none;
+  border-radius: 6px;
+  background: none;
+  color: var(--ink-soft);
+  opacity: 0;
+  transition: opacity 0.15s ease;
+}
+
+.heading:hover .sortBtn,
+.heading:focus-within .sortBtn {
+  opacity: 1;
+}
+
+/* Touch screens can't hover, so the arrows always show faintly. */
+@media (hover: none) {
+  .sortBtn {
+    opacity: 0.45;
+  }
+}
+
+.heading .sorted {
+  opacity: 1;
+  color: var(--primary-dark);
+}
+
+.descending svg {
+  transform: rotate(180deg);
+}
+
+.sortBtn:hover {
+  background: var(--border);
+}
+
+.headingTitle:focus-visible,
+.sortBtn:focus-visible,
+.checkboxBtn:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 1px;
+}
+
+.checkboxBtn {
+  padding: 4px;
+  margin: -4px;
+  border: none;
+  border-radius: 6px;
+  background: none;
+  color: inherit;
+  font: inherit;
+}
+
+.checkboxValue {
+  white-space: nowrap;
+  display: inline-flex;
+  vertical-align: middle;
+  align-items: center;
+  gap: 8px;
+}
+
+.checkbox {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 18px;
+  height: 18px;
+  border: 1.5px solid var(--border-control);
+  border-radius: 5px;
+  background: var(--surface);
+  color: white;
+}
+
+.checked {
+  border-color: var(--primary);
+  background: var(--primary);
+}
+
+/* Half filled */
+.inProgress {
+  border-color: var(--amber-dark);
+  background: linear-gradient(to top, var(--amber) 50%, var(--surface) 50%);
+}
+
+.longText {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
 }
 
 /* Title, department and privacy, while editing. */
@@ -130,6 +243,12 @@
 }
 
 .newColumnCell input {
+  width: 130px;
+}
+
+.newColumnCell select {
+  display: block;
+  margin-top: 6px;
   width: 130px;
 }
 

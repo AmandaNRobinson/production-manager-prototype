@@ -1,0 +1,103 @@
+.checkboxStyle {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  margin: 6px 0 4px;
+  padding: 0 0 0 2px;
+  border: none;
+}
+
+/* Only for screen readers: the choices explain themselves. */
+.legend {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+.checkboxStyle .choice {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--ink);
+}
+
+.options {
+  margin: 6px 0 4px;
+  font-size: 13px;
+}
+
+.options summary {
+  width: fit-content;
+  color: var(--primary-dark);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.optionList {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  max-height: 180px;
+  overflow-y: auto;
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.optionList li {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  max-width: 100%;
+  padding: 3px 4px 3px 10px;
+  border: 1.5px solid var(--border);
+  border-radius: 999px;
+  background: var(--surface);
+}
+
+.optionList span {
+  overflow-wrap: anywhere;
+}
+
+.optionList button {
+  display: flex;
+  flex-shrink: 0;
+  padding: 5px;
+  border: none;
+  border-radius: 50%;
+  background: none;
+  color: var(--ink-soft);
+}
+
+.optionList button:hover {
+  color: var(--coral-dark);
+}
+
+.addOption {
+  display: flex;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.addOption input {
+  flex: 1;
+  min-width: 0;
+}
+
+.addOption button {
+  border: 1.5px solid var(--border-control);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--primary-dark);
+  font-weight: 600;
+  padding: 0 12px;
+}
+
+.addOption button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}

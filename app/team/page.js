@@ -4,7 +4,7 @@ import { useState } from "react";
 import PageShell from "@/components/PageShell";
 import PageHeader from "@/components/PageHeader";
 import TodoForm from "@/components/TodoForm";
-import { useAppState } from "@/lib/state";
+import { activePeople, useAppState } from "@/lib/state";
 import styles from "./page.module.css";
 
 export default function TeamPage() {
@@ -21,7 +21,7 @@ export default function TeamPage() {
       </div>
 
       <div className={styles.grid}>
-        {state.people.map((p) => (
+        {activePeople(state).map((p) => (
           <div className="card" key={p.id}>
             <div className={styles.personCard}>
               <div className={styles.name}>{p.name}</div>

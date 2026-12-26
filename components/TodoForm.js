@@ -1,12 +1,14 @@
 "use client";
 
 import { useState } from "react";
-import { useAppState, useCurrentPerson, allDepartments, TODAY } from "@/lib/state";
+import { useAppState, useCurrentPerson, allDepartments, personName, TODAY } from "@/lib/state";
 import styles from "./EventForm.module.css";
 
 export default function TodoForm({ meeting, defaultAssigneeId, editingTodo, onClose }) {
   const { state, dispatch } = useAppState();
   const currentPerson = useCurrentPerson();
+  // Someone who has left can't be given anything new, but can keep this one.
+  const people = state.people.filter((p) => !p.isDeactivated || p.id === editingTodo?.assigneeId);
   const departments = allDepartments(state).filter((d) => d !== "All departments");
 
   const [title, setTitle] = useState(editingTodo?.title ?? "");
@@ -61,9 +63,9 @@ export default function TodoForm({ meeting, defaultAssigneeId, editingTodo, onCl
         <div className={styles.field}>
           <label>Assign to</label>
           <select value={assigneeId} onChange={(e) => setAssigneeId(e.target.value)}>
-            {state.people.map((p) => (
+            {people.map((p) => (
               <option key={p.id} value={p.id}>
-                {p.name} {p.id === currentPerson.id ? "(me)" : ""}
+                {personName(state, p.id)} {p.id === currentPerson.id ? "(me)" : ""}
               </option>
             ))}
           </select>

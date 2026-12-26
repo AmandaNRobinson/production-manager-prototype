@@ -56,11 +56,25 @@ with expected (kind, name) as (values
   ('policy', 'document_row: Delete rows of documents you can edit (delete)'),
   ('policy', 'document_cell: Edit cells of documents you can edit (all)'),
   ('column', 'user.auth_id'),
+  ('column', 'user.account_deleted'),
+  ('column', 'production_member.has_left'),
   ('column', 'document_column.field_key'),
+  ('column', 'document_column.column_type'),
+  ('column', 'document_column.options'),
   ('column', 'document_row.source_document_id'),
   ('column', 'document_row.source_row_id'),
   ('column', 'document_user_share.permission'),
   ('constraint', 'document_public_permission_check'),
+  ('delete rule', 'deleting a login keeps the person'),
+  ('delete rule', 'people with documents can''t be deleted'),
+  ('trigger', 'user: track_account'),
+  ('trigger', 'document: set_last_edited'),
+  ('trigger', 'document_cell: touch_document'),
+  ('trigger', 'document_column: touch_document'),
+  ('trigger', 'document_department: touch_document'),
+  ('trigger', 'document_row: touch_document'),
+  ('constraint', 'document_column_type_check'),
+  ('constraint', 'document_column_options_check'),
   ('grant', 'document_cell: DELETE'),
   ('grant', 'document_cell: INSERT'),
   ('grant', 'document_cell: SELECT'),
@@ -98,6 +112,21 @@ actual (kind, name) as (
   union all
   select 'constraint', conname::text
   from pg_constraint where connamespace = 'production_manager'::regnamespace
+  union all
+  select 'delete rule', 'deleting a login keeps the person'
+  from pg_constraint
+  where conrelid = 'production_manager.user'::regclass
+    and confrelid = 'auth.users'::regclass and confdeltype = 'n' -- "set null"
+  union all
+  select 'delete rule', 'people with documents can''t be deleted'
+  from pg_constraint
+  where conrelid = 'production_manager.document'::regclass
+    and confrelid = 'production_manager.production_member'::regclass
+    and confdeltype in ('a', 'r') -- "no action" or "restrict"
+  union all
+  select 'trigger', c.relname || ': ' || t.tgname
+  from pg_trigger t join pg_class c on c.oid = t.tgrelid
+  where c.relnamespace = 'production_manager'::regnamespace and not t.tgisinternal
   union all
   select 'grant', table_name || ': ' || privilege_type
   from information_schema.role_table_grants

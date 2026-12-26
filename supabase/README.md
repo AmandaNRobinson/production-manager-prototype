@@ -6,8 +6,9 @@ The app has no server of its own. Supabase is the backend: it hosts the database
 |---|---|
 | `01_tables.sql` | Creates the tables |
 | `02_access.sql` | Decides who can see and change what (grants, helper functions and policies) |
-| `03_functions.sql` | Adds the functions the app calls, such as `create_document` |
+| `03_functions.sql` | Adds the functions the app calls, such as `create_document`, and the triggers |
 | `seed.sql` | Adds the sample production, people and documents |
+| `updates/` | Changes for a database that was set up before the files above changed |
 | `check.sql` | Lists anything your database is missing compared with these files |
 
 ## Setting up a new project
@@ -26,8 +27,23 @@ The app has no server of its own. Supabase is the backend: it hosts the database
 
 **Don't run files 01, 02 or `seed.sql` on a database that's already set up.** They'll stop with an "already exists" error. `03_functions.sql` and `check.sql` are safe to run again.
 
+## Updating an existing database
+
+If your database is missing something that `check.sql` lists, look for it here.
+
+| File | Run it if |
+|---|---|
+| `updates/column_types.sql` | Columns don't have types yet (`document_column.column_type` is missing). Run `03_functions.sql` again after it |
+| `updates/people_who_leave.sql` | People can't be marked as having left yet (`production_member.has_left` is missing). Run `03_functions.sql` again after it |
+
+Update the database before you use the new version of the app, because documents won't load without the new columns.
+
 ## Making changes
 
 Nothing here updates Supabase automatically. When you change the database, change the matching file too, then run `check.sql` to make sure they agree.
 
 The code that calls this backend is in `lib/`: `supabase.js` connects to it, and `documents.js` and `people.js` send the requests. [The guide](../docs/supabase-guide.md) explains why the SQL works the way it does.
+
+## When someone leaves
+
+Don't delete them. In the Table Editor, tick `has_left` on their `production_member` row. They lose access, and their documents and name stay. Deleting their login under **Authentication** is also safe.

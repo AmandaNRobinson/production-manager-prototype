@@ -26,8 +26,9 @@ grant insert, update, delete on
 to authenticated;
 
 -- Only these columns can change, so nobody can make themselves the creator.
+-- Triggers set last_edited (see 03_functions.sql).
 grant insert, delete on production_manager.document to authenticated;
-grant update (name, document_type, public_permission, last_edited)
+grant update (name, document_type, public_permission)
   on production_manager.document to authenticated;
 
 -- 3. Helper functions ---------------------------------------------------------
@@ -37,18 +38,20 @@ grant update (name, document_type, public_permission, last_edited)
 create schema if not exists private;
 grant usage on schema private to authenticated;
 
--- The person who is logged in.
+-- The person who is logged in, unless their account is marked as deleted.
 create or replace function private.current_user_id()
 returns bigint
 language sql stable security definer
 set search_path = ''
 as $$
-  select id from production_manager."user" where auth_id = (select auth.uid())
+  select id from production_manager."user"
+  where auth_id = (select auth.uid()) and not account_deleted
 $$;
 
 revoke execute on function private.current_user_id() from public;
 grant execute on function private.current_user_id() to authenticated;
 
+-- Whether they're in a production now. People who have left don't count.
 create or replace function private.is_production_member(p_production_id bigint)
 returns boolean
 language sql stable security definer
@@ -59,6 +62,7 @@ as $$
     from production_manager.production_member
     where production_id = p_production_id
       and user_id = (select private.current_user_id())
+      and not has_left
   )
 $$;
 
@@ -76,6 +80,7 @@ as $$
     join production_manager.production_member m
       on m.production_id = d.production_id
      and m.user_id = (select private.current_user_id())
+     and not m.has_left
     where d.id = p_document_id
       and (
         d.public_permission <> 'none'
@@ -132,6 +137,7 @@ as $$
     join production_manager.production_member m
       on m.production_id = d.production_id
      and m.user_id = (select private.current_user_id())
+     and not m.has_left
     where d.id = p_document_id
       and (
         d.public_permission = 'edit'
@@ -222,7 +228,7 @@ using (true);
 create policy "Read documents you can view"
 on production_manager.document for select to authenticated
 using (
-  creator_id = (select private.current_user_id())
+  (creator_id = (select private.current_user_id()) and private.is_production_member(production_id))
   or private.can_view_document(id)
 );
 

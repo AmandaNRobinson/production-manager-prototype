@@ -175,6 +175,49 @@ begin
   join production_manager.document_column returned
     on returned.document_id = piece.document_id and returned.field_key = 'returnedOn'
   where piece.production_id = v_production and piece.value = 'Ceramic urn';
+
+  -- Give each column its type.
+  update production_manager.document_column
+  set column_type = case coalesce(field_key, lower(trim(column_title)))
+    when 'quantity' then 'number'
+    when 'returnBy' then 'date'
+    when 'returnedOn' then 'date'
+    when 'status' then 'dropdown'
+    when 'character' then 'dropdown'
+    when 'source' then 'dropdown'
+    when 'location' then 'dropdown'
+    when 'scene' then 'dropdown'
+    when 'owner' then 'person'
+    else 'text'
+  end
+  where production_id = v_production;
+
+  update production_manager.document_column
+  set options = '["Draft", "In progress", "Confirmed", "In hand", "Returned"]'
+  where production_id = v_production and field_key = 'status';
+
+  -- The other dropdowns start with the values already used for the same field, in
+  -- this document or in any that isn't private. Private values stay private.
+  update production_manager.document_column c
+  set options = (
+    select coalesce(jsonb_agg(v.value order by v.value), '[]')
+    from (
+      select distinct trim(cell.value) as value
+      from production_manager.document_column other
+      join production_manager.document d on d.id = other.document_id
+      join production_manager.document_cell cell
+        on cell.column_id = other.id and cell.document_id = other.document_id
+      where other.production_id = c.production_id
+        and other.column_type = 'dropdown'
+        and coalesce(other.field_key, lower(trim(other.column_title)))
+          = coalesce(c.field_key, lower(trim(c.column_title)))
+        and (other.document_id = c.document_id or d.public_permission <> 'none')
+        and trim(cell.value) <> ''
+    ) v
+  )
+  where c.production_id = v_production
+    and c.column_type = 'dropdown'
+    and c.field_key is distinct from 'status';
 end
 $seed$;
 

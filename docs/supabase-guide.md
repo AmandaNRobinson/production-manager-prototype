@@ -480,7 +480,7 @@ The last two run at the same time with `Promise.all`, because neither needs the 
 const { data, error } = await supabase.from("document").select(`
   id, creator_id, name, document_type, public_permission,
   document_department ( production_department ( department ( department_name ) ) ),
-  document_column ( id, column_title, position, field_key ),
+  document_column ( id, column_title, position, field_key, column_type, options ),
   document_row ( id, position, document_cell ( column_id, value ) )
 `).eq("production_id", productionId).order("id");
 ```
@@ -490,7 +490,7 @@ const { data, error } = await supabase.from("document").select(`
 **Where:** Already in `lib/documents.js`. This is the shape `toDocument` returns, not code to run.
 
 ```js
-{ id, creatorId, title, department, kind, publicPermission, canEdit, columns: [{ key, label }], entries: [{ id, [key]: value }] }
+{ id, creatorId, title, department, kind, publicPermission, canEdit, columns: [{ key, label, type, options }], entries: [{ id, [key]: value }] }
 ```
 
 The main job is turning cells into entries. A cell only knows its `column_id`, so the code first makes a lookup from column id to key. Each cell then fills in one value of its row's entry.
@@ -502,14 +502,14 @@ The main job is turning cells into entries. A cell only knows its `column_id`, s
 - **The app no longer checks who can see a document.** `canViewDocument()` is gone from `lib/state.js`. The database only sends documents the person may see, including ones shared with them, which the old check knew nothing about.
 - **A document you can't open looks the same as one that doesn't exist.** The app can't tell them apart, and that's good: it doesn't reveal that a private document is there.
 - **Menus use `production_department`.** Otherwise a department whose only documents are private would vanish from some people's menus.
-- **Every value is text,** because `document_cell.value` is. Convert it before doing any math.
+- **Every value is text,** because `document_cell.value` is. A column's type says how to treat it, so numbers sort as numbers, for example. Convert it before doing any math.
 
 **What to know**
 
 - **Loading is only half of it.** Section 8 covers saving changes back to the database.
 - **One department per document.** Your schema allows several, but the app shows only the first by name.
 
-**Check it worked:** sign in as Mrs. Peacock. Documents should list 6 documents under "All departments", without the audition notes. If they appear with no columns or rows, the read policies on `document_column`, `document_row` or `document_cell` are missing. If you see "Something went wrong", the browser console has the reason. "column document_column.field_key does not exist" means section 11's SQL hasn't been run.
+**Check it worked:** sign in as Mrs. Peacock. Documents should list 6 documents under "All departments", without the audition notes. If they appear with no columns or rows, the read policies on `document_column`, `document_row` or `document_cell` are missing. If you see "Something went wrong", the browser console has the reason. "column document_column.field_key does not exist" means section 11's SQL hasn't been run. If it names `column_type` instead, run the SQL in [Column types](#column-types).
 
 ---
 
@@ -614,7 +614,10 @@ order by 1, 2;
 
 ```sql
 -- Creates a document with its department and columns.
--- p_columns is a list in order: [{"title": "Piece", "field_key": "piece"}, ...]
+-- p_columns is a list in order:
+--   [{"title": "Location", "field_key": "location", "type": "dropdown",
+--     "options": ["Palace", "Upstage"]}, ...]
+-- A column without a type is text.
 create or replace function production_manager.create_document(
   p_production_id bigint,
   p_name text,
@@ -648,8 +651,10 @@ begin
   end if;
 
   insert into production_manager.document_column
-    (production_id, document_id, column_title, field_key, position)
-  select p_production_id, v_document_id, c.value ->> 'title', c.value ->> 'field_key', c.position
+    (production_id, document_id, column_title, field_key, column_type, options, position)
+  select
+    p_production_id, v_document_id, c.value ->> 'title', c.value ->> 'field_key',
+    coalesce(c.value ->> 'type', 'text'), coalesce(c.value -> 'options', '[]'), c.position
   from jsonb_array_elements(p_columns) with ordinality as c (value, position);
 
   return v_document_id;
@@ -681,6 +686,7 @@ If the browser console says it "Could not find the function", the SQL hasn't bee
 - **The database fills in `creator_id`** from the login, so the app never sends it.
 - **Creating takes two requests.** `createDocument` returns the new id, then `loadDocument` loads the document back, because the app needs its columns' ids. If only the second fails, the message says to reload, since trying again would make a duplicate.
 - **Suggested columns save their `field_key`,** even if they're renamed. That's how the app still recognizes "Status" when it's called something else.
+- **Each column saves its `type` and `options`** too. See [Column types](#column-types).
 - **`public_permission` is for everyone else.** `none`, `view` or `edit` decides what the rest of the production can do. The creator, the document's department and Exec can always edit, because `can_edit_document` checks for them separately.
 - **It ignores a second click while saving,** or you'd get two documents. The hook uses `useRef` for this, because state doesn't change until React redraws the page.
 
@@ -696,7 +702,8 @@ The hook is `useCreateDocument` in `lib/useSaveDocument.js`.
 --   {"name": "Props", "public_permission": "view",
 --    "department": {"from": "Props", "to": "Scenic"},
 --    "deleted_rows": ["4"],
---    "new_columns": [{"id": "new-1", "title": "Notes"}],
+--    "new_columns": [{"id": "new-1", "title": "Notes", "type": "text", "options": []}],
+--    "changed_columns": [{"id": "7", "type": "dropdown", "options": ["Palace"]}],
 --    "new_rows": ["new-2"],
 --    "linked_rows": [{"id": "new-3", "source_document": "1", "source_row": "2"}],
 --    "cells": [{"row": "new-2", "column": "new-1", "value": "Fragile"}]}
@@ -728,14 +735,26 @@ begin
 
   for v_item in select value from jsonb_array_elements(p_changes -> 'new_columns') loop
     insert into production_manager.document_column
-      (production_id, document_id, column_title, position)
+      (production_id, document_id, column_title, column_type, options, position)
     values (
       v_production_id, p_document_id, v_item ->> 'title',
+      coalesce(v_item ->> 'type', 'text'), coalesce(v_item -> 'options', '[]'),
       (select coalesce(max(position), 0) + 1
        from production_manager.document_column where document_id = p_document_id)
     )
     returning id into v_id;
     v_real_ids := v_real_ids || jsonb_build_object(v_item ->> 'id', v_id);
+  end loop;
+
+  for v_item in select value from jsonb_array_elements(p_changes -> 'changed_columns') loop
+    update production_manager.document_column
+    set column_type = v_item ->> 'type',
+        options = v_item -> 'options'
+    where id = (v_item ->> 'id')::bigint
+      and document_id = p_document_id;
+    if not found then
+      raise exception 'That column no longer exists' using errcode = '23503';
+    end if;
   end loop;
 
   for v_item in select value from jsonb_array_elements(p_changes -> 'new_rows') loop
@@ -1241,13 +1260,13 @@ grant execute on function production_manager.hidden_links(bigint) to authenticat
 
 ## 11. Schema decisions to make
 
-> **Decide.** 1 and 2 are decided: run their SQL before loading documents. 4 is decided too, with its SQL in section 9. Settle the rest before saving.
+> **All decided.** Run the SQL for 1 and 2 before loading documents. 4 has its SQL in section 9, and 3 and 7 are [below](#people-who-leave).
 
 There isn't one right answer to most of these.
 
 1. **How will the app recognize special columns?** *Decided: a `field_key` column.* See [Special columns](#special-columns) below.
 2. **Where do tracker-only values go?** *Decided: nowhere new.* The responsible person is worked out from roles, and the dates come from the document's own columns. See [Tracker values](#tracker-values) below.
-3. **Are you happy with how far deletes spread?** Your foreign keys mostly use `on delete cascade`. Deleting a document also deletes its columns, rows and cells, which is handy. But cascades spread: deleting a person removes their production memberships, and with them **every document they created**. You may prefer to block that.
+3. **What happens to someone's documents when they leave?** *Decided: everything is kept.* People are marked as having left instead of being deleted. See [People who leave](#people-who-leave) below.
 4. **What can `document_user_share` do?** *Decided: view or edit.* It gets a `permission` column, like `document_department_share`. The SQL is in [section 9](#9-private-documents).
 5. **Which permission values are allowed?** *Decided: `none`, `view` and `edit`,* which the app now offers. A `check` constraint stops anything else being saved:
 
@@ -1260,7 +1279,7 @@ There isn't one right answer to most of these.
    ```
 
 6. **Who can delete or rename?** *Decided: anyone who can edit the document.* Use `can_edit_document` in both the update and delete policies on `document`.
-7. **What keeps `last_edited` current?** Its default only applies when a document is created. Update it in your save functions or with a trigger.
+7. **What keeps `last_edited` current?** *Decided: triggers.* See [Edit times](#edit-times) below.
 
 ### Special columns
 
@@ -1292,6 +1311,29 @@ where d.id = c.document_id
 ```
 
 When you save a new document (section 8), store each suggested column's `key` as its `field_key`. Leave it blank for columns people add themselves, whose keys start with `col-`.
+
+### Column types
+
+Each column has a `column_type`, which decides how its cells are edited, shown and sorted. A dropdown keeps its choices in `options`, as a list.
+
+| Type | What a cell holds |
+|---|---|
+| `text`, `long_text` | Anything |
+| `number` | A number |
+| `date` | A date, like `2026-12-10` |
+| `dropdown` | One of the column's `options` |
+| `checkbox` | `Done`, or nothing |
+| `checkbox_progress` | `In progress`, `Done`, or nothing |
+| `person` | A person's name |
+
+**Where:** Already in `supabase/01_tables.sql`. For a database that was set up earlier, run `supabase/updates/column_types.sql` once, then `supabase/03_functions.sql` again. It also gives your existing columns the types the app used to guess.
+
+- **Cells are still text.** The database doesn't check that a value fits its column's type. That's what lets someone change a type without losing anything: a value that doesn't fit stays until it's edited.
+- **A person is saved as a name, not an id.** It's simple and works with names typed earlier, but it won't change if the person's name does.
+- **The tracker's columns keep their type.** The app doesn't let people change Quantity, Source, Return by, Status or Date returned, but the database doesn't enforce it.
+- **If two people change the same column's options,** the last one to save wins.
+
+The rules are in `lib/columnTypes.js`.
 
 ### Tracker values
 
@@ -1325,8 +1367,46 @@ A column someone adds by hand and names "Date returned" has no `field_key`, so t
 
 - **A tie shows everyone.** In the sample data, Exec has a Stage Manager and a Producer at the same rank.
 - **If nobody has a role in the department,** it's the document's creator. Props and House are like this in the sample data.
+- **If the creator has left too,** it's whoever has the highest rank in the production.
 
 To let someone choose a different person later, add an optional Responsible column with its own `field_key`, and use this default when it's empty.
+
+### People who leave
+
+Deleting a person used to delete every document they created. Now they're marked instead, so their name and work stay:
+
+| What happened | What to do | Column |
+|---|---|---|
+| They left the production | Tick `has_left` on their `production_member` row | `production_member.has_left` |
+| Their login was deleted | Nothing, a trigger marks it | `user.account_deleted` |
+
+Either way:
+
+- **They lose access,** even to documents they created. Clearing `has_left`, or linking them to a login again, gives it back.
+- **They're still the creator.** The document page says "Created by Mrs. Peacock (deactivated)".
+- **They leave the Team page and the "Assign to" menu.** The to-do filter still lists them, so nothing they were given gets lost.
+- **Someone current is responsible for borrowed items,** using the rules under [Tracker values](#tracker-values).
+
+If someone has documents, the database refuses to delete them, because the foreign key from `document` to its creator no longer has `on delete cascade`.
+
+**Where:** Run all of `supabase/updates/people_who_leave.sql` once, after `updates/column_types.sql` if you still need that one, then all of `supabase/03_functions.sql`. New projects only need the numbered files. The functions from sections 5 and 9 each got one more check, so `supabase/02_access.sql` has their current versions.
+
+`isDeactivated` in `lib/people.js` combines the two columns. `activePeople` in `lib/state.js` leaves those people out, and `personName` adds "(deactivated)".
+
+**Later: archiving or deleting productions.** See [Admins and multiple productions](admins-and-productions.md) for how this fits in. A flag like `has_left` would suit archiving. Deleting a production takes two steps for now, because the database refuses while it still has documents: delete its documents, then the production.
+
+### Edit times
+
+A **trigger** is a function the database runs by itself when a table changes. Saving code can't forget it, whichever page the change came from. These are at the end of `supabase/03_functions.sql`:
+
+- `set_last_edited` runs when a document's name, type or access changes.
+- `touch_document` runs when its rows, columns, cells or department change. It ignores a cell that's saved again with the same value.
+
+People can't set `last_edited` themselves, because their `update` grant doesn't include it. `touch_document` can, because it's `security definer`.
+
+Changing an original doesn't mark the documents that link to it as edited. Deleting it does, because their links are cleared.
+
+`timeAgo` in `lib/state.js` turns the time into text such as "2 hours ago".
 
 ---
 
@@ -1491,7 +1571,7 @@ Your `AuthGate` needs no changes, because both use the same session. You'll also
 
 **d. Prepare for clutter and mischief.** New accounts can change shared documents, so write `supabase/reset_documents.sql`: delete Antigone's documents, then add them again using the document part of `supabase/seed.sql`. Don't delete the production itself, because that removes everyone's membership.
 
-Supabase never deletes old guests. Run this now and then to clear those older than 30 days. The order matters, because deleting the account first would leave its `user` row behind:
+Supabase never deletes old guests. Run this now and then to clear those older than 30 days. The order matters, because deleting the account first would leave its `user` row behind. It's refused if a guest created a document, so guests shouldn't be able to:
 
 **Where:** Run it now and then. Save it as `supabase/delete_old_guests.sql`, so it's easy to find.
 
@@ -1541,11 +1621,12 @@ Guest sign-ins are limited to 30 an hour from one network address by default. A 
 7. Run the SQL for special columns and tracker values (section 11, items 1 and 2).
 8. Add the read policies for documents and test them as three people (section 9).
 9. Load documents into the app (section 7). *Done.*
-10. Settle the remaining decisions (section 11, items 3 and 7).
+10. Settle the remaining decisions (section 11, items 3 and 7). *Done.*
 11. Write `can_edit_document` and the write policies (section 9).
 12. Save document changes (section 8). *Done.*
-13. Add links between documents (section 10).
+13. Add links between documents (section 10). *Done.*
 14. Pass the checklist, then open the demo to guests and new accounts (section 12).
+15. Add admins and a page for choosing productions. See [Admins and multiple productions](admins-and-productions.md).
 
 Commit after each step, so you can always get back to something that works.
 
