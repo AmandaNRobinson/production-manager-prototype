@@ -62,7 +62,7 @@ the same space**
 
 ### Designer interviews
 
-Suggested starting person: **Ms. Peacock** (Costume Designer) or **Mrs.
+Suggested starting person: **Mrs. Peacock** (Costume Designer) or **Mrs.
 White** (Lighting Designer).
 
 **1. Create a piece list and add to it**
@@ -121,7 +121,7 @@ spec I wrote up front. Roughly:
 - The overall concept, the evaluation tasks, and the data model it needed to
   support (from my project proposal).
 - The team roles and departments (sample people are named after Clue
-  characters: Miss Scarlet, Mr. Green, Ms. Peacock, Professor Plum,
+  characters: Miss Scarlet, Mr. Green, Mrs. Peacock, Professor Plum,
   Mrs. White, Colonel Mustard).
 - Which role defaults to seeing which departments/event types on the
   Calendar and To-do list (e.g. Exec sees everything; Coordinators default to

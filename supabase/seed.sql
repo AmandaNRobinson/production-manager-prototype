@@ -52,7 +52,7 @@ begin
   values
     ('scarlet', 'Miss',      'Scarlet'),
     ('green',   'Mr.',       'Green'),
-    ('peacock', 'Ms.',       'Peacock'),
+    ('peacock', 'Mrs.',      'Peacock'),
     ('plum',    'Professor', 'Plum'),
     ('white',   'Mrs.',      'White'),
     ('mustard', 'Colonel',   'Mustard');
@@ -101,8 +101,8 @@ begin
     {"name": "Costume measurements", "department": "Costumes", "type": "Notes", "creator": "peacock", "permission": "none",
      "columns": ["Character", "Measurements", "Taken by"],
      "rows": [
-       ["Antigone", "Bust 34, waist 27, height 5'6\"", "Ms. Peacock"],
-       ["Creon", "Chest 42, waist 36, height 6'0\"", "Ms. Peacock"]]},
+       ["Antigone", "Bust 34, waist 27, height 5'6\"", "Mrs. Peacock"],
+       ["Creon", "Chest 42, waist 36, height 6'0\"", "Mrs. Peacock"]]},
     {"name": "Audition notes", "department": "Exec", "type": "Notes", "creator": "green", "permission": "none",
      "columns": ["Role", "Note", "Reviewer"],
      "rows": [["Antigone", "Strong contender, callback scheduled", "Mr. Green"]]}

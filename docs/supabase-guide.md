@@ -299,9 +299,15 @@ export default function AuthGate({ children }) {
 ```jsx
 async function handleLogOut() {
   const { error } = await supabase.auth.signOut();
-  if (error) window.alert("Couldn't log you out. Check your connection and try again.");
+  if (error) {
+    window.alert("Couldn't log you out. Check your connection and try again.");
+    return;
+  }
+  router.replace("/"); // router comes from useRouter() in next/navigation
 }
 ```
+
+The gate shows the login form without changing the page address. Without that last line, logging out from My settings would leave `/settings` in the address bar, and the next person to log in would start there.
 
 ### Good habits
 
@@ -320,7 +326,7 @@ async function handleLogOut() {
 > - One `update` for each test account, with its real email
 > - Read policies for `user`, `production`, `production_member`, `position`, `production_role`, `role`, `rank` and `production_department`. Sections 6 and 7 get nothing back without them.
 
-Supabase keeps login accounts in its own table, `auth.users`, with a `uuid` id. Your `production_manager.user` table has separate `bigint` ids. Nothing connects them yet, so the database can't tell that an account belongs to Ms. Peacock.
+Supabase keeps login accounts in its own table, `auth.users`, with a `uuid` id. Your `production_manager.user` table has separate `bigint` ids. Nothing connects them yet, so the database can't tell that an account belongs to Mrs. Peacock.
 
 The simplest fix is one column:
 
@@ -587,7 +593,7 @@ rollback;
 
 | Person | Costume measurements | Audition notes |
 |---|---|---|
-| Ms. Peacock (Costumes) | Visible | Hidden |
+| Mrs. Peacock (Costumes) | Visible | Hidden |
 | Mrs. White (Lighting) | Hidden | Hidden |
 | Miss Scarlet (Exec) | Visible | Visible |
 
@@ -786,7 +792,7 @@ Until now, only accounts you created could get in. This section lets in people y
 Test in the running app, not the SQL Editor, which skips your access rules. Every box should be ticked:
 
 - [ ] Signed out, no page shows any data.
-- [ ] Ms. Peacock, Mrs. White and Miss Scarlet each see exactly what the table in section 9 says, including when they open a private document's address directly.
+- [ ] Mrs. Peacock, Mrs. White and Miss Scarlet each see exactly what the table in section 9 says, including when they open a private document's address directly.
 - [ ] Someone with view-only access can't change anything.
 - [ ] Every save survives a reload, and a failed save shows an error.
 - [ ] After logging out and in as someone else, nothing from the first person remains.
