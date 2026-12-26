@@ -472,10 +472,11 @@ The main job is turning cells into entries. A cell only knows its `column_id`, s
 
 ## 8. Saving changes
 
-> **Your turn, using the finished ones as patterns.** Editing a cell and deleting a row or document are done. Before moving on:
+> **Your turn, using the finished ones as patterns.** Everything inside a document now saves, and so does deleting one. Before moving on:
 >
 > - Check that your database has `can_edit_document` and the write policies and grants
-> - Write the other four actions in the table below, each with an error message for when it fails
+> - Run the `add_row` SQL below
+> - Write the other two actions in the table below, each with an error message for when it fails
 
 These are the document actions in the `lib/state.js` reducer and the tables they affect:
 
@@ -484,8 +485,8 @@ These are the document actions in the `lib/state.js` reducer and the tables they
 | `ADD_DOCUMENT` | `document`, `document_department`, `document_column` |
 | `UPDATE_DOCUMENT` | `document`, and `document_department` if the department changes |
 | `DELETE_DOCUMENT` (done) | `document` (your cascades remove its contents) |
-| `ADD_COLUMN` | `document_column` |
-| `ADD_ENTRY` | `document_row`, `document_cell` |
+| `ADD_COLUMN` (done) | `document_column` |
+| `ADD_ENTRY` (done) | `document_row`, `document_cell` |
 | `UPDATE_ENTRY` (done) | `document_cell` |
 | `DELETE_ENTRY` (done) | `document_row` (your cascades remove its cells) |
 
@@ -563,13 +564,70 @@ where contype = 'f'
 order by 1, 2;
 ```
 
-**For the other actions,** write a function like part 1, then follow the same order as part 2. When you add something, dispatch it with the id Supabase returns, not one made with `Date.now()`. Until `ADD_ENTRY`, `ADD_COLUMN` and `ADD_DOCUMENT` are saved, anything they add has no real id, so editing its cells or deleting it shows the error message.
+**Third example: adding a column.** `addColumn` in `lib/documents.js` inserts one row into `document_column`, one position after the last column.
 
-**When several tables change together,** separate requests can leave you with half a document if one fails. Put the steps in a database function, which succeeds or fails as a whole, and call it like this:
+- **`.select(...).single()`** returns the new column as one object, including the id the database made.
+- `field_key` stays blank, because only the app's special columns have one. The app then uses `col-<id>` as the key.
+
+**Fourth example: adding a row.** This changes two tables, `document_row` and `document_cell`. Separate requests could leave you with half a row if the second one failed. A database function succeeds or fails as a whole, so run this in the SQL Editor:
+
+```sql
+-- Adds a row and its cells together. p_values holds the text for each column,
+-- by column id: {"1": "Wool coat", "2": "1"}
+create or replace function production_manager.add_row(p_document_id bigint, p_values jsonb)
+returns bigint
+language plpgsql
+security invoker -- run as the person calling it, so the policies still apply
+set search_path = ''
+as $$
+declare
+  v_production_id bigint;
+  v_row_id bigint;
+begin
+  select production_id into v_production_id
+  from production_manager.document
+  where id = p_document_id;
+
+  insert into production_manager.document_row (production_id, document_id, position)
+  values (
+    v_production_id,
+    p_document_id,
+    (select coalesce(max(position), 0) + 1
+     from production_manager.document_row
+     where document_id = p_document_id)
+  )
+  returning id into v_row_id;
+
+  insert into production_manager.document_cell
+    (production_id, document_id, column_id, row_id, value)
+  select v_production_id, p_document_id, key::bigint, v_row_id, value
+  from jsonb_each_text(p_values);
+
+  return v_row_id;
+end;
+$$;
+
+revoke execute on function production_manager.add_row(bigint, jsonb) from public;
+grant execute on function production_manager.add_row(bigint, jsonb) to authenticated;
+```
+
+The app calls it with `rpc`, and gets back whatever the function returns:
 
 ```js
-const { data, error } = await supabase.rpc("create_document", { p_name: "Props list" /* ... */ });
+const { data, error } = await supabase.rpc("add_row", {
+  p_document_id: doc.id,
+  p_values: { 1: "Wool coat", 2: "1" }, // text by column id
+});
 ```
+
+If the browser console says it "Could not find the function", the SQL hasn't been run yet, or a name in the `rpc` call doesn't match.
+
+`useAdd` in `lib/useAdd.js` is the hook for both. Two things are new:
+
+- **It returns `true` or `false`,** so the page closes the new row only if it saved. If it didn't, the row stays open and nothing typed is lost.
+- **It ignores a second Enter while saving,** or the row would be added twice. It uses `useRef` for this, because state doesn't change until React redraws the page.
+
+**For the other two actions,** `ADD_DOCUMENT` and `UPDATE_DOCUMENT`, write a function like part 1, then follow the same order as part 2. Both can change several tables, so use a database function like `add_row`. When you create a document, dispatch it with the id Supabase returns, not one made with `Date.now()`, and save each suggested column's `key` as its `field_key`. Until `ADD_DOCUMENT` is saved, a new document has no real id, so changing or deleting anything in it shows the error message.
 
 Functions you call from the app go in `production_manager`, since that schema is exposed. Leave them as the default `security invoker`, so they still follow the person's access rules. By default anyone can call a new function, so `revoke execute ... from public` and grant it to `authenticated`, as in section 5.
 

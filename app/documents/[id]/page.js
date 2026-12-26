@@ -14,6 +14,7 @@ import {
   STATUS_OPTIONS,
   privateDocAudience,
 } from "@/lib/state";
+import { useAdd } from "@/lib/useAdd";
 import { useDelete } from "@/lib/useDelete";
 import { useSaveCell } from "@/lib/useSaveCell";
 import styles from "./page.module.css";
@@ -126,13 +127,14 @@ function DocumentDetails({ doc }) {
 }
 
 // The check and X beside a row or column that's being added.
-function AddActions({ what, onSave, onCancel }) {
+function AddActions({ what, onSave, onCancel, saving }) {
   return (
     <div className={styles.addActions}>
       <button
         type="button"
         className={styles.confirmBtn}
         onClick={onSave}
+        disabled={saving}
         aria-label={`Save new ${what}`}
         title={`Save new ${what}`}
       >
@@ -142,6 +144,7 @@ function AddActions({ what, onSave, onCancel }) {
         type="button"
         className={styles.iconBtn}
         onClick={onCancel}
+        disabled={saving}
         aria-label={`Cancel new ${what}`}
         title="Cancel"
       >
@@ -156,10 +159,11 @@ export default function DocumentDetailPage({ params, searchParams }) {
   // Edit mode lives in the URL (?edit=1), so the documents list can link to it.
   const editMode = use(searchParams).edit === "1";
   const router = useRouter();
-  const { state, dispatch } = useAppState();
+  const { state } = useAppState();
   const doc = state.documents.find((d) => d.id === id);
   const { saveCell, isSaving, saveError } = useSaveCell();
   const { deleteRow, isDeleting, deleteError } = useDelete();
+  const { addRow, addColumn, isAdding, addError, clearAddError } = useAdd();
 
   const [sortKey, setSortKey] = useState(doc?.columns[0]?.key);
   const [sortDir, setSortDir] = useState("asc");
@@ -217,7 +221,7 @@ export default function DocumentDetailPage({ params, searchParams }) {
     ) {
       return;
     }
-    setAdding(false);
+    cancelRow();
     cancelColumn();
     setEditingCell(null);
     router.replace(`/documents/${doc.id}`, { scroll: false });
@@ -234,13 +238,14 @@ export default function DocumentDetailPage({ params, searchParams }) {
     setAdding(true);
   }
 
-  function saveRow() {
-    dispatch({
-      type: "ADD_ENTRY",
-      documentId: doc.id,
-      entry: { id: `en-${Date.now()}`, ...draft },
-    });
+  // If a save fails, the row stays open so nothing typed is lost.
+  async function saveRow() {
+    if (await addRow(doc, draft)) setAdding(false);
+  }
+
+  function cancelRow() {
     setAdding(false);
+    clearAddError();
   }
 
   function startEditCell(entry, column) {
@@ -261,23 +266,20 @@ export default function DocumentDetailPage({ params, searchParams }) {
     }
   }
 
-  function saveColumn() {
+  async function saveColumn() {
     if (!newColumnLabel.trim()) return;
-    dispatch({
-      type: "ADD_COLUMN",
-      documentId: doc.id,
-      column: { key: `col-${Date.now()}`, label: newColumnLabel.trim() },
-    });
-    cancelColumn();
+    if (await addColumn(doc, newColumnLabel.trim())) cancelColumn();
   }
 
   function cancelColumn() {
     setNewColumnLabel("");
     setAddingColumn(false);
+    clearAddError();
   }
 
   // Enter adds the new row or column, and Escape cancels it.
   function handleAddKeys(e, save, cancel) {
+    if (isAdding) return; // already saving
     if (e.key === "Escape") cancel();
     if (e.key === "Enter" && e.target.tagName === "INPUT") save();
   }
@@ -295,7 +297,12 @@ export default function DocumentDetailPage({ params, searchParams }) {
         } · ${doc.visibility === "private" ? "Private document" : "Shared document"}`}
         action={
           editMode ? (
-            <button type="button" className="btn btn-primary" onClick={stopEditing}>
+            <button
+              type="button"
+              className="btn btn-primary"
+              onClick={stopEditing}
+              disabled={isAdding}
+            >
               <IconCheck width={14} height={14} /> Done
             </button>
           ) : (
@@ -352,6 +359,11 @@ export default function DocumentDetailPage({ params, searchParams }) {
             {saveError}
           </p>
         )}
+        {addError && (
+          <p className="error-message" role="alert">
+            {addError}
+          </p>
+        )}
         {deleteError && (
           <p className="error-message" role="alert">
             {deleteError}
@@ -383,7 +395,7 @@ export default function DocumentDetailPage({ params, searchParams }) {
                 {editMode && (
                   <th className={`${styles.actionCell} ${styles.addColumnCell}`}>
                     {addingColumn ? (
-                      <AddActions what="column" onSave={saveColumn} onCancel={cancelColumn} />
+                      <AddActions what="column" onSave={saveColumn} onCancel={cancelColumn} saving={isAdding} />
                     ) : (
                       <button
                         type="button"
@@ -455,7 +467,7 @@ export default function DocumentDetailPage({ params, searchParams }) {
                 </tr>
               ))}
               {editMode && adding && (
-                <tr onKeyDown={(e) => handleAddKeys(e, saveRow, () => setAdding(false))}>
+                <tr onKeyDown={(e) => handleAddKeys(e, saveRow, cancelRow)}>
                   <td>{sortedEntries.length + 1}</td>
                   {doc.columns.map((c, i) => (
                     <td key={c.key}>
@@ -469,7 +481,7 @@ export default function DocumentDetailPage({ params, searchParams }) {
                   ))}
                   {namingColumn && <td />}
                   <td className={styles.actionCell}>
-                    <AddActions what="row" onSave={saveRow} onCancel={() => setAdding(false)} />
+                    <AddActions what="row" onSave={saveRow} onCancel={cancelRow} saving={isAdding} />
                   </td>
                 </tr>
               )}
