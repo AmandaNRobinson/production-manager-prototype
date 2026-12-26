@@ -367,7 +367,7 @@ lib/
   useWarnBeforeLeaving.js, unsavedChanges.js
                        Ask before unsaved changes are lost
   useSessionState.js   Remembers filters and sorting until logout
-  today.js             The viewer's current date
+  today.js             The viewer's current date, and date formatting
   state.js             All shared state: seed data, the reducer, and
                         every selector/helper (department colors, default
                         filters, the borrowing-tracker computation, etc.)

@@ -18,7 +18,7 @@ import {
   personDepartment,
   privateDocAudience,
 } from "@/lib/state";
-import { toDateString, useToday } from "@/lib/today";
+import { shortDate, toDateString, useToday } from "@/lib/today";
 import { useSessionState } from "@/lib/useSessionState";
 import styles from "./page.module.css";
 
@@ -215,7 +215,7 @@ export default function OverviewPage() {
                         state,
                         todo.createdBy
                       )}`}{" "}
-                  · {todo.dueDate.slice(5)}
+                  · {shortDate(todo.dueDate)}
                 </div>
               </div>
               <div className={styles.tags}>

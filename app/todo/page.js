@@ -15,6 +15,7 @@ import {
   departmentPillStyle,
   defaultOwnDepartmentFilter,
 } from "@/lib/state";
+import { shortDate } from "@/lib/today";
 import { useSessionState } from "@/lib/useSessionState";
 import styles from "./page.module.css";
 
@@ -72,7 +73,7 @@ function TodoGroup({ title, todos, metaFor, dispatch, emptyText, onEdit, onDelet
             </div>
           </div>
           <div className={styles.meta}>
-            {metaFor(t)} · {t.dueDate.slice(5)}
+            {metaFor(t)} · {shortDate(t.dueDate)}
           </div>
         </div>
       ))}
