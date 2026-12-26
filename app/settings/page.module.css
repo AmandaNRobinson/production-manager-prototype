@@ -27,3 +27,7 @@
   color: var(--ink-soft);
   margin: 20px 0 0;
 }
+
+.logOut {
+  margin-top: 20px;
+}

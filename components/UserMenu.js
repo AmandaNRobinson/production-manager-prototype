@@ -2,8 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { supabase } from "@/lib/supabase";
+import { useLogOut } from "@/lib/useLogOut";
 import { IconGear, IconLogOut } from "./icons";
 import styles from "./UserMenu.module.css";
 
@@ -16,7 +15,7 @@ function initials(name) {
 }
 
 export default function UserMenu({ name }) {
-  const router = useRouter();
+  const logOut = useLogOut();
   const [open, setOpen] = useState(false);
   const wrapperRef = useRef(null);
   const buttonRef = useRef(null);
@@ -42,16 +41,9 @@ export default function UserMenu({ name }) {
     };
   }, [open]);
 
-  // AuthGate notices the session is gone and shows the login form, but it
-  // doesn't change the address. Go home so the next login starts there.
-  async function handleLogOut() {
+  function handleLogOut() {
     setOpen(false);
-    const { error } = await supabase.auth.signOut();
-    if (error) {
-      window.alert("Couldn't log you out. Check your connection and try again.");
-      return;
-    }
-    router.replace("/");
+    logOut();
   }
 
   return (

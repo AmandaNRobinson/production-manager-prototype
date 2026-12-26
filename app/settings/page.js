@@ -2,11 +2,14 @@
 
 import PageShell from "@/components/PageShell";
 import PageHeader from "@/components/PageHeader";
+import { IconLogOut } from "@/components/icons";
 import { useCurrentPerson } from "@/lib/state";
+import { useLogOut } from "@/lib/useLogOut";
 import styles from "./page.module.css";
 
 export default function SettingsPage() {
   const currentPerson = useCurrentPerson();
+  const logOut = useLogOut();
 
   return (
     <PageShell page="My settings">
@@ -36,6 +39,11 @@ export default function SettingsPage() {
           Your roles decide which private documents you can see and what each page shows first.
         </p>
       </div>
+
+      <button type="button" className={`btn btn-secondary ${styles.logOut}`} onClick={logOut}>
+        <IconLogOut width={15} height={15} />
+        Log out
+      </button>
     </PageShell>
   );
 }

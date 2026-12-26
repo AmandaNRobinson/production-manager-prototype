@@ -1,6 +1,6 @@
 "use client";
 
-import { useAppState, useCurrentPerson } from "@/lib/state";
+import { roleBadgeStyle, useAppState, useCurrentPerson } from "@/lib/state";
 import { IconBell, IconBars } from "./icons";
 import UserMenu from "./UserMenu";
 import styles from "./TopBar.module.css";
@@ -27,7 +27,13 @@ export default function TopBar({ page }) {
       <div className={styles.right}>
         <div className={styles.roles}>
           {currentPerson.roles.map((r) => (
-            <div key={r.title}>{r.title}</div>
+            <span
+              key={r.title}
+              className={`pill ${styles.role}`}
+              style={roleBadgeStyle(r.department)}
+            >
+              {r.title}
+            </span>
           ))}
         </div>
         <div className={styles.bell} title="Notifications">
