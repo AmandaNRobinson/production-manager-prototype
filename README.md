@@ -339,6 +339,7 @@ app/
 components/
   Sidebar.js, TopBar.js, PageShell.js, PageHeader.js   Shared page chrome
   EventForm.js, TodoForm.js, DocumentForm.js           Create/edit modals
+  LinkPicker.js                                        Chooses an item to link
   AuthGate.js, LoginForm.js, ProfileGate.js            Login, then loading data
   UserMenu.js                                          Avatar menu
   StatusBanner.js                                      The "opening night" banner

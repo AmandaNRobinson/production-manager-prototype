@@ -137,6 +137,10 @@
   padding: 0;
 }
 
+.addRowActions {
+  display: flex;
+}
+
 .addRowBtn {
   display: flex;
   align-items: center;
@@ -145,6 +149,32 @@
   border: none;
   background: none;
   color: var(--ink-soft);
+}
+
+/* Stays in view when the table scrolls sideways. */
+.linkBtn {
+  position: sticky;
+  right: 0;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 12px 14px;
+  border: none;
+  border-radius: 0 0 var(--radius-md) 0;
+  background: var(--surface);
+  color: var(--primary-dark);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.linkBtn:hover {
+  background: var(--border);
+}
+
+.linkBtn:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: -2px;
 }
 
 /* The plus itself stays in view when the table scrolls sideways. */
@@ -187,6 +217,52 @@
 
 .clickableCell:hover {
   background: var(--surface-sunken);
+}
+
+/* A value that comes from another document. The link fills the whole cell. */
+.table .linkedCell {
+  padding: 0;
+}
+
+.linkedCell a {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 10px 14px;
+  border-radius: 6px;
+  color: var(--primary-dark);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  transition: background 0.15s ease;
+}
+
+.linkedCell a:hover {
+  background: var(--surface-sunken);
+}
+
+.linkedCell a:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: -2px;
+}
+
+/* An underline looks wrong inside a colored label. */
+.linkedCell a:has(:global(.pill)) {
+  text-decoration: none;
+}
+
+.linkedCell svg {
+  flex-shrink: 0;
+}
+
+/* A value from a document this person can't open. */
+.privateCell {
+  color: var(--ink-soft);
+}
+
+.privateCell span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
 }
 
 /* The last column stays in view when the table scrolls sideways. */

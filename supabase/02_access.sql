@@ -278,10 +278,25 @@ on production_manager.document_column for all to authenticated
 using (private.can_edit_document(document_id))
 with check (private.can_edit_document(document_id));
 
-create policy "Edit rows of documents you can edit"
-on production_manager.document_row for all to authenticated
+-- A row can link to one in another document, but only one you can open.
+create policy "Add rows, linking only to documents you can view"
+on production_manager.document_row for insert to authenticated
+with check (
+  private.can_edit_document(document_id)
+  and (source_document_id is null or private.can_view_document(source_document_id))
+);
+
+create policy "Change rows, linking only to documents you can view"
+on production_manager.document_row for update to authenticated
 using (private.can_edit_document(document_id))
-with check (private.can_edit_document(document_id));
+with check (
+  private.can_edit_document(document_id)
+  and (source_document_id is null or private.can_view_document(source_document_id))
+);
+
+create policy "Delete rows of documents you can edit"
+on production_manager.document_row for delete to authenticated
+using (private.can_edit_document(document_id));
 
 create policy "Edit cells of documents you can edit"
 on production_manager.document_cell for all to authenticated

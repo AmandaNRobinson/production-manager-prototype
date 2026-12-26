@@ -168,3 +168,19 @@ create table production_manager.document_user_share (
   foreign key (user_id, production_id)
     references production_manager.production_member (user_id, production_id) on delete cascade
 );
+
+-- Links: a row can point to a row in another document, and show its values.
+alter table production_manager.document_row
+  add column source_document_id bigint,
+  add column source_row_id bigint,
+  add constraint document_row_source_fkey
+    foreign key (source_row_id, production_id, source_document_id)
+    references production_manager.document_row (id, production_id, document_id)
+    on delete set null (source_row_id, source_document_id),
+  add constraint document_row_source_complete
+    check ((source_row_id is null) = (source_document_id is null)),
+  add constraint document_row_not_own_source
+    check (source_row_id <> id);
+
+create index document_row_source_idx
+  on production_manager.document_row (source_row_id);

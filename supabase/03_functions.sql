@@ -61,6 +61,7 @@ to authenticated;
 --    "deleted_rows": ["4"],
 --    "new_columns": [{"id": "new-1", "title": "Notes"}],
 --    "new_rows": ["new-2"],
+--    "linked_rows": [{"id": "new-3", "source_document": "1", "source_row": "2"}],
 --    "cells": [{"row": "new-2", "column": "new-1", "value": "Fragile"}]}
 create or replace function production_manager.save_document(p_document_id bigint, p_changes jsonb)
 returns void
@@ -109,6 +110,21 @@ begin
     )
     returning id into v_id;
     v_real_ids := v_real_ids || jsonb_build_object(v_item #>> '{}', v_id);
+  end loop;
+
+  -- Rows that link to a row in another document. That row keeps the values.
+  for v_item in select value from jsonb_array_elements(p_changes -> 'linked_rows') loop
+    insert into production_manager.document_row
+      (production_id, document_id, position, source_document_id, source_row_id)
+    values (
+      v_production_id, p_document_id,
+      (select coalesce(max(position), 0) + 1
+       from production_manager.document_row where document_id = p_document_id),
+      (v_item ->> 'source_document')::bigint,
+      (v_item ->> 'source_row')::bigint
+    )
+    returning id into v_id;
+    v_real_ids := v_real_ids || jsonb_build_object(v_item ->> 'id', v_id);
   end loop;
 
   insert into production_manager.document_cell
@@ -183,3 +199,24 @@ $$;
 
 revoke execute on function production_manager.can_edit(production_manager.document) from public;
 grant execute on function production_manager.can_edit(production_manager.document) to authenticated;
+
+-- How many rows link to one row, or to anything in a document if no row is
+-- given. It counts links in documents the person can't open too, but returns
+-- only the number.
+create or replace function production_manager.count_links(p_document_id bigint, p_row_id bigint default null)
+returns bigint
+language sql stable security definer
+set search_path = ''
+as $$
+  select count(*)
+  from production_manager.document_row l
+  where l.source_document_id = p_document_id
+    and private.can_view_document(p_document_id)
+    and case
+      when p_row_id is null then l.document_id <> p_document_id -- deleting the whole document
+      else l.source_row_id = p_row_id                           -- deleting one row
+    end
+$$;
+
+revoke execute on function production_manager.count_links(bigint, bigint) from public;
+grant execute on function production_manager.count_links(bigint, bigint) to authenticated;

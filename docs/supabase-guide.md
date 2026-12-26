@@ -698,6 +698,7 @@ The hook is `useCreateDocument` in `lib/useSaveDocument.js`.
 --    "deleted_rows": ["4"],
 --    "new_columns": [{"id": "new-1", "title": "Notes"}],
 --    "new_rows": ["new-2"],
+--    "linked_rows": [{"id": "new-3", "source_document": "1", "source_row": "2"}],
 --    "cells": [{"row": "new-2", "column": "new-1", "value": "Fragile"}]}
 create or replace function production_manager.save_document(p_document_id bigint, p_changes jsonb)
 returns void
@@ -746,6 +747,21 @@ begin
     )
     returning id into v_id;
     v_real_ids := v_real_ids || jsonb_build_object(v_item #>> '{}', v_id);
+  end loop;
+
+  -- Rows that link to a row in another document. That row keeps the values.
+  for v_item in select value from jsonb_array_elements(p_changes -> 'linked_rows') loop
+    insert into production_manager.document_row
+      (production_id, document_id, position, source_document_id, source_row_id)
+    values (
+      v_production_id, p_document_id,
+      (select coalesce(max(position), 0) + 1
+       from production_manager.document_row where document_id = p_document_id),
+      (v_item ->> 'source_document')::bigint,
+      (v_item ->> 'source_row')::bigint
+    )
+    returning id into v_id;
+    v_real_ids := v_real_ids || jsonb_build_object(v_item ->> 'id', v_id);
   end loop;
 
   insert into production_manager.document_cell
@@ -982,10 +998,13 @@ Check `document_cell` the same way, and check that nobody can edit what they sho
 
 ## 10. Linking items between documents
 
-> **Your turn.** The SQL is complete. Before moving on, write:
+> **Already done in the app.** Your database still needs the SQL, in this order:
 >
-> - A way for people to pick an item to link
-> - The app code for steps b to f, starting from the samples
+> 1. Step b's SQL, if you haven't run it
+> 2. Step e's SQL
+> 3. All of `supabase/03_functions.sql`, which has the current `save_document` and step f's `count_links`
+>
+> Then run `supabase/check.sql`. It should return no rows.
 
 The goal: an item lives in one document, other documents can refer to it, and a change shows up everywhere. The way to get that is to **store a link, not a copy**. With only one stored value, nothing can get out of sync.
 
@@ -995,7 +1014,7 @@ Build this after loading, saving and private documents work, because it relies o
 
 **b. Let a row point to another row.**
 
-**Where:** Run it once. Save it at the end of `supabase/01_tables.sql`.
+**Where:** Run it once, if you haven't. Already saved at the end of `supabase/01_tables.sql`.
 
 ```sql
 alter table production_manager.document_row
@@ -1017,13 +1036,21 @@ create index document_row_source_idx
 - An ordinary row leaves both new columns blank. A linked row fills in both.
 - The foreign key reuses the row's own `production_id`, so a link can't cross into another production.
 - If the original is deleted, `on delete set null` clears the link and keeps the row. The two columns are listed because `production_id` must not be cleared. This needs Postgres 15 or newer, which `select version();` will tell you.
-- To create a link, insert a `document_row` with the two source ids and **no cells** for the shared columns. `save_document` doesn't know about links, so write a new function for this in `lib/documents.js`, such as `addLinkedRow`. Call `loadDocument` afterwards to show the new row.
+- To create a link, insert a `document_row` with the two source ids and **no cells** for the shared columns. `save_document` does this for each item in `linked_rows`.
 
-**c. Show the source's values.** This takes four small changes, in three files.
+**Picking an item.** While editing, **Link an item** opens `components/LinkPicker.js`. The choices come from `linkableItems` in `lib/state.js`. It leaves out:
+
+- Other links, so people always link to the original
+- Items this document already links to
+- Documents that share no columns with this one, because the row would be blank
+
+Choosing one adds a row to the draft that has only `sourceDocumentId` and `sourceRowId`. Like every other edit, it isn't saved until Save, and Cancel removes it. `findChanges` lists these rows separately, as `linked_rows`.
+
+**c. Show the source's values.** This took four small changes, in three files. They're all in the app now.
 
 **1. Ask for the new columns.**
 
-**Where:** Add to `lib/documents.js`. In `DOCUMENT_QUERY`, replace the `document_row` line with this one. Run step b's SQL first, or no documents will load.
+**Where:** Already in `lib/documents.js`. In `DOCUMENT_QUERY`, this is the `document_row` line. Without step b's SQL, no documents load.
 
 ```
 document_row ( id, position, source_document_id, source_row_id, document_cell ( column_id, value ) )
@@ -1031,7 +1058,7 @@ document_row ( id, position, source_document_id, source_row_id, document_cell ( 
 
 **2. Keep them on each entry.**
 
-**Where:** Add to `lib/documents.js`. In `toDocument`, replace `const entry = { id: String(r.id) };` with this.
+**Where:** Already in `lib/documents.js`. It's where `toDocument` starts each entry.
 
 ```js
 const entry = { id: String(r.id) };
@@ -1043,7 +1070,7 @@ if (r.source_row_id) {
 
 **3. Write the lookup.**
 
-**Where:** Add to `lib/state.js`, outside any other function. Just above `getBorrowedEntries` is a good spot, next to the other helpers that read documents.
+**Where:** Already in `lib/state.js`, above `getBorrowedEntries`, next to the other helpers that read documents.
 
 ```js
 // Every loaded row, by its id, so linked rows can find their source.
@@ -1069,7 +1096,7 @@ export function displayEntry(entry, entriesById) {
 
 **4. Use it on the document page.**
 
-**Where:** Add to `app/documents/[id]/page.js`. Add both names to the `import { ... } from "@/lib/state"` list at the top. Then, inside `sortedEntries`, replace `const copy = [...doc.entries];` with this, and add `state.documents` to the list in square brackets at the end of that `useMemo`.
+**Where:** Already in `app/documents/[id]/page.js`. It's inside `sortedEntries`, which also lists `state.documents` in the square brackets at the end of its `useMemo`.
 
 ```js
 const entriesById = allEntriesById(state.documents);
@@ -1082,18 +1109,21 @@ The source's values replace the row's own wherever the keys match. A column that
 
 Work this out when you display the row, as above, and don't save the result into state. Then one change to the source updates every linked row on screen too.
 
-**d. Send edits to the right place.** A shared value belongs to the source, so a linked row can't save it as its own. There are two ways to handle this:
+**d. Send people to the original.** A shared value belongs to the source, so it's only changed there. Its cell is a link, with an icon, that opens the source document. This is already in the app:
 
-- **Simpler: don't edit shared values here.** Show them as plain text with a link to the original document, and people change them there. **Where:** in `app/documents/[id]/page.js`, in the cell's `onClick`, which calls `startEditCell`.
-- **Edit in place.** When someone saves, send each shared value to the source's document, row and column ids with `saveCell`, and the rest to `save_document` as usual. **Where:** in `lib/useSaveDocument.js`, inside `saveDocument`, between `findChanges` and `saveDocumentToDatabase`. The draft also has to show the new value before it's saved, because `displayEntry` would cover it with the source's old one. These are separate requests, so one can fail after another has worked.
+- `sourceDocument` in `lib/state.js` says which document a cell's value comes from. A column is shared if the source has a column with the same key.
+- The table in `app/documents/[id]/page.js` shows a link when there is one, and an ordinary cell when there isn't. It checks before the ordinary cell's `onClick`, so linked cells can't be edited there.
+- It's a real link, so unsaved changes still get the "Leave without saving?" question.
 
-Start with the simpler one. A change to the original still shows up everywhere.
+Cells that aren't shared, such as Notes, are edited and saved as usual.
 
-**e. Protect private sources.** Reading needs nothing extra. Your cell policy checks the document each cell belongs to, so a private item's values never reach someone who can't open its document. Show "Private item" when `sourceHidden` is set. **Where:** in `app/documents/[id]/page.js`, where the table shows each entry's cells.
+**e. Protect private sources.** Reading needs nothing extra. Your cell policy checks the document each cell belongs to, so a private item's values never reach someone who can't open its document. The row shows "Private item" instead, and those cells can't be edited. Its own cells, such as Notes, still can.
+
+**Where:** Already in `lib/state.js` (`isPrivateCell`) and `app/documents/[id]/page.js`, where the table shows each entry's cells. The app can't tell which columns a hidden source has, so it hides every blank one with a `fieldKey`, because only those can be shared.
 
 Creating a link does need a rule, so people can only link to things they can see.
 
-**Where:** Run it once, all together. In `supabase/02_access.sql`, replace the policy "Edit rows of documents you can edit" with the three new ones. The new columns must exist first, so in a new project, step b's SQL has to be in `01_tables.sql`. Then update the `document_row` policy names in `supabase/check.sql`.
+**Where:** Run it once, all together, after step b's SQL. The three new policies are already in `supabase/02_access.sql`.
 
 ```sql
 drop policy "Edit rows of documents you can edit" on production_manager.document_row;
@@ -1124,10 +1154,10 @@ The old policy has to go, because Postgres allows a change when *any* policy all
 
 A normal count would miss links in documents the person can't open, because RLS hides them. This function counts them all, but returns only the number:
 
-**Where:** Run it once. Save it at the end of `supabase/03_functions.sql`, written as `create or replace function` so that file stays safe to run again.
+**Where:** Already in `supabase/03_functions.sql`. Run that whole file, which is safe to run again.
 
 ```sql
-create function production_manager.count_links(p_document_id bigint, p_row_id bigint default null)
+create or replace function production_manager.count_links(p_document_id bigint, p_row_id bigint default null)
 returns bigint
 language sql stable security definer
 set search_path = ''
@@ -1148,7 +1178,7 @@ grant execute on function production_manager.count_links(bigint, bigint) to auth
 
 It's in `production_manager` rather than `private` because the app calls it directly. The `can_view_document` check stops people asking about documents they can't open.
 
-**Where:** Add to `lib/documents.js`, at the end of the file.
+**Where:** Already in `lib/documents.js`, at the end of the file.
 
 ```js
 // How many rows in other documents link to this row, or to any row in this
@@ -1163,17 +1193,19 @@ export async function countLinks(documentId, rowId) {
 }
 ```
 
-Call it just before the `window.confirm` in these two places, and make both functions `async` so they can `await` it:
+It's called just before the `window.confirm` in two places:
 
-- `handleDeleteRow` in `app/documents/[id]/page.js`: `await countLinks(savedDoc.id, entry.id)`. Skip it for a row that hasn't been saved yet, whose id starts with `new-`.
-- `handleDelete` in `app/documents/page.js`: `await countLinks(doc.id)`.
+- `handleDeleteRow` in `app/documents/[id]/page.js`, for one row. Rows that aren't saved yet skip it, because nothing can link to them.
+- `deleteDocument` in `lib/useDelete.js`, for a whole document. `linkWarning` in the same file writes the message.
 
-If the count is above zero, add it to the confirmation: "2 linked rows use this item. They'll stay, but its details will go blank." If it throws an error, stop instead of deleting without the warning.
+If the count fails, nothing is deleted, because the warning might have been needed.
 
-**What to know before you build it**
+After a delete, `withoutLinks` in `lib/state.js` clears the links from the app's copy too, as `on delete set null` does in the database. Losing access to a document is different: it still exists, so `HIDE_DOCUMENT` keeps the links and those rows show "Private item".
 
-- **Changing a shared value changes the original,** so it needs edit access to the source document. Mark linked rows with an icon, so nobody is surprised.
-- **Always link to the original.** If someone picks a row that is itself a link, save *its* source instead. This avoids chains and loops, which the database doesn't prevent.
+**What to know**
+
+- **Changing a shared value changes the original,** so it needs edit access to the source document. That's why linked cells open it instead of being edited in place.
+- **Always link to the original.** The picker never offers a row that is itself a link. This avoids chains and loops, which the database doesn't prevent.
 - **Other people see changes on their next load.** To update screens that are already open, look into [Supabase Realtime](https://supabase.com/docs/guides/realtime).
 - **The Borrowing tracker can stay automatic.** It finds every borrowed item without anyone adding links. It skips linked rows by itself, because they have no Source value of their own. That's another reason not to save the result of `displayEntry` into state.
 

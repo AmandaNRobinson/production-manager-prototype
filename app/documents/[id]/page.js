@@ -5,7 +5,8 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import PageShell from "@/components/PageShell";
 import PageHeader from "@/components/PageHeader";
-import { IconCheck, IconLock, IconPencil, IconPlus, IconTrash, IconXmark } from "@/components/icons";
+import LinkPicker from "@/components/LinkPicker";
+import { IconCheck, IconLink, IconLock, IconPencil, IconPlus, IconTrash, IconXmark } from "@/components/icons";
 import {
   useAppState,
   useCurrentPerson,
@@ -20,9 +21,15 @@ import {
   permissionDescription,
   alwaysEditText,
   PERMISSION_OPTIONS,
+  allEntriesById,
+  displayEntry,
+  sourceDocument,
+  isPrivateCell,
 } from "@/lib/state";
 import { findChanges } from "@/lib/documentChanges";
 import { useSaveDocument } from "@/lib/useSaveDocument";
+import { countLinks } from "@/lib/documents";
+import { linkWarning } from "@/lib/useDelete";
 import { useWarnBeforeLeaving } from "@/lib/useWarnBeforeLeaving";
 import styles from "./page.module.css";
 
@@ -215,6 +222,17 @@ function DocumentDetails({ doc, onChange }) {
   );
 }
 
+// A cell's value. Statuses get a colored label.
+function CellValue({ column, value }) {
+  if (!value) return "—";
+  if (column.key !== "status") return value;
+  return (
+    <span className="pill" style={statusPillStyle(value)}>
+      {value}
+    </span>
+  );
+}
+
 // The check and X beside a row or column that's being added.
 function AddActions({ what, onAdd, onCancel }) {
   return (
@@ -265,11 +283,17 @@ export default function DocumentDetailPage({ params, searchParams }) {
   const [editingCell, setEditingCell] = useState(null); // { entryId, key } | null
   const [cellDraft, setCellDraft] = useState("");
   const [addingColumn, setAddingColumn] = useState(false);
+  const [pickingLink, setPickingLink] = useState(false);
+  const [checkingRow, setCheckingRow] = useState(false); // looking for links before deleting a row
+  const [rowError, setRowError] = useState("");
   const [newColumnLabel, setNewColumnLabel] = useState("");
 
   const sortedEntries = useMemo(() => {
     if (!doc) return [];
-    const copy = [...doc.entries];
+
+    const entriesById = allEntriesById(state.documents);
+    const copy = doc.entries.map((e) => displayEntry(e, entriesById));
+
     copy.sort((a, b) => {
       const av = (a[sortKey] ?? "").toString();
       const bv = (b[sortKey] ?? "").toString();
@@ -277,7 +301,7 @@ export default function DocumentDetailPage({ params, searchParams }) {
       return sortDir === "asc" ? cmp : -cmp;
     });
     return copy;
-  }, [doc, sortKey, sortDir]);
+  }, [doc, sortKey, sortDir, state.documents]);
 
   // A cell, row or column that's still being typed counts as a change too.
   const cellStarted =
@@ -321,6 +345,7 @@ export default function DocumentDetailPage({ params, searchParams }) {
     // A new column gets a different key once it's saved, so don't sort by the old one.
     if (!savedDoc.columns.some((c) => c.key === sortKey)) setSortKey(savedDoc.columns[0]?.key);
     setEditingCell(null);
+    setRowError("");
     cancelRow();
     cancelColumn();
     router.replace(`/documents/${savedDoc.id}`, { scroll: false });
@@ -406,6 +431,12 @@ export default function DocumentDetailPage({ params, searchParams }) {
     setAdding(false);
   }
 
+  // The new row has no values of its own, only where to find them.
+  function addLink(item) {
+    setDraftDoc(withRow(doc, { sourceDocumentId: item.documentId, sourceRowId: item.rowId }));
+    setPickingLink(false);
+  }
+
   function cancelRow() {
     setAdding(false);
   }
@@ -421,10 +452,31 @@ export default function DocumentDetailPage({ params, searchParams }) {
     setEditingCell(null);
   }
 
-  function handleDeleteRow(entry) {
-    const name = entry[doc.columns[0].key] || "this entry";
-    if (window.confirm(`Delete row "${name}"?`)) {
-      setDraftDoc({ ...doc, entries: doc.entries.filter((e) => e.id !== entry.id) });
+  async function handleDeleteRow(entry) {
+    if (checkingRow) return;
+    setRowError("");
+    let links = 0;
+    // Nothing can link to a row that isn't saved yet.
+    if (savedDoc.entries.some((e) => e.id === entry.id)) {
+      setCheckingRow(true);
+      try {
+        links = await countLinks(savedDoc.id, entry.id);
+      } catch (error) {
+        console.error("Couldn't check for links:", error.message);
+        setRowError("The row wasn't deleted. Check your connection and try again.");
+        return;
+      } finally {
+        setCheckingRow(false);
+      }
+    }
+    const name = entry[doc.columns[0].key];
+    const row = name ? `row "${name}"` : "this row";
+    if (window.confirm(`Delete ${row}?${linkWarning(links)}`)) {
+      // Start from the newest draft, which may have changed during the check.
+      setDraftDoc((draft) => {
+        const latest = draft ?? savedDoc;
+        return { ...latest, entries: latest.entries.filter((e) => e.id !== entry.id) };
+      });
     }
   }
 
@@ -466,7 +518,7 @@ export default function DocumentDetailPage({ params, searchParams }) {
                 type="button"
                 className="btn btn-secondary"
                 onClick={cancelEditing}
-                disabled={isSaving}
+                disabled={isSaving || checkingRow}
               >
                 <IconXmark width={14} height={14} /> Cancel
               </button>
@@ -474,7 +526,7 @@ export default function DocumentDetailPage({ params, searchParams }) {
                 type="button"
                 className="btn btn-primary"
                 onClick={saveEditing}
-                disabled={isSaving}
+                disabled={isSaving || checkingRow}
               >
                 <IconCheck width={14} height={14} /> {isSaving ? "Saving…" : "Save"}
               </button>
@@ -489,14 +541,14 @@ export default function DocumentDetailPage({ params, searchParams }) {
         }
       />
 
-      {/* "inert" stops more edits while these ones save. */}
-      <div className={styles.tableCard} inert={isSaving}>
+      {/* "inert" stops more edits during a save, or a check for links. */}
+      <div className={styles.tableCard} inert={isSaving || checkingRow}>
         {editMode && (
           <DocumentDetails doc={doc} onChange={(patch) => setDraftDoc({ ...doc, ...patch })} />
         )}
-        {saveError && (
+        {(saveError || rowError) && (
           <p className="error-message" role="alert">
-            {saveError}
+            {saveError || rowError}
           </p>
         )}
 
@@ -535,8 +587,10 @@ export default function DocumentDetailPage({ params, searchParams }) {
 
         <p className={styles.hint}>
           {editMode
-            ? "Click a cell to edit it, or a column heading to sort. Use the pluses to add a row or column. Nothing is saved until you click Save."
+            ? "Click a cell to edit it, or a column heading to sort. Use the pluses to add a row or column, or link an item from another document. Nothing is saved until you click Save."
             : "Click a cell or column heading to sort by that column, and again to flip the order. Sorting changes only your view."}
+          {sortedEntries.some((e) => e.sourceRowId && !e.sourceHidden) &&
+            " Cells with a link icon come from another document. Click one to open it."}
         </p>
 
         <div className={styles.tableScroll}>
@@ -602,19 +656,41 @@ export default function DocumentDetailPage({ params, searchParams }) {
                         </td>
                       );
                     }
+                    // A linked value can only be changed in the document it
+                    // comes from, so its cell goes there, even while editing.
+                    const source = sourceDocument(state.documents, entry, c.key);
+                    if (source) {
+                      return (
+                        <td key={c.key} className={styles.linkedCell}>
+                          <Link href={`/documents/${source.id}`} title={`Linked from ${source.title}`}>
+                            <IconLink width={13} height={13} aria-hidden="true" />
+                            <CellValue column={c} value={entry[c.key]} />
+                          </Link>
+                        </td>
+                      );
+                    }
+                    if (isPrivateCell(entry, c)) {
+                      // Say so once, in the first of these cells.
+                      const isFirst = c === doc.columns.find((col) => isPrivateCell(entry, col));
+                      return (
+                        <td key={c.key} className={styles.privateCell}>
+                          {isFirst ? (
+                            <span title="Linked from a document you can't open">
+                              <IconLock width={12} height={12} aria-hidden="true" /> Private item
+                            </span>
+                          ) : (
+                            "—"
+                          )}
+                        </td>
+                      );
+                    }
                     return (
                       <td
                         key={c.key}
                         className={styles.clickableCell}
                         onClick={() => (editMode ? startEditCell(entry, c) : sortBy(c.key))}
                       >
-                        {c.key === "status" && entry[c.key] ? (
-                          <span className="pill" style={statusPillStyle(entry[c.key])}>
-                            {entry[c.key]}
-                          </span>
-                        ) : (
-                          entry[c.key] || "—"
-                        )}
+                        <CellValue column={c} value={entry[c.key]} />
                       </td>
                     );
                   })}
@@ -656,15 +732,20 @@ export default function DocumentDetailPage({ params, searchParams }) {
               {editMode && !adding && (
                 <tr>
                   <td colSpan={doc.columns.length + (namingColumn ? 3 : 2)} className={styles.addRowCell}>
-                    <button
-                      type="button"
-                      className={styles.addRowBtn}
-                      onClick={startAdd}
-                      aria-label="Add row"
-                      title="Add row"
-                    >
-                      <IconPlus width={12} height={12} />
-                    </button>
+                    <div className={styles.addRowActions}>
+                      <button
+                        type="button"
+                        className={styles.addRowBtn}
+                        onClick={startAdd}
+                        aria-label="Add row"
+                        title="Add row"
+                      >
+                        <IconPlus width={12} height={12} />
+                      </button>
+                      <button type="button" className={styles.linkBtn} onClick={() => setPickingLink(true)}>
+                        <IconLink width={13} height={13} /> Link an item
+                      </button>
+                    </div>
                   </td>
                 </tr>
               )}
@@ -672,6 +753,10 @@ export default function DocumentDetailPage({ params, searchParams }) {
           </table>
         </div>
       </div>
+
+      {editMode && pickingLink && (
+        <LinkPicker doc={doc} onPick={addLink} onClose={() => setPickingLink(false)} />
+      )}
     </PageShell>
   );
 }

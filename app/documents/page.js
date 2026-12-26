@@ -35,10 +35,7 @@ export default function DocumentsPage() {
   function handleDelete(e, doc) {
     e.preventDefault();
     e.stopPropagation();
-    if (isDeleting(doc.id)) return;
-    if (window.confirm(`Delete "${doc.title}"? This removes all of its entries.`)) {
-      deleteDocument(doc.id, doc.title);
-    }
+    if (!isDeleting(doc.id)) deleteDocument(doc.id, doc.title); // it asks first
   }
 
   function handleEdit(e, doc) {
