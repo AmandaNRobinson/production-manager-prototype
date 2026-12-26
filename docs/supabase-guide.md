@@ -8,6 +8,12 @@ Each numbered section starts with one of these labels:
 - **Your turn:** the section shows a pattern, and you write the rest. The label lists what to finish before moving on.
 - **Decide:** there's nothing to copy. Make the choices, then apply them.
 
+Every code sample has a **Where** line above it, which starts one of these ways:
+
+- **Run:** paste it into the Supabase SQL Editor and click Run. It also names the file in `supabase/` to save it in. Those files are your record of the database, and saving one doesn't change Supabase.
+- **Add to:** type it into that file, at the spot described.
+- **Already in:** it's there to explain how something works. There's nothing to copy.
+
 The sections are grouped by topic, and a few depend on later ones. Work through them in the order given in [section 13](#13-suggested-order-common-mistakes-and-links).
 
 **Contents**
@@ -31,7 +37,7 @@ The sections are grouped by topic, and a few depend on later ones. Work through 
 
 ## What's already set up, and how
 
-You designed the tables. These pieces were added around them. No page uses Supabase yet, so the app still runs on its in-memory data.
+You designed the tables. These pieces were added around them, before any page used Supabase.
 
 | File | What it does |
 |---|---|
@@ -43,6 +49,8 @@ You designed the tables. These pieces were added around them. No page uses Supab
 | `supabase/seed.sql` | Fills your tables with the sample data |
 
 ### Installing the library
+
+**Where:** In the Terminal, in the project folder. Already done here, so this is for your next project.
 
 ```bash
 npm install @supabase/supabase-js
@@ -117,6 +125,8 @@ Each request runs as one of two database roles:
 
 **Do this now:** in the Supabase dashboard, open your project and click **Connect** to find the Project URL and publishable key. Then make your settings file and fill in both values:
 
+**Where:** In the Terminal, in the project folder. Already done here.
+
 ```bash
 cp .env.example .env.local
 ```
@@ -138,11 +148,15 @@ Your project already has RLS on for all 16 tables, with no policies yet. So righ
 
 **a. Check that RLS is on for every table.** This should list every table with `true`:
 
+**Where:** Run it any time. It only reads, so there's nothing to save.
+
 ```sql
 select tablename, rowsecurity from pg_tables where schemaname = 'production_manager';
 ```
 
 If a table shows `false`, now or after you add one later, this turns it on everywhere. It's safe to run again:
+
+**Where:** Already in `supabase/02_access.sql` and your database. Run it again after adding a table.
 
 ```sql
 do $$
@@ -156,6 +170,8 @@ end $$;
 
 **b. Grant reading to signed-in users only.**
 
+**Where:** Already in `supabase/02_access.sql` and your database.
+
 ```sql
 grant usage on schema production_manager to authenticated;
 grant select on all tables in schema production_manager to authenticated;
@@ -166,6 +182,8 @@ Supabase's instructions for custom schemas grant everything to `anon` as well. Y
 **c. Expose the schema.** In the dashboard, open the **Data API** settings and add `production_manager` to **Exposed schemas**. Until you do, the API can't see your tables.
 
 **d. Write a first policy.** Department names aren't sensitive, so any signed-in user can read them:
+
+**Where:** Already in `supabase/02_access.sql` and your database.
 
 ```sql
 create policy "Signed-in users can read departments"
@@ -188,6 +206,8 @@ Save the SQL you run in files, so you have a record and can rebuild the database
 > **Follow as written,** in any page you like. It's a connection test, so remove it afterwards. It needs a signed-in account from section 4.
 
 You need to be signed in for this to return rows, so write it now and come back after section 4. In any client component:
+
+**Where:** Add to any page temporarily, then remove it. The `import` goes at the top of the file. The query goes inside an `async` function, such as a button's click handler.
 
 ```js
 import { supabase } from "@/lib/supabase";
@@ -244,6 +264,8 @@ All three files need `"use client";` as their first line and `import { supabase 
 
 **1. `components/LoginForm.js`.** This goes inside the component, and the form uses it as `onSubmit={handleSubmit}`:
 
+**Where:** Already in `components/LoginForm.js`, inside the `LoginForm` component and above its `return`.
+
 ```jsx
 async function handleSubmit(e) {
   e.preventDefault(); // stop the browser reloading the page
@@ -256,6 +278,8 @@ async function handleSubmit(e) {
 
 To let people type just `peacock`, add this at the start of `handleSubmit`, and use `type="text"` for the input. A `type="email"` input refuses anything without an `@`.
 
+**Where:** Already in `components/LoginForm.js`, at the start of `handleSubmit`.
+
 ```js
 const fullEmail = email.includes("@") ? email : `${email}@example.com`;
 ```
@@ -263,6 +287,8 @@ const fullEmail = email.includes("@") ? email : `${email}@example.com`;
 Then pass `email: fullEmail` to `signInWithPassword`.
 
 **2. `components/AuthGate.js`.** This is the whole file at this stage. Section 6 adds a step after login:
+
+**Where:** Already in `components/AuthGate.js`, which now also shows `ProfileGate` (section 6).
 
 ```jsx
 "use client";
@@ -289,6 +315,8 @@ export default function AuthGate({ children }) {
 
 **3. `app/layout.js`.** Import the gate and wrap the app in it. Keep it *outside* `AppStateProvider`, so logging out also clears the app's data. (Section 6 later moves `AppStateProvider` into `ProfileGate`, which is still inside the gate.)
 
+**Where:** Already in `app/layout.js`, inside `<body>`. `AppStateProvider` has since moved to `components/ProfileGate.js`.
+
 ```jsx
 <AuthGate>
   <AppStateProvider>{/* everything already in here */}</AppStateProvider>
@@ -296,6 +324,8 @@ export default function AuthGate({ children }) {
 ```
 
 **4. `components/UserMenu.js`.** The menu's Log out button runs this:
+
+**Where:** Already in `lib/useLogOut.js`. It moved out of `UserMenu.js` so the settings page can use it too.
 
 ```jsx
 async function handleLogOut() {
@@ -331,6 +361,8 @@ Supabase keeps login accounts in its own table, `auth.users`, with a `uuid` id. 
 
 The simplest fix is one column:
 
+**Where:** The column is already in `supabase/01_tables.sql` and your database. Run the `update` once for each account. Don't save it in a file, because the accounts are different in every project.
+
 ```sql
 alter table production_manager."user"
   add column auth_id uuid unique references auth.users (id) on delete set null;
@@ -343,6 +375,8 @@ where user_name = 'peacock';
 `user` is a reserved word in Postgres, so in SQL it always needs the double quotes.
 
 Next, add a small function that answers "which person is this?" Your policies will use it constantly:
+
+**Where:** Already in `supabase/02_access.sql` and your database.
 
 ```sql
 create schema if not exists private;
@@ -386,6 +420,8 @@ AppStateProvider   Give every page that person   -> useCurrentPerson()
 
 **The query.** Supabase can follow foreign keys and return nested data in one request. It only follows links that exist, and `position` links to `production_member` and `production_role`, not straight to `user` and `role`. Starting from `production_member` gives one row per person, with all their roles inside:
 
+**Where:** Already in `lib/people.js`, in `MEMBER_QUERY` and `loadPeople`.
+
 ```js
 const { data, error } = await supabase.from("production_member").select(`
   production_id,
@@ -395,6 +431,8 @@ const { data, error } = await supabase.from("production_member").select(`
 ```
 
 **The conversion.** `toPerson()` turns that nested row into a simpler shape, so pages don't need to know how the tables are arranged:
+
+**Where:** Already in `lib/people.js`. This is the shape `toPerson` returns, not code to run.
 
 ```js
 { id, userName, name, roles: [{ title, department }], role, departments }
@@ -436,6 +474,8 @@ The last two run at the same time with `Promise.all`, because neither needs the 
 
 **The query.** You store a document as columns, rows and cells. One request brings them all back, nested:
 
+**Where:** Already in `lib/documents.js`, in `DOCUMENT_QUERY` and `loadDocuments`.
+
 ```js
 const { data, error } = await supabase.from("document").select(`
   id, creator_id, name, document_type, public_permission,
@@ -446,6 +486,8 @@ const { data, error } = await supabase.from("document").select(`
 ```
 
 **The conversion.** `toDocument()` turns that into the shape the pages already used, so they barely had to change:
+
+**Where:** Already in `lib/documents.js`. This is the shape `toDocument` returns, not code to run.
 
 ```js
 { id, creatorId, title, department, kind, publicPermission, canEdit, columns: [{ key, label }], entries: [{ id, [key]: value }] }
@@ -490,6 +532,8 @@ A reducer can't wait for a network request. So save first, then dispatch what ch
 
 **1. The request** is `saveCell` in `lib/documents.js`. It only talks to Supabase, and throws an error if anything goes wrong.
 
+**Where:** Already in `lib/documents.js`.
+
 ```js
 export async function saveCell({ productionId, documentId, rowId, columnId, value }) {
   const { data, error } = await supabase
@@ -514,6 +558,8 @@ export async function saveCell({ productionId, documentId, rowId, columnId, valu
 
 **2. The hook** is `useSaveCell` in `lib/useSaveCell.js`. It joins the request to the app. Without the details, it does this:
 
+**Where:** Already in `lib/useSaveCell.js`, inside `saveCell`. This version is shortened.
+
 ```js
 setSaveError("");
 try {
@@ -529,6 +575,8 @@ It also skips the request if the value didn't change, and gives a different mess
 **3. The page** is the borrowing tracker. It calls `saveCell(documentId, entryId, key, value)` where it used to call `dispatch`. It shows "Saving…" while `isSaving(entryId, key)` is true, and `saveError` in a paragraph with the `error-message` class.
 
 **Second example: deleting a document.** This is `deleteDocument` in `lib/documents.js`:
+
+**Where:** Already in `lib/documents.js`, inside `deleteDocument`.
 
 ```js
 const { data, error } = await supabase
@@ -547,6 +595,8 @@ return data.length > 0;
 
 To check your cascades, run this. Every row should say `CASCADE`:
 
+**Where:** Run it any time. It only reads, so there's nothing to save.
+
 ```sql
 select conrelid::regclass as in_table, confrelid::regclass as points_to,
        case confdeltype when 'c' then 'CASCADE' else 'blocks the delete' end as on_delete
@@ -558,7 +608,9 @@ where contype = 'f'
 order by 1, 2;
 ```
 
-**Third example: creating a document.** This changes three tables. Separate requests could leave you with half a document if one failed. A database function succeeds or fails as a whole, so run this in the SQL Editor:
+**Third example: creating a document.** This changes three tables. Separate requests could leave you with half a document if one failed. A database function succeeds or fails as a whole:
+
+**Where:** Already in `supabase/03_functions.sql` and your database.
 
 ```sql
 -- Creates a document with its department and columns.
@@ -614,6 +666,8 @@ to authenticated;
 
 The app calls it with `rpc`, and gets back whatever the function returns:
 
+**Where:** Already in `lib/documents.js`, inside `createDocument`. This version is shortened.
+
 ```js
 const { data, error } = await supabase.rpc("create_document", {
   p_production_id: productionId,
@@ -633,6 +687,8 @@ If the browser console says it "Could not find the function", the SQL hasn't bee
 The hook is `useCreateDocument` in `lib/useSaveDocument.js`.
 
 **Fourth example: Save and Cancel.** While someone edits a document, the page changes a *draft*, which is a copy that only exists in the browser. Cancel throws the draft away, so there's nothing to undo in the database. Save sends everything that changed to one function:
+
+**Where:** Already in `supabase/03_functions.sql` and your database.
 
 ```sql
 -- Saves everything changed while editing a document, or nothing if any part
@@ -765,6 +821,8 @@ Functions you call from the app go in `production_manager`, since that schema is
 
 **Hiding what someone can't use.** The app hides the edit controls on documents a person can only view. Working that out in the browser would mean repeating `can_edit_document` in JavaScript, so the database answers instead:
 
+**Where:** Already in `supabase/03_functions.sql` and your database.
+
 ```sql
 -- Adds "can_edit" to documents, for the person asking. Because it takes a
 -- document as its input, the API lets you select it like a column.
@@ -797,6 +855,8 @@ The app's original rule was that anyone can see a shared document, but only its 
 
 The database version below follows the same rule and adds your two share tables. First, give `document_user_share` a permission, like `document_department_share` has:
 
+**Where:** The column is already in `supabase/01_tables.sql` and your database.
+
 ```sql
 alter table production_manager.document_user_share
   add column permission text not null default 'view'
@@ -804,6 +864,8 @@ alter table production_manager.document_user_share
 ```
 
 Then create the function and policies:
+
+**Where:** Already in `supabase/02_access.sql` and your database.
 
 ```sql
 create or replace function private.can_view_document(p_document_id bigint)
@@ -898,6 +960,8 @@ using (private.can_view_document(document_id));
 
 The SQL Editor normally runs as an administrator and **skips RLS**, so everything looks allowed. To act as someone, use their id from the Authentication Users page:
 
+**Where:** Run it any time, all together, after pasting in a user id. `rollback` undoes everything, so there's nothing to save.
+
 ```sql
 begin;
 set local role authenticated;
@@ -918,11 +982,10 @@ Check `document_cell` the same way, and check that nobody can edit what they sho
 
 ## 10. Linking items between documents
 
-> **Your turn.** The SQL is complete, except that it needs your `can_edit_document`. Before moving on, write:
+> **Your turn.** The SQL is complete. Before moving on, write:
 >
-> - The update policy on `document_row`
 > - A way for people to pick an item to link
-> - The app code for steps c to f, starting from the samples
+> - The app code for steps b to f, starting from the samples
 
 The goal: an item lives in one document, other documents can refer to it, and a change shows up everywhere. The way to get that is to **store a link, not a copy**. With only one stored value, nothing can get out of sync.
 
@@ -931,6 +994,8 @@ Build this after loading, saving and private documents work, because it relies o
 **a. Give columns a stable name.** Links rely on the `field_key` column you added in [section 11](#11-schema-decisions-to-make). It's how the app knows that "Item" in one document means the same as "Piece" in another.
 
 **b. Let a row point to another row.**
+
+**Where:** Run it once. Save it at the end of `supabase/01_tables.sql`.
 
 ```sql
 alter table production_manager.document_row
@@ -952,47 +1017,114 @@ create index document_row_source_idx
 - An ordinary row leaves both new columns blank. A linked row fills in both.
 - The foreign key reuses the row's own `production_id`, so a link can't cross into another production.
 - If the original is deleted, `on delete set null` clears the link and keeps the row. The two columns are listed because `production_id` must not be cleared. This needs Postgres 15 or newer, which `select version();` will tell you.
-- To create a link, insert a `document_row` with the two source ids and **no cells** for the shared columns.
+- To create a link, insert a `document_row` with the two source ids and **no cells** for the shared columns. `save_document` doesn't know about links, so write a new function for this in `lib/documents.js`, such as `addLinkedRow`. Call `loadDocument` afterwards to show the new row.
 
-**c. Show the source's values.** Add `source_document_id` and `source_row_id` to the `document_row` part of the query in section 7. Once every document is loaded, look up each linked row's source:
+**c. Show the source's values.** This takes four small changes, in three files.
+
+**1. Ask for the new columns.**
+
+**Where:** Add to `lib/documents.js`. In `DOCUMENT_QUERY`, replace the `document_row` line with this one. Run step b's SQL first, or no documents will load.
+
+```
+document_row ( id, position, source_document_id, source_row_id, document_cell ( column_id, value ) )
+```
+
+**2. Keep them on each entry.**
+
+**Where:** Add to `lib/documents.js`. In `toDocument`, replace `const entry = { id: String(r.id) };` with this.
 
 ```js
-// entriesById: a Map of every loaded row, keyed by row id
-function displayEntry(entry, entriesById) {
-  if (!entry.sourceRowId) return entry;
-  const source = entriesById.get(entry.sourceRowId);
-  if (!source) return { ...entry, sourceHidden: true }; // no access to the source
-  return { ...entry, ...source, id: entry.id };
+const entry = { id: String(r.id) };
+if (r.source_row_id) {
+  entry.sourceRowId = String(r.source_row_id);
+  entry.sourceDocumentId = String(r.source_document_id);
 }
 ```
 
+**3. Write the lookup.**
+
+**Where:** Add to `lib/state.js`, outside any other function. Just above `getBorrowedEntries` is a good spot, next to the other helpers that read documents.
+
+```js
+// Every loaded row, by its id, so linked rows can find their source.
+export function allEntriesById(documents) {
+  return new Map(documents.flatMap((d) => d.entries).map((e) => [e.id, e]));
+}
+
+// A linked row with its source's values filled in. Other rows don't change.
+export function displayEntry(entry, entriesById) {
+  if (!entry.sourceRowId) return entry;
+  const source = entriesById.get(entry.sourceRowId);
+  if (!source) return { ...entry, sourceHidden: true }; // no access to the source
+  return {
+    ...entry,
+    ...source,
+    // These still belong to the linked row, not its source.
+    id: entry.id,
+    sourceRowId: entry.sourceRowId,
+    sourceDocumentId: entry.sourceDocumentId,
+  };
+}
+```
+
+**4. Use it on the document page.**
+
+**Where:** Add to `app/documents/[id]/page.js`. Add both names to the `import { ... } from "@/lib/state"` list at the top. Then, inside `sortedEntries`, replace `const copy = [...doc.entries];` with this, and add `state.documents` to the list in square brackets at the end of that `useMemo`.
+
+```js
+const entriesById = allEntriesById(state.documents);
+const copy = doc.entries.map((e) => displayEntry(e, entriesById));
+```
+
+Doing it before the sort means linked rows sort by the values people see.
+
 The source's values replace the row's own wherever the keys match. A column that exists only in the linking document, such as Notes, keeps its own value.
 
-Work this out when you display the row, and don't save the result into state. Then a single `UPDATE_ENTRY` on the source updates every linked row on screen too.
+Work this out when you display the row, as above, and don't save the result into state. Then one change to the source updates every linked row on screen too.
 
-**d. Send edits to the right place.** Before saving a cell, decide which row owns it:
+**d. Send edits to the right place.** A shared value belongs to the source, so a linked row can't save it as its own. There are two ways to handle this:
 
-- The row is linked and the source document has a column with that `field_key`: save to the **source's** document, row and column ids.
-- Otherwise: save to the row itself, as usual.
+- **Simpler: don't edit shared values here.** Show them as plain text with a link to the original document, and people change them there. **Where:** in `app/documents/[id]/page.js`, in the cell's `onClick`, which calls `startEditCell`.
+- **Edit in place.** When someone saves, send each shared value to the source's document, row and column ids with `saveCell`, and the rest to `save_document` as usual. **Where:** in `lib/useSaveDocument.js`, inside `saveDocument`, between `findChanges` and `saveDocumentToDatabase`. The draft also has to show the new value before it's saved, because `displayEntry` would cover it with the source's old one. These are separate requests, so one can fail after another has worked.
 
-**e. Protect private sources.** Reading needs nothing extra. Your cell policy checks the document each cell belongs to, so a private item's values never reach someone who can't open its document. Show "Private item" when `sourceHidden` is set.
+Start with the simpler one. A change to the original still shows up everywhere.
 
-Creating a link does need a rule, so people can only link to things they can see. This uses the `can_edit_document` function you write in section 9:
+**e. Protect private sources.** Reading needs nothing extra. Your cell policy checks the document each cell belongs to, so a private item's values never reach someone who can't open its document. Show "Private item" when `sourceHidden` is set. **Where:** in `app/documents/[id]/page.js`, where the table shows each entry's cells.
+
+Creating a link does need a rule, so people can only link to things they can see.
+
+**Where:** Run it once, all together. In `supabase/02_access.sql`, replace the policy "Edit rows of documents you can edit" with the three new ones. The new columns must exist first, so in a new project, step b's SQL has to be in `01_tables.sql`. Then update the `document_row` policy names in `supabase/check.sql`.
 
 ```sql
+drop policy "Edit rows of documents you can edit" on production_manager.document_row;
+
 create policy "Add rows, linking only to documents you can view"
 on production_manager.document_row for insert to authenticated
 with check (
   private.can_edit_document(document_id)
   and (source_document_id is null or private.can_view_document(source_document_id))
 );
+
+create policy "Change rows, linking only to documents you can view"
+on production_manager.document_row for update to authenticated
+using (private.can_edit_document(document_id))
+with check (
+  private.can_edit_document(document_id)
+  and (source_document_id is null or private.can_view_document(source_document_id))
+);
+
+create policy "Delete rows of documents you can edit"
+on production_manager.document_row for delete to authenticated
+using (private.can_edit_document(document_id));
 ```
 
-Use the same `with check` in your update policy, or someone could add a link by editing an existing row. If you already have a broader insert policy on `document_row`, replace it. Postgres allows a change when *any* policy allows it.
+The old policy has to go, because Postgres allows a change when *any* policy allows it. It covered adding, changing and deleting, so each needs its own policy now. The update one has the same link check, or someone could add a link by editing an existing row.
 
 **f. Warn before deleting an original.** Linked rows survive, but the shared values were only ever stored in the original, so those cells go blank. Tell people before that happens.
 
 A normal count would miss links in documents the person can't open, because RLS hides them. This function counts them all, but returns only the number:
+
+**Where:** Run it once. Save it at the end of `supabase/03_functions.sql`, written as `create or replace function` so that file stays safe to run again.
 
 ```sql
 create function production_manager.count_links(p_document_id bigint, p_row_id bigint default null)
@@ -1016,25 +1148,36 @@ grant execute on function production_manager.count_links(bigint, bigint) to auth
 
 It's in `production_manager` rather than `private` because the app calls it directly. The `can_view_document` check stops people asking about documents they can't open.
 
+**Where:** Add to `lib/documents.js`, at the end of the file.
+
 ```js
-const { data: count, error } = await supabase.rpc("count_links", {
-  p_document_id: documentId,
-  p_row_id: rowId, // leave this out when deleting a whole document
-});
+// How many rows in other documents link to this row, or to any row in this
+// document if rowId is left out.
+export async function countLinks(documentId, rowId) {
+  const { data, error } = await supabase.rpc("count_links", {
+    p_document_id: documentId,
+    p_row_id: rowId,
+  });
+  if (error) throw error;
+  return data;
+}
 ```
 
-If `count` is above zero, add it to the confirmation: "2 linked rows use this item. They'll stay, but its details will go blank." If there's an `error`, stop instead of deleting without the warning.
+Call it just before the `window.confirm` in these two places, and make both functions `async` so they can `await` it:
 
-The app already asks for confirmation in two places: `handleDeleteRow` in `app/documents/[id]/page.js` and `handleDelete` in `app/documents/page.js`.
+- `handleDeleteRow` in `app/documents/[id]/page.js`: `await countLinks(savedDoc.id, entry.id)`. Skip it for a row that hasn't been saved yet, whose id starts with `new-`.
+- `handleDelete` in `app/documents/page.js`: `await countLinks(doc.id)`.
+
+If the count is above zero, add it to the confirmation: "2 linked rows use this item. They'll stay, but its details will go blank." If it throws an error, stop instead of deleting without the warning.
 
 **What to know before you build it**
 
-- **Editing a linked value changes the original,** so it needs edit access to the source document. Mark linked rows with an icon, so nobody is surprised.
+- **Changing a shared value changes the original,** so it needs edit access to the source document. Mark linked rows with an icon, so nobody is surprised.
 - **Always link to the original.** If someone picks a row that is itself a link, save *its* source instead. This avoids chains and loops, which the database doesn't prevent.
 - **Other people see changes on their next load.** To update screens that are already open, look into [Supabase Realtime](https://supabase.com/docs/guides/realtime).
-- **The Borrowing tracker can stay automatic.** It finds every borrowed item without anyone adding links. Have it skip linked rows, or the same item will appear twice.
+- **The Borrowing tracker can stay automatic.** It finds every borrowed item without anyone adding links. It skips linked rows by itself, because they have no Source value of their own. That's another reason not to save the result of `displayEntry` into state.
 
-**Check it worked:** link the Wool coat into a second document, change its status there, and reload. Both documents should show the new status. Then link an item from a private document and sign in as someone without access. They should see "Private item". Finally, delete an original: the warning should appear, and the linked row should stay with its own notes.
+**Check it worked:** link the Wool coat into a second document, change its status in the original, and open the second document. Both should show the new status. Then link an item from a private document and sign in as someone without access. They should see "Private item". Finally, delete an original: the warning should appear, and the linked row should stay with its own notes.
 
 ---
 
@@ -1050,6 +1193,8 @@ There isn't one right answer to most of these.
 4. **What can `document_user_share` do?** *Decided: view or edit.* It gets a `permission` column, like `document_department_share`. The SQL is in [section 9](#9-private-documents).
 5. **Which permission values are allowed?** *Decided: `none`, `view` and `edit`,* which the app now offers. A `check` constraint stops anything else being saved:
 
+   **Where:** Already in `supabase/01_tables.sql`. Run it if `supabase/check.sql` says `document_public_permission_check` is missing.
+
    ```sql
    alter table production_manager.document
      add constraint document_public_permission_check
@@ -1063,7 +1208,7 @@ There isn't one right answer to most of these.
 
 The Borrowing tracker needs to know which column is Source, and Status gets colored labels. Matching on the title breaks when someone renames "Source" to "From". `field_key` holds a name that never changes, while the title stays free to change.
 
-Run this once:
+**Where:** Already in `supabase/01_tables.sql` (the column and index), `supabase/seed.sql` (the sample values) and your database.
 
 ```sql
 alter table production_manager.document_column add column field_key text;
@@ -1094,7 +1239,9 @@ When you save a new document (section 8), store each suggested column's `key` as
 
 **Date returned** is an ordinary column that new piece lists suggest. If a document has it, the tracker shows the date and lets you edit it. If not, the tracker shows "—" and can't be edited, because there's nowhere to save the date. **Return by** only shows up when the document has that column, too.
 
-This adds the column to the sample piece lists and fills in the one date the app already has. Run it once, after the SQL above:
+This adds the column to the sample piece lists and fills in the one date the app already has.:
+
+**Where:** Already in `supabase/seed.sql` and your database. Running it again would fail.
 
 ```sql
 insert into production_manager.document_column
@@ -1162,6 +1309,8 @@ If a box isn't ticked, fix that first. A mistake that only affects three test ac
 
 **a. Make guests read-only.** Supabase calls guests *anonymous users*. The name is misleading: they get a real row in `auth.users` and the **`authenticated`** role, so every policy you've written already applies to them. These rules take away writing:
 
+**Where:** Run it when you reach this step. Save it in a new file, `supabase/04_demo.sql`, along with the SQL in step b.
+
 ```sql
 create function private.is_guest()
 returns boolean
@@ -1199,6 +1348,8 @@ Normally, passing *any* policy is enough. A **restrictive** policy is different:
 These rules don't apply inside `security definer` functions. If one of yours saves data, add its own `private.is_guest()` check. If you add a table later, give it these policies too.
 
 **b. Give each new person a place in the production.** Your app needs a person with a role, and a new account has neither. This trigger creates them whenever an account is made:
+
+**Where:** Run it after step a. Save it at the end of `supabase/04_demo.sql`. In a new project, run that file after `seed.sql`, because it needs Antigone to exist.
 
 ```sql
 insert into production_manager.rank (rank_name, rank_level) values ('Guest', 0);
@@ -1258,6 +1409,8 @@ for each row execute function private.handle_new_account();
 
 **c. Write the app side.**
 
+**Where:** Add to `components/LoginForm.js`. Each call goes in its own `async` function inside the component, like `handleSubmit`: one for a "Continue as guest" button, one for the sign-up form. The `email`, `password` and `displayName` values come from `useState`.
+
 ```js
 // Guest
 const { error } = await supabase.auth.signInAnonymously();
@@ -1281,6 +1434,8 @@ Your `AuthGate` needs no changes, because both use the same session. You'll also
 **d. Prepare for clutter and mischief.** New accounts can change shared documents, so write `supabase/reset_documents.sql`: delete Antigone's documents, then add them again using the document part of `supabase/seed.sql`. Don't delete the production itself, because that removes everyone's membership.
 
 Supabase never deletes old guests. Run this now and then to clear those older than 30 days. The order matters, because deleting the account first would leave its `user` row behind:
+
+**Where:** Run it now and then. Save it as `supabase/delete_old_guests.sql`, so it's easy to find.
 
 ```sql
 delete from production_manager."user"
