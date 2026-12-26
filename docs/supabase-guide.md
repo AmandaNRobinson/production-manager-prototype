@@ -507,7 +507,7 @@ The main job is turning cells into entries. A cell only knows its `column_id`, s
 **What to know**
 
 - **Loading is only half of it.** Section 8 covers saving changes back to the database.
-- **One department per document.** Your schema allows several, but the app shows only the first by name.
+- **One department per document, or none.** Your schema allows several, but the app shows only the first by name.
 
 **Check it worked:** sign in as Mrs. Peacock. Documents should list 6 documents under "All departments", without the audition notes. If they appear with no columns or rows, the read policies on `document_column`, `document_row` or `document_cell` are missing. If you see "Something went wrong", the browser console has the reason. "column document_column.field_key does not exist" means section 11's SQL hasn't been run. If it names `column_type` instead, run the SQL in [Column types](#column-types).
 
@@ -613,7 +613,7 @@ order by 1, 2;
 **Where:** Already in `supabase/03_functions.sql` and your database.
 
 ```sql
--- Creates a document with its department and columns.
+-- Creates a document with its department and columns. The department can be null.
 -- p_columns is a list in order:
 --   [{"title": "Location", "field_key": "location", "type": "dropdown",
 --     "options": ["Palace", "Upstage"]}, ...]
@@ -641,13 +641,15 @@ begin
   )
   returning id into v_document_id;
 
-  insert into production_manager.document_department (production_id, document_id, department_id)
-  select p_production_id, v_document_id, pd.department_id
-  from production_manager.production_department pd
-  join production_manager.department d on d.id = pd.department_id
-  where pd.production_id = p_production_id and d.department_name = p_department;
-  if not found then
-    raise exception 'No department called % in this production', p_department;
+  if p_department is not null then
+    insert into production_manager.document_department (production_id, document_id, department_id)
+    select p_production_id, v_document_id, pd.department_id
+    from production_manager.production_department pd
+    join production_manager.department d on d.id = pd.department_id
+    where pd.production_id = p_production_id and d.department_name = p_department;
+    if not found then
+      raise exception 'No department called % in this production', p_department;
+    end if;
   end if;
 
   insert into production_manager.document_column
@@ -684,6 +686,8 @@ const { data, error } = await supabase.rpc("create_document", {
 If the browser console says it "Could not find the function", the SQL hasn't been run yet, or a name in the `rpc` call doesn't match.
 
 - **The database fills in `creator_id`** from the login, so the app never sends it.
+- **Anyone with a role can create one,** except guests, whose `rank_level` is 0. `private.can_create_documents` in `02_access.sql` decides, and the insert policy on `document` uses it. `canCreateDocuments` in `lib/state.js` follows the same rule to hide the "New document" button. This is separate from view or edit access, which belongs to each document.
+- **A document can have no department.** The app sends `null`, and nothing is added to `document_department`. Only the creator and Exec can always edit it. In the menus and filters it's called "No department" (`NO_DEPARTMENT` in `lib/documents.js`).
 - **Creating takes two requests.** `createDocument` returns the new id, then `loadDocument` loads the document back, because the app needs its columns' ids. If only the second fails, the message says to reload, since trying again would make a duplicate.
 - **Suggested columns save their `field_key`,** even if they're renamed. That's how the app still recognizes "Status" when it's called something else.
 - **Each column saves its `type` and `options`** too. See [Column types](#column-types).
@@ -700,7 +704,7 @@ The hook is `useCreateDocument` in `lib/useSaveDocument.js`.
 -- Saves everything changed while editing a document, or nothing if any part
 -- fails. p_changes has only what changed, and every part is optional:
 --   {"name": "Props", "public_permission": "view",
---    "department": {"from": "Props", "to": "Scenic"},
+--    "department": {"from": "Props", "to": "Scenic"}, (null means no department)
 --    "deleted_rows": ["4"],
 --    "new_columns": [{"id": "new-1", "title": "Notes", "type": "text", "options": []}],
 --    "changed_columns": [{"id": "7", "type": "dropdown", "options": ["Palace"]}],
@@ -796,7 +800,7 @@ begin
     do update set value = excluded.value;
 
   -- Access changes go last, because they can take away this person's own access.
-  if p_changes ? 'department' then
+  if p_changes -> 'department' ->> 'to' is not null then
     insert into production_manager.document_department (production_id, document_id, department_id)
     select v_production_id, p_document_id, pd.department_id
     from production_manager.production_department pd
@@ -822,7 +826,7 @@ begin
     where dd.document_id = p_document_id
       and d.id = dd.department_id
       and d.department_name = p_changes -> 'department' ->> 'from'
-      and d.department_name <> p_changes -> 'department' ->> 'to'
+      and d.department_name is distinct from p_changes -> 'department' ->> 'to'
   ),
   updated as (
     update production_manager.document
@@ -1366,7 +1370,7 @@ A column someone adds by hand and names "Date returned" has no `field_key`, so t
 **Responsible** is whoever holds the highest-ranking role in the document's department. The app works it out each time, so it stays right when roles change. The code is `highestRanked()` and `responsibleNames()` in `lib/state.js`, using the `rank_level` that `lib/people.js` now loads.
 
 - **A tie shows everyone.** In the sample data, Exec has a Stage Manager and a Producer at the same rank.
-- **If nobody has a role in the department,** it's the document's creator. Props and House are like this in the sample data.
+- **If nobody has a role in the department,** or the document has none, it's the document's creator. Props and House are like this in the sample data.
 - **If the creator has left too,** it's whoever has the highest rank in the production.
 
 To let someone choose a different person later, add an optional Responsible column with its own `field_key`, and use this default when it's empty.
@@ -1434,7 +1438,7 @@ Test in the running app, not the SQL Editor, which skips your access rules. Ever
 
 - [ ] Signed out, no page shows any data.
 - [ ] Mrs. Peacock, Mrs. White and Miss Scarlet each see exactly what the table in section 9 says, including when they open a private document's address directly.
-- [ ] Someone with view-only access can't change anything.
+- [ ] Someone with view-only access to a document can't change anything in it. They can still make their own documents, because that depends on their role.
 - [ ] Every save survives a reload, and a failed save shows an error.
 - [ ] After logging out and in as someone else, nothing from the first person remains.
 - [ ] Every table has RLS on (the query in section 2).
@@ -1490,6 +1494,7 @@ These rules don't apply inside `security definer` functions. If one of yours sav
 **Where:** Run it after step a. Save it at the end of `supabase/04_demo.sql`. In a new project, run that file after `seed.sql`, because it needs Antigone to exist.
 
 ```sql
+-- 0 also stops guests creating documents (see private.can_create_documents).
 insert into production_manager.rank (rank_name, rank_level) values ('Guest', 0);
 
 insert into production_manager.role (role_title, rank_id, department_id)
@@ -1564,7 +1569,7 @@ const { data, error } = await supabase.auth.signUp({
 
 Your `AuthGate` needs no changes, because both use the same session. You'll also need to:
 
-- Hide editing controls when `session.user.is_anonymous` is true. The database already refuses the changes, but the buttons would look broken.
+- Hide editing controls when `session.user.is_anonymous` is true. The database already refuses the changes, but the buttons would look broken. "New document" is already hidden for guests, because their rank is 0.
 - Handle a role with no department. `department` will be empty, so Guest should default to "All departments".
 - Leave guests out of the Team page and the "Assign to" menus.
 - Ask for a display name, not a real one, and say that other visitors can see it. Also say this is a demo and what people type may be erased.

@@ -4,7 +4,7 @@
 -- only reads). They're "security invoker", so the policies still apply to the
 -- person calling them.
 
--- Creates a document with its department and columns.
+-- Creates a document with its department and columns. The department can be null.
 -- p_columns is a list in order:
 --   [{"title": "Location", "field_key": "location", "type": "dropdown",
 --     "options": ["Palace", "Upstage"]}, ...]
@@ -32,13 +32,15 @@ begin
   )
   returning id into v_document_id;
 
-  insert into production_manager.document_department (production_id, document_id, department_id)
-  select p_production_id, v_document_id, pd.department_id
-  from production_manager.production_department pd
-  join production_manager.department d on d.id = pd.department_id
-  where pd.production_id = p_production_id and d.department_name = p_department;
-  if not found then
-    raise exception 'No department called % in this production', p_department;
+  if p_department is not null then
+    insert into production_manager.document_department (production_id, document_id, department_id)
+    select p_production_id, v_document_id, pd.department_id
+    from production_manager.production_department pd
+    join production_manager.department d on d.id = pd.department_id
+    where pd.production_id = p_production_id and d.department_name = p_department;
+    if not found then
+      raise exception 'No department called % in this production', p_department;
+    end if;
   end if;
 
   insert into production_manager.document_column
@@ -62,7 +64,7 @@ to authenticated;
 -- Saves everything changed while editing a document, or nothing if any part
 -- fails. p_changes has only what changed, and every part is optional:
 --   {"name": "Props", "public_permission": "view",
---    "department": {"from": "Props", "to": "Scenic"},
+--    "department": {"from": "Props", "to": "Scenic"}, (null means no department)
 --    "deleted_rows": ["4"],
 --    "new_columns": [{"id": "new-1", "title": "Notes", "type": "text", "options": []}],
 --    "changed_columns": [{"id": "7", "type": "dropdown", "options": ["Palace"]}],
@@ -158,7 +160,7 @@ begin
     do update set value = excluded.value;
 
   -- Access changes go last, because they can take away this person's own access.
-  if p_changes ? 'department' then
+  if p_changes -> 'department' ->> 'to' is not null then
     insert into production_manager.document_department (production_id, document_id, department_id)
     select v_production_id, p_document_id, pd.department_id
     from production_manager.production_department pd
@@ -184,7 +186,7 @@ begin
     where dd.document_id = p_document_id
       and d.id = dd.department_id
       and d.department_name = p_changes -> 'department' ->> 'from'
-      and d.department_name <> p_changes -> 'department' ->> 'to'
+      and d.department_name is distinct from p_changes -> 'department' ->> 'to'
   ),
   updated as (
     update production_manager.document

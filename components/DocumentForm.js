@@ -4,7 +4,7 @@ import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
   useAppState,
-  allDepartments,
+  documentDepartments,
   alwaysEditText,
   startingOptions,
   PERMISSION_OPTIONS,
@@ -54,11 +54,11 @@ export default function DocumentForm({ onClose }) {
   const { state } = useAppState();
   const { createDocument, isCreating, createError } = useCreateDocument();
   const router = useRouter();
-  const departments = allDepartments(state).filter((d) => d !== "All departments");
+  const departments = documentDepartments(state);
   const nextUid = useRef(0);
 
   const [title, setTitle] = useState("");
-  const [department, setDepartment] = useState(departments[0] ?? "Exec");
+  const [department, setDepartment] = useState(departments[0]);
   const [kind, setKind] = useState("Piece list");
   const [columns, setColumns] = useState(() => toColumnState("Piece list", state.documents));
   const [publicPermission, setPublicPermission] = useState("edit");

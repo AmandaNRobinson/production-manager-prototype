@@ -9,7 +9,8 @@ import { IconDocument, IconLock, IconCheck } from "@/components/icons";
 import {
   useAppState,
   useCurrentPerson,
-  eventDepartments,
+  canCreateDocuments,
+  documentDepartments,
   allEventTypes,
   spaceName,
   departmentPillStyle,
@@ -44,7 +45,12 @@ export default function OverviewPage() {
   const { state, dispatch } = useAppState();
   const currentPerson = useCurrentPerson();
   const today = useToday();
-  const departmentOptions = ["All departments", ...eventDepartments(state)];
+  const departmentOptions = [
+    "All departments",
+    "Full production",
+    "Cast",
+    ...documentDepartments(state),
+  ];
   const [department, setDepartment] = useSessionState(
     "overview:department",
     "All departments",
@@ -168,9 +174,11 @@ export default function OverviewPage() {
               </div>
             </Link>
           ))}
-          <Link href="/documents" className={styles.newLink}>
-            + New document
-          </Link>
+          {canCreateDocuments(currentPerson) && (
+            <Link href="/documents" className={styles.newLink}>
+              + New document
+            </Link>
+          )}
         </div>
 
         <div className="card">

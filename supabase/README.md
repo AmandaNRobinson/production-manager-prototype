@@ -35,6 +35,7 @@ If your database is missing something that `check.sql` lists, look for it here.
 |---|---|
 | `updates/column_types.sql` | Columns don't have types yet (`document_column.column_type` is missing). Run `03_functions.sql` again after it |
 | `updates/people_who_leave.sql` | People can't be marked as having left yet (`production_member.has_left` is missing). Run `03_functions.sql` again after it |
+| `updates/who_can_create.sql` | Guests and people without a role can still create documents (`private.can_create_documents` is missing), or documents need a department. Run `03_functions.sql` again after it |
 
 Update the database before you use the new version of the app, because documents won't load without the new columns.
 

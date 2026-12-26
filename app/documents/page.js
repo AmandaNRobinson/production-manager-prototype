@@ -10,7 +10,8 @@ import { IconDocument, IconLock, IconPencil, IconTrash } from "@/components/icon
 import {
   useAppState,
   useCurrentPerson,
-  allDepartments,
+  canCreateDocuments,
+  documentDepartments,
   departmentPillStyle,
   defaultOwnDepartmentFilter,
   privateDocAudience,
@@ -25,10 +26,11 @@ export default function DocumentsPage() {
   const { state } = useAppState();
   const { deleteDocument, isDeleting, deleteError } = useDelete();
   const currentPerson = useCurrentPerson();
+  const departmentOptions = ["All departments", ...documentDepartments(state)];
   const [department, setDepartment] = useSessionState(
     "documents:department",
     defaultOwnDepartmentFilter(currentPerson),
-    allDepartments(state)
+    departmentOptions
   );
   const [showForm, setShowForm] = useState(false);
   const router = useRouter();
@@ -59,9 +61,11 @@ export default function DocumentsPage() {
         title="Documents"
         subtitle="Shared and private production records, organized by department."
         action={
-          <button className="btn btn-primary" onClick={() => setShowForm(true)}>
-            + New document
-          </button>
+          canCreateDocuments(currentPerson) && (
+            <button className="btn btn-primary" onClick={() => setShowForm(true)}>
+              + New document
+            </button>
+          )
         }
       />
 
@@ -74,7 +78,7 @@ export default function DocumentsPage() {
               value={department}
               onChange={(e) => setDepartment(e.target.value)}
             >
-              {allDepartments(state).map((d) => (
+              {departmentOptions.map((d) => (
                 <option key={d}>{d}</option>
               ))}
             </select>

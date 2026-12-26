@@ -48,9 +48,9 @@ Follow the pattern you already have for documents:
 
 Things to think about:
 
-- **Reading is separate from membership.** Most read policies ask `is_production_member`. Adding "or is an admin" to that function is the quickest way, but it's also used when creating documents, so check every place it appears. Changing the policies one by one is slower and clearer.
+- **Reading is separate from membership.** Most read policies ask `is_production_member`. Adding "or is an admin" to that function is the quickest way, but `can_create_documents` uses it too, so check every place it appears. Changing the policies one by one is slower and clearer.
 - **Leave `can_view_document` and `can_edit_document` alone.** They check membership themselves, which is what keeps documents closed to admins who haven't joined.
-- **Admins who aren't members can't create documents.** A document's creator must be a member of its production, because of its foreign key. Hide "New document" until they join.
+- **Admins who aren't members can't create documents.** A document's creator must be a member of its production, because of its foreign key. They also need a role there. "New document" stays hidden until they have one.
 - **A policy picks rows, not columns.** Use column grants to choose what can change, as you did for `document`.
 - **Who can make someone an admin?** At first, only you, in Supabase. Nobody can change the `user` table from the app today, so nobody can promote themselves. If you ever allow updates to it, leave `is_admin` out of the grant.
 - **The last admin.** If you later let admins remove each other, make sure one always remains. A trigger or a database function can refuse.

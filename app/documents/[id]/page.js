@@ -23,7 +23,7 @@ import {
   useAppState,
   useCurrentPerson,
   isExec,
-  allDepartments,
+  documentDepartments,
   departmentPillStyle,
   statusPillStyle,
   privateDocAudience,
@@ -236,9 +236,7 @@ function EntryField({ column, people, value, onChange, onCommit, autoFocus }) {
 // Title, department and access, shown above the table while editing.
 function DocumentDetails({ doc, onChange }) {
   const { state } = useAppState();
-  const departments = allDepartments(state).filter((d) => d !== "All departments");
-  // A document without a department still needs its current value in the menu.
-  if (!departments.includes(doc.department)) departments.unshift(doc.department);
+  const departments = documentDepartments(state);
 
   return (
     <div className={styles.details}>

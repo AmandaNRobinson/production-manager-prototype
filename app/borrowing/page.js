@@ -5,7 +5,7 @@ import PageShell from "@/components/PageShell";
 import PageHeader from "@/components/PageHeader";
 import {
   useAppState,
-  allDepartments,
+  documentDepartments,
   borrowingSources,
   getBorrowedEntries,
   departmentPillStyle,
@@ -60,10 +60,11 @@ function sortRows(rows, sortKey, sortDir) {
 export default function BorrowingPage() {
   const { state } = useAppState();
   const { saveCell, isSaving, saveError } = useSaveCell();
+  const departmentOptions = ["All departments", ...documentDepartments(state)];
   const [department, setDepartment] = useSessionState(
     "borrowing:department",
     "All departments",
-    allDepartments(state)
+    departmentOptions
   );
   const [source, setSource] = useSessionState(
     "borrowing:source",
@@ -117,7 +118,7 @@ export default function BorrowingPage() {
           <h2>Borrowed items</h2>
           <div className={styles.headActions}>
             <select value={department} onChange={(e) => setDepartment(e.target.value)}>
-              {allDepartments(state).map((d) => (
+              {departmentOptions.map((d) => (
                 <option key={d}>{d}</option>
               ))}
             </select>
