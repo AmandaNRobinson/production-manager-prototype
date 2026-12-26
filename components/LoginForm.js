@@ -1,12 +1,18 @@
 "use client";
 import { useState } from "react";
 import { supabase } from "@/lib/supabase";
+import Captcha from "./Captcha";
 import { IconMask } from "./icons";
 import styles from "./LoginForm.module.css";
+
+// Without this, there's no CAPTCHA. It must be set before CAPTCHA protection is
+// turned on in Supabase, or nobody can log in.
+const CAPTCHA_SITE_KEY = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY;
 
 // What to say for each of Supabase's error codes. Anything else is probably the
 // connection.
 const ERROR_MESSAGES = {
+  captcha_failed: "The security check didn't work. Try again.",
   invalid_credentials: "Email or password is incorrect.",
   email_not_confirmed: "Confirm your email first, using the link we sent you.",
   anonymous_provider_disabled: "Guest access isn't open right now.",
@@ -32,6 +38,11 @@ export default function LoginForm() {
   const [message, setMessage] = useState("");
   const [isBusy, setIsBusy] = useState(false); // or a double click would make two accounts
   const [needsConfirming, setNeedsConfirming] = useState(false);
+  const [captchaToken, setCaptchaToken] = useState("");
+  const [attempt, setAttempt] = useState(0); // each one needs a new token
+
+  const isWaiting = isBusy || Boolean(CAPTCHA_SITE_KEY && !captchaToken);
+  const captcha = captchaToken ? { captchaToken } : {}; // sent with every request
 
   // Runs one of Supabase's auth requests, and shows a message if it fails.
   async function send(request) {
@@ -39,6 +50,8 @@ export default function LoginForm() {
     setMessage("");
     const { data, error } = await request;
     if (error) setMessage(messageFor(error));
+    setCaptchaToken("");
+    setAttempt((n) => n + 1);
     setIsBusy(false);
     return { data, error };
   }
@@ -46,11 +59,11 @@ export default function LoginForm() {
   function handleSubmit(e) {
     e.preventDefault(); // stop the browser reloading the page
     const fullEmail = email.includes("@") ? email : `${email}@example.com`;
-    send(supabase.auth.signInWithPassword({ email: fullEmail, password }));
+    send(supabase.auth.signInWithPassword({ email: fullEmail, password, options: captcha }));
   }
 
   function handleSignInAsGuest() {
-    send(supabase.auth.signInAnonymously());
+    send(supabase.auth.signInAnonymously({ options: captcha }));
   }
 
   async function handleRegisterAccount(e) {
@@ -60,7 +73,7 @@ export default function LoginForm() {
         email,
         password,
         // Anyone can send anything here, so the database only uses it as a name.
-        options: { data: { display_name: displayName.trim() } },
+        options: { ...captcha, data: { display_name: displayName.trim() } },
       })
     );
     // There's no session yet if they need to confirm their email.
@@ -152,7 +165,18 @@ export default function LoginForm() {
           </p>
         )}
 
-        <button className={`btn btn-primary ${styles.submit}`} disabled={isBusy}>
+        {CAPTCHA_SITE_KEY && (
+          <Captcha
+            key={attempt}
+            siteKey={CAPTCHA_SITE_KEY}
+            onToken={setCaptchaToken}
+            onError={() =>
+              setMessage("The security check couldn't run. Turn off any ad blocker, then reload.")
+            }
+          />
+        )}
+
+        <button className={`btn btn-primary ${styles.submit}`} disabled={isWaiting}>
           {isSigningUp ? "Create account" : "Log in"}
         </button>
       </form>
@@ -167,7 +191,7 @@ export default function LoginForm() {
             type="button"
             className={`btn btn-secondary ${styles.submit}`}
             onClick={handleSignInAsGuest}
-            disabled={isBusy}
+            disabled={isWaiting}
           >
             Continue as guest
           </button>

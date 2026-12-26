@@ -1602,7 +1602,7 @@ const { data, error } = await supabase.auth.signUp({
 **e. Switch it on.** In the dashboard's Authentication settings:
 
 1. **Decide about email confirmation.** Supabase's built-in email only delivers to members of your Supabase project team, so visitors would never get their confirmation. Either set up your own email provider (custom SMTP), or turn off **Confirm email**. Turning it off means people can sign up with an address that isn't theirs. That's tolerable for a demo with made-up data, but not for a real product.
-2. Turn on **CAPTCHA protection**, which Supabase recommends for guest sign-in. It applies to your normal login too, so all three forms must send the `captchaToken`. Test logging in again afterwards.
+2. **Set up the CAPTCHA** by following [the steps below](#setting-up-the-captcha), before you let anyone in.
 3. Turn on **Allow anonymous sign-ins** and test as a guest.
 4. Turn on **Allow new users to sign up** and test a new account. If guest sign-in failed in step 3, try it again now. Supabase's docs don't say whether it depends on this setting.
 
@@ -1614,6 +1614,33 @@ Guest sign-ins are limited to 30 an hour from one network address by default. A 
 - A guest can't save anything. Try it from the browser console too, not just the page.
 - A new account sees Costume measurements but not Audition notes.
 - Your original test accounts still behave as they did in the checklist.
+
+### Setting up the CAPTCHA
+
+The login page can show Cloudflare Turnstile, which often needs no puzzle. `components/Captcha.js` shows it, and `LoginForm` sends its token to Supabase with every login, guest visit and new account. It stays off until you set a site key.
+
+**Follow the steps in this order.** Once CAPTCHA protection is on in Supabase, every login needs a token, including yours. If the site doesn't have its key by then, nobody can log in.
+
+1. **Make a widget.** In the Cloudflare dashboard, create a free Turnstile widget. Add your live site's address and `localhost` as its hostnames. You get two keys:
+
+   | Key | Where it goes |
+   |---|---|
+   | Site key (public) | `NEXT_PUBLIC_TURNSTILE_SITE_KEY`, in the next two steps |
+   | Secret key | Only in Supabase, in step 4. Never in the project |
+
+2. **On your computer,** add the site key to `.env.local`, then restart `npm run dev`. The check should appear on the login page, and logging in should still work.
+3. **On the live site,** add the same variable to your Vercel project's environment variables, then deploy again. `NEXT_PUBLIC_` values are only read while the app is being built. Check that it appears there too.
+4. **In Supabase,** open the Authentication settings and find **Bot and Abuse Protection**. Turn on **Enable CAPTCHA protection**, choose Turnstile, paste the secret key and save.
+5. **Log in again** on your computer and on the live site.
+
+If you get locked out, turn CAPTCHA protection off again in Supabase. That doesn't need the app.
+
+- **Each token works once and expires after five minutes.** The form gets a new one after every attempt by giving `Captcha` a new `key`, which makes React start it again.
+- **To try it without a widget,** use Cloudflare's test site keys: `1x00000000000000000000AA` always passes and `2x00000000000000000000AB` always fails. Don't use them on the live site.
+
+More: [Supabase's CAPTCHA guide](https://supabase.com/docs/guides/auth/auth-captcha) and [Cloudflare's test keys](https://developers.cloudflare.com/turnstile/troubleshooting/testing/).
+
+---
 
 **To close the demo,** turn off both sign-up settings. That stops new visitors, but existing accounts and guests can still use the app until you delete them.
 
