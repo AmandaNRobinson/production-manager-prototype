@@ -1,0 +1,78 @@
+.page {
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+}
+
+.panel {
+  width: 380px;
+  max-width: 100%;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-card);
+  padding: 32px 28px;
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-family: var(--font-title);
+  font-size: 19px;
+  font-weight: 600;
+  margin-bottom: 24px;
+}
+
+.brandMark {
+  width: 32px;
+  height: 32px;
+  border-radius: var(--radius-sm);
+  background: var(--primary);
+  color: white;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.panel h1 {
+  font-size: 26px;
+}
+
+.subtitle {
+  margin: 4px 0 20px;
+  font-size: 14px;
+  color: var(--ink-soft);
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-bottom: 14px;
+}
+
+.field label {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--ink-soft);
+}
+
+.error {
+  margin: 0 0 14px;
+  padding: 10px 12px;
+  background: #fbe3e1;
+  border: 1.5px solid var(--coral);
+  border-radius: var(--radius-sm);
+  color: #8f2f27;
+  font-size: 13px;
+}
+
+.submit {
+  width: 100%;
+  justify-content: center;
+  margin-top: 6px;
+}

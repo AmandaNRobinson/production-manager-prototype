@@ -210,11 +210,11 @@ The empty list catches everyone. RLS doesn't complain about rows you can't see. 
 
 ## 4. Login
 
-> **Your turn.** The dashboard steps are complete, but the code is only an outline. Before moving on, write:
+> **Your turn.** The dashboard steps are complete, and so is `AuthGate.js`. The other two pieces show only the important call. Before moving on, write:
 >
-> - `components/AuthGate.js`, using the outline below, and wrap the app in it
 > - `components/LoginForm.js`, with email, password and an error message
-> - A log out button
+> - `components/AuthGate.js`, and wrap the app in it
+> - A log out button in `components/UserMenu.js`
 
 **In the dashboard, under Authentication:**
 
@@ -227,49 +227,89 @@ The empty list catches everyone. RLS doesn't complain about rows you can't see. 
 - Password reset emails won't work. If you forget a password, delete the account, create it again, and redo its link from section 5.
 - If Supabase refuses `example.com`, use a made-up address on a domain you own.
 
-To let people type just `peacock`, have the login form fill in the rest:
+### The three pieces in the app
 
-```js
-const email = login.includes("@") ? login : `${login}@example.com`;
-```
+Each piece has its own file and its own Supabase call. Don't put the calls together in one file, because they run at different times:
 
-**In the app,** you need three calls:
+| File | Its job | Its Supabase call | When the call runs |
+|---|---|---|---|
+| `components/LoginForm.js` | Ask for the email and password | `signInWithPassword` | When the form is submitted |
+| `components/AuthGate.js` | Show the login form or the app | `onAuthStateChange` | Once, when the page opens |
+| `components/UserMenu.js` | Let people leave, from the menu on the user icon | `signOut` | When the button is clicked |
 
-```js
-// Sign in
-const { error } = await supabase.auth.signInWithPassword({ email, password });
+All three files need `"use client";` as their first line and `import { supabase } from "@/lib/supabase";`.
 
-// Sign out
-await supabase.auth.signOut();
+**Keep every call inside a function.** Code outside a component runs as soon as the file loads. A `signOut()` there would log people out every time they opened the page.
 
-// Find out who is signed in, now and whenever it changes
-const { data } = supabase.auth.onAuthStateChange((event, session) => {
-  setSession(session); // null when signed out
-});
-```
-
-`onAuthStateChange` also runs once when you subscribe, with the saved session if there is one. That's what keeps people logged in after a reload.
-
-A good shape is one component, say `components/AuthGate.js`, wrapped around the app in `app/layout.js`:
+**1. `components/LoginForm.js`.** This goes inside the component, and the form uses it as `onSubmit={handleSubmit}`:
 
 ```jsx
-const [session, setSession] = useState(undefined); // undefined means "still checking"
-
-useEffect(() => {
-  const { data } = supabase.auth.onAuthStateChange((_event, session) => setSession(session));
-  return () => data.subscription.unsubscribe();
-}, []);
-
-if (session === undefined) return <p>Loading…</p>;
-if (session === null) return <LoginForm />;
-return children;
+async function handleSubmit(e) {
+  e.preventDefault(); // stop the browser reloading the page
+  const { error } = await supabase.auth.signInWithPassword({ email, password });
+  if (error) setMessage("Email or password is incorrect.");
+}
 ```
+
+`email`, `password` and `message` are `useState` values in the same component. Nothing needs to happen on success, because the gate notices the new session by itself.
+
+To let people type just `peacock`, add this at the start of `handleSubmit`, and use `type="text"` for the input. A `type="email"` input refuses anything without an `@`.
+
+```js
+const fullEmail = email.includes("@") ? email : `${email}@example.com`;
+```
+
+Then pass `email: fullEmail` to `signInWithPassword`.
+
+**2. `components/AuthGate.js`.** This is the whole file:
+
+```jsx
+"use client";
+import { useEffect, useState } from "react";
+import { supabase } from "@/lib/supabase";
+import LoginForm from "./LoginForm";
+
+export default function AuthGate({ children }) {
+  const [session, setSession] = useState(undefined); // undefined means "still checking"
+
+  useEffect(() => {
+    const { data } = supabase.auth.onAuthStateChange((_event, session) => setSession(session));
+    return () => data.subscription.unsubscribe();
+  }, []);
+
+  if (session === undefined) return <p>Loading…</p>;
+  if (session === null) return <LoginForm />;
+  return children;
+}
+```
+
+- `onAuthStateChange` asks Supabase to call `setSession` whenever someone logs in or out. It also runs once at the start with the saved session, if there is one. That's what keeps people logged in after a reload.
+- `children` is whatever sits between `<AuthGate>` and `</AuthGate>`, which will be your whole app.
+
+**3. `app/layout.js`.** Import the gate and wrap the app in it. Keep it *outside* `AppStateProvider`, so logging out also clears the app's data:
+
+```jsx
+<AuthGate>
+  <AppStateProvider>{/* everything already in here */}</AppStateProvider>
+</AuthGate>
+```
+
+**4. `components/UserMenu.js`.** The menu's Log out button runs this:
+
+```jsx
+async function handleLogOut() {
+  const { error } = await supabase.auth.signOut();
+  if (error) window.alert("Couldn't log you out. Check your connection and try again.");
+}
+```
+
+### Good habits
 
 - **Keep the callback simple.** Only set state in it. Load data in a separate `useEffect` that depends on `session?.user.id`. The library's own notes warn that async work in the callback can get stuck in some cases.
 - **Use one vague message for failed logins**, such as "Email or password is incorrect."
 - The gate improves the experience, but it doesn't protect data. RLS does.
 
-**Check it worked:** sign in, reload and confirm you're still signed in. Then try the department query from section 3.
+**Check it worked:** a wrong password shows your message, and the right one shows the app. Reload and confirm you're still signed in, then log out and see the form again. Next, try the department query from section 3.
 
 ---
 
@@ -338,7 +378,7 @@ The current person is `state.currentPersonId`, and everything reads it through `
 | File | What to change |
 |---|---|
 | `lib/state.js` | Load `people` from Supabase, set the current person from the session, and remove `SET_CURRENT_PERSON` |
-| `components/TopBar.js` | Replace the "Viewing as" dropdown with the person's role and a log out button |
+| `components/TopBar.js` | Replace the "Viewing as" dropdown with the person's role |
 | `app/settings/page.js` | Remove the Role and Person dropdowns |
 | `app/documents/[id]/page.js` | Reword the access message that mentions "Viewing as" |
 | `README.md` | Update the evaluation tasks and the "What's shallow" section |

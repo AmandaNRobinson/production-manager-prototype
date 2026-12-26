@@ -79,19 +79,6 @@
   font-size: 16px;
 }
 
-.avatar {
-  width: 36px;
-  height: 36px;
-  border-radius: 999px;
-  background: var(--plum);
-  color: white;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-weight: 700;
-  font-size: 13px;
-}
-
 /* Phones: drop the breadcrumb (the page title sits just below) and hide the
    "Viewing as" text visually, keeping it available to screen readers. */
 @media (max-width: 600px) {
@@ -128,8 +115,7 @@
     text-overflow: ellipsis;
   }
 
-  .bell,
-  .avatar {
+  .bell {
     flex-shrink: 0;
   }
 }

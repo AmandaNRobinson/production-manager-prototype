@@ -1,17 +1,9 @@
 "use client";
 
-import Link from "next/link";
 import { useAppState, useCurrentPerson } from "@/lib/state";
 import { IconBell, IconBars } from "./icons";
+import UserMenu from "./UserMenu";
 import styles from "./TopBar.module.css";
-
-function initials(name) {
-  return name
-    .split(" ")
-    .map((part) => part[0])
-    .join("")
-    .toUpperCase();
-}
 
 export default function TopBar({ page }) {
   const { state, dispatch } = useAppState();
@@ -56,9 +48,7 @@ export default function TopBar({ page }) {
         <div className={styles.bell} title="Notifications">
           <IconBell width={17} height={17} />
         </div>
-        <Link href="/settings" className={styles.avatar} title={`${currentPerson.name} · My settings`}>
-          {initials(currentPerson.name)}
-        </Link>
+        <UserMenu name={currentPerson.name} />
       </div>
     </header>
   );
