@@ -526,14 +526,22 @@ Functions you call from the app go in `production_manager`, since that schema is
 
 ## 9. Private documents
 
-> **Your turn.** `can_view_document` and two read policies are complete. Before loading documents, add the read policies for `document_row`, `document_column` and `document_department`. Before saving, write `can_edit_document` and the write policies.
->
-> `can_view_document` doesn't cover the two share tables. Add them when you build sharing.
+> **Your turn.** `can_view_document` and the read policies for documents, cells and shares are complete. Before loading documents, add the read policies for `document_row`, `document_column` and `document_department`. Before saving, write `can_edit_document` and the write policies.
 
-`canViewDocument()` in `lib/state.js` holds today's rule: anyone can see a shared document, but only its department and Exec can see a private one. That runs in the browser, so it hides documents without protecting them. This is the same rule in the database:
+`canViewDocument()` in `lib/state.js` holds today's rule: anyone can see a shared document, but only its department and Exec can see a private one. That runs in the browser, so it hides documents without protecting them.
+
+The database version below follows the same rule and adds your two share tables. First, give `document_user_share` a permission, like `document_department_share` has:
 
 ```sql
-create function private.can_view_document(p_document_id bigint)
+alter table production_manager.document_user_share
+  add column permission text not null default 'view'
+    check (permission in ('view', 'edit'));
+```
+
+Then create the function and policies:
+
+```sql
+create or replace function private.can_view_document(p_document_id bigint)
 returns boolean
 language sql stable security definer
 set search_path = ''
@@ -548,10 +556,18 @@ as $$
       and (
         d.public_permission <> 'none'
         or d.creator_id = m.user_id
+        -- Shared with this person
+        or exists (
+          select 1
+          from production_manager.document_user_share us
+          where us.document_id = d.id and us.user_id = m.user_id
+        )
+        -- Through one of this person's roles
         or exists (
           select 1
           from production_manager."position" p
           join production_manager.role r on r.id = p.role_id
+          join production_manager.rank k on k.id = r.rank_id
           join production_manager.department dep on dep.id = r.department_id
           where p.user_id = m.user_id
             and p.production_id = d.production_id
@@ -560,6 +576,16 @@ as $$
               or exists (
                 select 1 from production_manager.document_department dd
                 where dd.document_id = d.id and dd.department_id = dep.id
+              )
+              -- Shared with the department, at this rank or above
+              or exists (
+                select 1
+                from production_manager.document_department_share ds
+                left join production_manager.rank min_rank on min_rank.id = ds.rank_id
+                where ds.document_id = d.id
+                  and ds.department_id = dep.id
+                  and ds.permission <> 'none'
+                  and (ds.rank_id is null or k.rank_level >= min_rank.rank_level)
               )
             )
         )
@@ -580,7 +606,21 @@ using (
 create policy "Read cells of documents you can view"
 on production_manager.document_cell for select to authenticated
 using (private.can_view_document(document_id));
+
+create policy "Read department shares of documents you can view"
+on production_manager.document_department_share for select to authenticated
+using (private.can_view_document(document_id));
+
+create policy "Read user shares of documents you can view"
+on production_manager.document_user_share for select to authenticated
+using (private.can_view_document(document_id));
 ```
+
+**How sharing works**
+
+- **With a department:** `rank_id` is a minimum, so that rank and anyone above it in the department get access. Blank means the whole department.
+- **With one person:** a row in `document_user_share` gives them access whatever their role.
+- **`view` or `edit`:** both allow reading. In `can_edit_document`, count a share only if its `permission` is `edit`.
 
 **What's left for you:** the same read policy for `document_row`, `document_column` and `document_department`, then a `can_edit_document` function for the write policies. Forgetting `document_cell` would leave private contents readable even with the document itself hidden.
 
@@ -735,14 +775,14 @@ The app already asks for confirmation in two places: `deleteRow` in `app/documen
 
 ## 11. Schema decisions to make
 
-> **Decide.** 1 and 2 are decided: run their SQL before loading documents. Settle 3 to 7 before saving. Sharing (4) can wait until you build it.
+> **Decide.** 1 and 2 are decided: run their SQL before loading documents. 4 is decided too, with its SQL in section 9. Settle the rest before saving.
 
 There isn't one right answer to most of these.
 
 1. **How will the app recognize special columns?** *Decided: a `field_key` column.* See [Special columns](#special-columns) below.
 2. **Where do tracker-only values go?** *Decided: nowhere new.* The responsible person is worked out from roles, and the dates come from the document's own columns. See [Tracker values](#tracker-values) below.
 3. **Are you happy with how far deletes spread?** Your foreign keys mostly use `on delete cascade`. Deleting a document also deletes its columns, rows and cells, which is handy. But cascades spread: deleting a person removes their production memberships, and with them **every document they created**. You may prefer to block that.
-4. **What can `document_user_share` do?** Unlike `document_department_share`, it has no `permission` column. Either treat it as view-only or add one.
+4. **What can `document_user_share` do?** *Decided: view or edit.* It gets a `permission` column, like `document_department_share`. The SQL is in [section 9](#9-private-documents).
 5. **Which permission values are allowed?** You chose `none`, `view` and `edit`. A `check` constraint stops typos:
 
    ```sql
@@ -751,7 +791,7 @@ There isn't one right answer to most of these.
      check (public_permission in ('none', 'view', 'edit'));
    ```
 
-6. **Who can delete or rename?** Today, anyone who can see a document can do both. You may want a stricter rule than for editing cells.
+6. **Who can delete or rename?** *Decided: anyone who can edit the document.* Use `can_edit_document` in both the update and delete policies on `document`.
 7. **What keeps `last_edited` current?** Its default only applies when a document is created. Update it in your save functions or with a trigger.
 
 ### Special columns
@@ -1039,7 +1079,7 @@ Guest sign-ins are limited to 30 an hour from one network address by default. A 
 7. Run the SQL for special columns and tracker values (section 11, items 1 and 2). *Decided.*
 8. Add the read policies for documents and test them as three people (section 9).
 9. Load documents into the app (section 7).
-10. Settle the remaining decisions (section 11, items 3 to 7).
+10. Settle the remaining decisions (section 11, items 3, 5 and 7).
 11. Write `can_edit_document` and the write policies (section 9).
 12. Save cell edits, then the other actions (section 8).
 13. Add links between documents (section 10).
