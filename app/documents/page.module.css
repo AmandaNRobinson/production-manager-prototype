@@ -105,7 +105,7 @@
   width: 30px;
   height: 30px;
   border-radius: var(--radius-sm);
-  border: 1.5px solid var(--border);
+  border: 1.5px solid var(--border-control);
   background: var(--surface);
   color: var(--ink-soft);
   display: flex;

@@ -30,7 +30,7 @@
   width: 28px;
   height: 28px;
   flex-shrink: 0;
-  border: 1.5px solid var(--border);
+  border: 1.5px solid var(--border-control);
   background: var(--surface);
   color: var(--ink-soft);
   border-radius: var(--radius-sm);

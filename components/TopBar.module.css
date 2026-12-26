@@ -14,7 +14,7 @@
   justify-content: center;
   width: 36px;
   height: 36px;
-  border: 1.5px solid var(--border);
+  border: 1.5px solid var(--border-control);
   background: var(--surface);
   color: var(--ink);
   border-radius: var(--radius-sm);
@@ -85,7 +85,7 @@
   width: 36px;
   height: 36px;
   border-radius: 999px;
-  border: 1.5px solid var(--border);
+  border: 1.5px solid var(--border-control);
   background: var(--surface);
   display: flex;
   align-items: center;

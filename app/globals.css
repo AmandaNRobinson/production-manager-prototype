@@ -5,19 +5,21 @@
   --surface: #ffffff;
   --surface-sunken: #f6eee4;
   --border: #e8ddce;
+  /* Darker outline for things people click or type in (3:1 contrast). */
+  --border-control: #8f816d;
 
   --primary: #5b5f97;
   --primary-dark: #474a79;
   --coral: #f07167;
-  --coral-dark: #d85a50;
+  --coral-dark: #be352a;
   --amber: #ffc145;
-  --amber-dark: #a8720f;
-  --sage: #6e9887;
+  --amber-dark: #91620d;
+  --sage: #648d7d;
   --sage-dark: #3f6b5b;
   --plum: #573d5c;
-  --gold-dark: #8a6d10;
+  --gold-dark: #84680f;
   --priority-low: #2f6fa8;
-  --priority-medium: #d9790e;
+  --priority-medium: #af610b;
 
   --radius-sm: 8px;
   --radius-md: 12px;
@@ -95,7 +97,7 @@ a {
 .btn-secondary {
   background: var(--surface);
   color: var(--ink);
-  border: 1.5px solid var(--border);
+  border: 1.5px solid var(--border-control);
 }
 
 .btn-secondary:hover {
@@ -119,7 +121,7 @@ a {
 input,
 textarea {
   font-family: var(--font-body);
-  border: 1.5px solid var(--border);
+  border: 1.5px solid var(--border-control);
   border-radius: var(--radius-sm);
   padding: 8px 12px;
   font-size: 14px;
@@ -129,7 +131,7 @@ textarea {
 
 select {
   font-family: var(--font-body);
-  border: 1.5px solid var(--border);
+  border: 1.5px solid var(--border-control);
   border-radius: var(--radius-sm);
   padding: 8px 34px 8px 12px;
   font-size: 14px;
