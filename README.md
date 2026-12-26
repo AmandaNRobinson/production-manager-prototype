@@ -75,10 +75,10 @@ White** (Lighting Designer).
 4. Click **Create document** — you land on the new document's page,
    ready to edit.
 5. Click the **plus** under the last row, fill in the cells, then press
-   Enter or click the check. Repeat for more pieces, then click **Done**.
+   Enter or click the check. Repeat for more pieces, then click **Save**.
    To change a document later, click **Edit** on its page or the pencil in
-   the documents list, then click a cell (it saves when you click away or
-   press Enter).
+   the documents list. Nothing is saved until you click **Save**, and
+   **Cancel** discards your changes.
 
 **2. Review upcoming tasks on your to-do list**
 1. Open **To-do list** in the sidebar — it defaults to your own tasks,
@@ -188,11 +188,10 @@ spec I wrote up front. Roughly:
   department too, matching the Calendar and To-do list (Exec still
   defaults to "All departments").
 - Private documents: any document can be marked private to its own
-  department (and Exec), for sensitive information like costume
+  department (and Exec, and whoever created it), for sensitive information like costume
   measurements or audition notes that shouldn't be visible to every
   department. A private document is hidden from the Documents list, the
-  Overview page, and the Borrowing tracker for anyone outside that
-  department/Exec, and opening its URL directly shows an access-denied
+  Overview page, and the Borrowing tracker for anyone else, and opening its URL directly shows an access-denied
   message instead of its contents.
 
 **Decisions Claude made (within that direction):**
@@ -209,7 +208,7 @@ spec I wrote up front. Roughly:
 - The specific implementation of each interactive flow (how the room-conflict
   check works, how the borrowing tracker filters, the edit/delete
   confirmation flow, how clicking a document cell while editing swaps it for an input or
-  select and saves on blur/Enter, etc.) and all component/file structure.
+  select, etc.) and all component/file structure.
 - Using a fixed simulated "today" (`TODAY` in `lib/state.js`, currently
   December 2, 2026) instead of the real device clock for the Calendar's
   default month and "Today" marker. The real date would only line up with
@@ -232,15 +231,10 @@ spec I wrote up front. Roughly:
 This is a prototype for a moderated usability study, not a real product. A
 few things intentionally don't work the way a real app would:
 
-- **Most changes aren't saved yet.** Login, people, roles, and documents come
-  from Supabase, and the database decides which private documents each person
-  can see. Editing a document's cells (including from the borrowing tracker),
-  adding rows and columns, and deleting rows and documents are saved there
-  too. Creating a document, and changing its title, department, or privacy,
-  aren't saved yet. Until they are, nothing inside a newly created document
-  can be changed, and it can't be deleted. Events and to-dos are still sample
-  data in memory (React state). Anything unsaved resets on a full page reload
-  or a log out.
+- **Events and to-dos aren't saved.** They're sample data in memory (React
+  state), so changes to them reset on a full page reload or a log out. Login,
+  people, roles, and documents come from Supabase, and the database decides who
+  can see and change each document. Every change to a document is saved there.
 - **Notifications are decorative.** The bell icon in the top bar doesn't open
   a real notification list.
 - **No real-time sync or multi-user testing.** Everything runs in one
@@ -290,13 +284,13 @@ few things intentionally don't work the way a real app would:
 - **Documents** — filterable list by department; create a document by
   picking a kind (Piece list / Build list / Notes), each with its own
   default columns that can be renamed, removed, or added to before
-  creation (and more columns later); mark a document private to its own
-  department (+ Exec); edit or delete a document; a per-document page that opens
+  creation (and more columns later); choose whether everyone else can
+  edit it, view it, or neither; edit or delete a document; a per-document page that opens
   for viewing (click a cell or heading to sort by its column, and again to
   flip the order), with an **Edit** button for changing the title,
-  department, and privacy, editing cells (click a cell → input/select,
-  saves on blur or Enter), deleting rows, and adding rows and columns with
-  the plus at the end of each.
+  department, and access, editing cells (click a cell → input/select),
+  deleting rows, and adding rows and columns with the plus at the end of
+  each. **Save** saves all of it at once, and **Cancel** discards it.
 - **Borrowing tracker** — a live, read-only view computed from every
   document's entries with status Confirmed, In hand, or Returned; filter
   by department, source, and status; sort by any column, with Department
@@ -309,8 +303,9 @@ few things intentionally don't work the way a real app would:
   filters, to-do groupings, and document visibility match the signed-in
   person's roles, and someone with several roles gets the access of all of
   them. My settings shows your name and roles.
-- **Private documents** — any document can be scoped to its own
-  department (+ Exec); it's hidden from the Documents list, Overview, and
+- **Document access** — each document gives the rest of the production None,
+  View, or Edit access, while its creator, its department, and Exec can always
+  edit. With View, the editing controls are hidden. With None, it's hidden from the Documents list, Overview, and
   Borrowing tracker for anyone else, and opening its URL directly shows an
   access-denied message instead of its contents.
 - **Shared chrome** — a sidebar that collapses behind a hamburger menu
@@ -349,10 +344,17 @@ components/
 lib/
   supabase.js          The shared Supabase connection
   people.js            Loads people and their roles from Supabase
-  documents.js         Loads documents and departments from Supabase
+  documents.js         Loads and saves documents in Supabase
+  useSaveCell.js, useDelete.js, useSaveDocument.js
+                       Hooks that save a change, then update the page
+  documentChanges.js   Works out what changed while editing a document
+  useWarnBeforeLeaving.js  Asks before unsaved changes are lost
   state.js             All shared state: seed data, the reducer, and
                         every selector/helper (department colors, default
                         filters, the borrowing-tracker computation, etc.)
+
+supabase/              The backend: SQL for the tables, access rules,
+                        functions, and sample data (see its README)
 ```
 
 ## Tech stack

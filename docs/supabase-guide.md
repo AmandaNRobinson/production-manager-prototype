@@ -39,6 +39,7 @@ You designed the tables. These pieces were added around them. No page uses Supab
 | `lib/supabase.js` | Creates the one connection the whole app shares |
 | `.env.example` | Shows which settings the app needs, without real values |
 | `.gitignore` | Keeps your real settings out of Git |
+| `supabase/` | All the SQL that sets up the database. Its [README](../supabase/README.md) gives the order to run it in |
 | `supabase/seed.sql` | Fills your tables with the sample data |
 
 ### Installing the library
@@ -178,7 +179,7 @@ Read it as: *on this table, for this action, for this role, allow rows where thi
 
 **Check it worked:** the new policy should appear under your `department` table in the dashboard's Authentication policies page. Section 3 tests it for real.
 
-Save the SQL you run in files, such as `supabase/01_access.sql`. You'll want a record of it.
+Save the SQL you run in files, so you have a record and can rebuild the database. All the SQL this guide has led to is in the `supabase/` folder.
 
 ---
 
@@ -447,7 +448,7 @@ const { data, error } = await supabase.from("document").select(`
 **The conversion.** `toDocument()` turns that into the shape the pages already used, so they barely had to change:
 
 ```js
-{ id, creatorId, title, department, kind, visibility, columns: [{ key, label }], entries: [{ id, [key]: value }] }
+{ id, creatorId, title, department, kind, publicPermission, canEdit, columns: [{ key, label }], entries: [{ id, [key]: value }] }
 ```
 
 The main job is turning cells into entries. A cell only knows its `column_id`, so the code first makes a lookup from column id to key. Each cell then fills in one value of its row's entry.
@@ -463,7 +464,7 @@ The main job is turning cells into entries. A cell only knows its `column_id`, s
 
 **What to know**
 
-- **Changes still aren't saved.** Editing works on screen, but a reload brings back what's in the database. Section 8 fixes that.
+- **Loading is only half of it.** Section 8 covers saving changes back to the database.
 - **One department per document.** Your schema allows several, but the app shows only the first by name.
 
 **Check it worked:** sign in as Mrs. Peacock. Documents should list 6 documents under "All departments", without the audition notes. If they appear with no columns or rows, the read policies on `document_column`, `document_row` or `document_cell` are missing. If you see "Something went wrong", the browser console has the reason. "column document_column.field_key does not exist" means section 11's SQL hasn't been run.
@@ -472,23 +473,16 @@ The main job is turning cells into entries. A cell only knows its `column_id`, s
 
 ## 8. Saving changes
 
-> **Your turn, using the finished ones as patterns.** Everything inside a document now saves, and so does deleting one. Before moving on:
->
-> - Check that your database has `can_edit_document` and the write policies and grants
-> - Run the `add_row` SQL below
-> - Write the other two actions in the table below, each with an error message for when it fails
+> **Done in the app.** Every document change now saves. Your database needs `can_edit_document`, the write policies and grants, and the three functions in this section: `create_document`, `save_document` and `can_edit`. Use the examples as patterns for events and to-dos, which are still only in memory.
 
 These are the document actions in the `lib/state.js` reducer and the tables they affect:
 
 | Action | Tables |
 |---|---|
-| `ADD_DOCUMENT` | `document`, `document_department`, `document_column` |
-| `UPDATE_DOCUMENT` | `document`, and `document_department` if the department changes |
+| `ADD_DOCUMENT` (done) | `document`, `document_department`, `document_column` |
+| `UPDATE_DOCUMENT` (done) | Any of the document tables, depending on what changed |
 | `DELETE_DOCUMENT` (done) | `document` (your cascades remove its contents) |
-| `ADD_COLUMN` (done) | `document_column` |
-| `ADD_ENTRY` (done) | `document_row`, `document_cell` |
-| `UPDATE_ENTRY` (done) | `document_cell` |
-| `DELETE_ENTRY` (done) | `document_row` (your cascades remove its cells) |
+| `UPDATE_ENTRY` (done) | `document_cell`, from the borrowing tracker |
 
 A reducer can't wait for a network request. So save first, then dispatch what changed.
 
@@ -518,7 +512,7 @@ export async function saveCell({ productionId, documentId, rowId, columnId, valu
 - It needs `insert` and `update` grants on `document_cell`, with a policy for each.
 - The column's database id comes from `toDocument()`, which now keeps it as `id` next to `key` and `label`.
 
-**2. The hook** is `useSaveCell` in `lib/useSaveCell.js`. It joins the request to the app, and both pages share it. Without the details, it does this:
+**2. The hook** is `useSaveCell` in `lib/useSaveCell.js`. It joins the request to the app. Without the details, it does this:
 
 ```js
 setSaveError("");
@@ -532,24 +526,24 @@ try {
 
 It also skips the request if the value didn't change, and gives a different message for error code `42501`, which means the person doesn't have permission.
 
-**3. The page** calls `saveCell(documentId, entryId, key, value)` where it used to call `dispatch`. It shows "Saving…" while `isSaving(entryId, key)` is true, and `saveError` in a paragraph with the `error-message` class.
+**3. The page** is the borrowing tracker. It calls `saveCell(documentId, entryId, key, value)` where it used to call `dispatch`. It shows "Saving…" while `isSaving(entryId, key)` is true, and `saveError` in a paragraph with the `error-message` class.
 
-**Second example: deleting.** `deleteRow` and `deleteDocument` in `lib/documents.js` are nearly identical:
+**Second example: deleting a document.** This is `deleteDocument` in `lib/documents.js`:
 
 ```js
 const { data, error } = await supabase
-  .from("document_row")
+  .from("document")
   .delete()
-  .eq("id", rowId)   // which row to delete
-  .select("id");     // return what was deleted, so it can be checked
+  .eq("id", documentId) // which document to delete
+  .select("id");        // return what was deleted, so it can be checked
 if (error) throw error;
 return data.length > 0;
 ```
 
-- **Always filter a delete.** `.eq("id", rowId)` means "where id equals rowId". Without a filter, a delete applies to every row the person can edit.
-- **A blocked delete isn't an error.** Saving a cell you can't edit gives error `42501`, but a delete just finds nothing to remove. So these return `false`, and the message says the person may not have permission.
-- **You only delete the parent.** `on delete cascade` removes a row's cells, and a document's columns, rows, cells and shares. Those cascades aren't stopped by the policies on the other tables.
-- `useDelete` in `lib/useDelete.js` is the hook. Both deletes share one `run` function, since only the request and the dispatched action differ.
+- **Always filter a delete.** `.eq("id", documentId)` means "where id equals documentId". Without a filter, a delete applies to every document the person can edit.
+- **A blocked delete isn't an error.** Saving a cell you can't edit gives error `42501`, but a delete just finds nothing to remove. So this returns `false`, and the message says the person may not have permission.
+- **You only delete the parent.** `on delete cascade` removes a document's columns, rows, cells and shares. Those cascades aren't stopped by the policies on the other tables.
+- `useDelete` in `lib/useDelete.js` is the hook.
 
 To check your cascades, run this. Every row should say `CASCADE`:
 
@@ -564,74 +558,234 @@ where contype = 'f'
 order by 1, 2;
 ```
 
-**Third example: adding a column.** `addColumn` in `lib/documents.js` inserts one row into `document_column`, one position after the last column.
-
-- **`.select(...).single()`** returns the new column as one object, including the id the database made.
-- `field_key` stays blank, because only the app's special columns have one. The app then uses `col-<id>` as the key.
-
-**Fourth example: adding a row.** This changes two tables, `document_row` and `document_cell`. Separate requests could leave you with half a row if the second one failed. A database function succeeds or fails as a whole, so run this in the SQL Editor:
+**Third example: creating a document.** This changes three tables. Separate requests could leave you with half a document if one failed. A database function succeeds or fails as a whole, so run this in the SQL Editor:
 
 ```sql
--- Adds a row and its cells together. p_values holds the text for each column,
--- by column id: {"1": "Wool coat", "2": "1"}
-create or replace function production_manager.add_row(p_document_id bigint, p_values jsonb)
+-- Creates a document with its department and columns.
+-- p_columns is a list in order: [{"title": "Piece", "field_key": "piece"}, ...]
+create or replace function production_manager.create_document(
+  p_production_id bigint,
+  p_name text,
+  p_document_type text,
+  p_public_permission text,
+  p_department text,
+  p_columns jsonb
+)
 returns bigint
+language plpgsql
+security invoker
+set search_path = ''
+as $$
+declare
+  v_document_id bigint;
+begin
+  insert into production_manager.document
+    (production_id, creator_id, name, document_type, public_permission)
+  values (
+    p_production_id, private.current_user_id(), p_name, p_document_type, p_public_permission
+  )
+  returning id into v_document_id;
+
+  insert into production_manager.document_department (production_id, document_id, department_id)
+  select p_production_id, v_document_id, pd.department_id
+  from production_manager.production_department pd
+  join production_manager.department d on d.id = pd.department_id
+  where pd.production_id = p_production_id and d.department_name = p_department;
+  if not found then
+    raise exception 'No department called % in this production', p_department;
+  end if;
+
+  insert into production_manager.document_column
+    (production_id, document_id, column_title, field_key, position)
+  select p_production_id, v_document_id, c.value ->> 'title', c.value ->> 'field_key', c.position
+  from jsonb_array_elements(p_columns) with ordinality as c (value, position);
+
+  return v_document_id;
+end;
+$$;
+
+revoke execute on function
+  production_manager.create_document(bigint, text, text, text, text, jsonb)
+from public;
+grant execute on function
+  production_manager.create_document(bigint, text, text, text, text, jsonb)
+to authenticated;
+```
+
+The app calls it with `rpc`, and gets back whatever the function returns:
+
+```js
+const { data, error } = await supabase.rpc("create_document", {
+  p_production_id: productionId,
+  p_name: title,
+  // ...and the rest, named exactly as they are in the SQL
+});
+```
+
+If the browser console says it "Could not find the function", the SQL hasn't been run yet, or a name in the `rpc` call doesn't match.
+
+- **The database fills in `creator_id`** from the login, so the app never sends it.
+- **Creating takes two requests.** `createDocument` returns the new id, then `loadDocument` loads the document back, because the app needs its columns' ids. If only the second fails, the message says to reload, since trying again would make a duplicate.
+- **Suggested columns save their `field_key`,** even if they're renamed. That's how the app still recognizes "Status" when it's called something else.
+- **`public_permission` is for everyone else.** `none`, `view` or `edit` decides what the rest of the production can do. The creator, the document's department and Exec can always edit, because `can_edit_document` checks for them separately.
+- **It ignores a second click while saving,** or you'd get two documents. The hook uses `useRef` for this, because state doesn't change until React redraws the page.
+
+The hook is `useCreateDocument` in `lib/useSaveDocument.js`.
+
+**Fourth example: Save and Cancel.** While someone edits a document, the page changes a *draft*, which is a copy that only exists in the browser. Cancel throws the draft away, so there's nothing to undo in the database. Save sends everything that changed to one function:
+
+```sql
+-- Saves everything changed while editing a document, or nothing if any part
+-- fails. p_changes has only what changed, and every part is optional:
+--   {"name": "Props", "public_permission": "view",
+--    "department": {"from": "Props", "to": "Scenic"},
+--    "deleted_rows": ["4"],
+--    "new_columns": [{"id": "new-1", "title": "Notes"}],
+--    "new_rows": ["new-2"],
+--    "cells": [{"row": "new-2", "column": "new-1", "value": "Fragile"}]}
+create or replace function production_manager.save_document(p_document_id bigint, p_changes jsonb)
+returns void
 language plpgsql
 security invoker -- run as the person calling it, so the policies still apply
 set search_path = ''
 as $$
 declare
   v_production_id bigint;
-  v_row_id bigint;
+  v_item jsonb;
+  v_id bigint;
+  v_real_ids jsonb := '{}'; -- temporary id -> real id, for new rows and columns
+  v_updated int;
 begin
+  -- The policies would block the changes anyway, but some of them silently.
+  if private.can_edit_document(p_document_id) is not true then
+    raise exception 'You can''t edit this document' using errcode = '42501';
+  end if;
+
   select production_id into v_production_id
   from production_manager.document
   where id = p_document_id;
 
-  insert into production_manager.document_row (production_id, document_id, position)
-  values (
-    v_production_id,
-    p_document_id,
-    (select coalesce(max(position), 0) + 1
-     from production_manager.document_row
-     where document_id = p_document_id)
-  )
-  returning id into v_row_id;
+  delete from production_manager.document_row
+  where document_id = p_document_id
+    and id in (select value::bigint from jsonb_array_elements_text(p_changes -> 'deleted_rows'));
+
+  for v_item in select value from jsonb_array_elements(p_changes -> 'new_columns') loop
+    insert into production_manager.document_column
+      (production_id, document_id, column_title, position)
+    values (
+      v_production_id, p_document_id, v_item ->> 'title',
+      (select coalesce(max(position), 0) + 1
+       from production_manager.document_column where document_id = p_document_id)
+    )
+    returning id into v_id;
+    v_real_ids := v_real_ids || jsonb_build_object(v_item ->> 'id', v_id);
+  end loop;
+
+  for v_item in select value from jsonb_array_elements(p_changes -> 'new_rows') loop
+    insert into production_manager.document_row (production_id, document_id, position)
+    values (
+      v_production_id, p_document_id,
+      (select coalesce(max(position), 0) + 1
+       from production_manager.document_row where document_id = p_document_id)
+    )
+    returning id into v_id;
+    v_real_ids := v_real_ids || jsonb_build_object(v_item #>> '{}', v_id);
+  end loop;
 
   insert into production_manager.document_cell
-    (production_id, document_id, column_id, row_id, value)
-  select v_production_id, p_document_id, key::bigint, v_row_id, value
-  from jsonb_each_text(p_values);
+    (production_id, document_id, row_id, column_id, value)
+  select
+    v_production_id,
+    p_document_id,
+    coalesce(v_real_ids ->> (c ->> 'row'), c ->> 'row')::bigint,
+    coalesce(v_real_ids ->> (c ->> 'column'), c ->> 'column')::bigint,
+    c ->> 'value'
+  from jsonb_array_elements(p_changes -> 'cells') as c
+  on conflict (production_id, document_id, column_id, row_id)
+    do update set value = excluded.value;
 
-  return v_row_id;
+  -- Access changes go last, because they can take away this person's own access.
+  if p_changes ? 'department' then
+    insert into production_manager.document_department (production_id, document_id, department_id)
+    select v_production_id, p_document_id, pd.department_id
+    from production_manager.production_department pd
+    join production_manager.department d on d.id = pd.department_id
+    where pd.production_id = v_production_id
+      and d.department_name = p_changes -> 'department' ->> 'to'
+    on conflict do nothing;
+    if not exists (
+      select 1
+      from production_manager.document_department dd
+      join production_manager.department d on d.id = dd.department_id
+      where dd.document_id = p_document_id
+        and d.department_name = p_changes -> 'department' ->> 'to'
+    ) then
+      raise exception 'No department called % in this production', p_changes -> 'department' ->> 'to';
+    end if;
+  end if;
+
+  -- One statement, so both parts are checked against the access they had before.
+  with moved as (
+    delete from production_manager.document_department dd
+    using production_manager.department d
+    where dd.document_id = p_document_id
+      and d.id = dd.department_id
+      and d.department_name = p_changes -> 'department' ->> 'from'
+      and d.department_name <> p_changes -> 'department' ->> 'to'
+  ),
+  updated as (
+    update production_manager.document
+    set name = coalesce(p_changes ->> 'name', name),
+        public_permission = coalesce(p_changes ->> 'public_permission', public_permission)
+    where id = p_document_id
+    returning 1
+  )
+  select count(*) into v_updated from updated;
+
+  if v_updated = 0 then
+    raise exception 'You can''t edit this document' using errcode = '42501';
+  end if;
 end;
 $$;
 
-revoke execute on function production_manager.add_row(bigint, jsonb) from public;
-grant execute on function production_manager.add_row(bigint, jsonb) to authenticated;
+revoke execute on function production_manager.save_document(bigint, jsonb) from public;
+grant execute on function production_manager.save_document(bigint, jsonb) to authenticated;
 ```
 
-The app calls it with `rpc`, and gets back whatever the function returns:
+- **Only the changes are sent.** `findChanges` in `lib/documentChanges.js` compares the draft with the saved document. If two people edit different cells, neither save undoes the other. If they edit the same cell, the last save wins.
+- **New rows and columns get temporary ids,** such as `new-1`, so their cells can say where they belong. The function replaces them with the real ids.
+- **If one part fails, nothing is saved,** and the draft stays open. For example, error `23503` means that someone else deleted a row you were editing.
+- **Access changes go last,** in one statement, because choosing `none` or `view` can take away your own access. The page asks first if it would.
+- **The document is loaded again afterwards,** to get the real ids and check what the person can do now.
+- **Unsaved changes can be lost by leaving.** `useWarnBeforeLeaving` asks before a link or reload. It doesn't cover the browser's Back button or logging out.
 
-```js
-const { data, error } = await supabase.rpc("add_row", {
-  p_document_id: doc.id,
-  p_values: { 1: "Wool coat", 2: "1" }, // text by column id
-});
-```
-
-If the browser console says it "Could not find the function", the SQL hasn't been run yet, or a name in the `rpc` call doesn't match.
-
-`useAdd` in `lib/useAdd.js` is the hook for both. Two things are new:
-
-- **It returns `true` or `false`,** so the page closes the new row only if it saved. If it didn't, the row stays open and nothing typed is lost.
-- **It ignores a second Enter while saving,** or the row would be added twice. It uses `useRef` for this, because state doesn't change until React redraws the page.
-
-**For the other two actions,** `ADD_DOCUMENT` and `UPDATE_DOCUMENT`, write a function like part 1, then follow the same order as part 2. Both can change several tables, so use a database function like `add_row`. When you create a document, dispatch it with the id Supabase returns, not one made with `Date.now()`, and save each suggested column's `key` as its `field_key`. Until `ADD_DOCUMENT` is saved, a new document has no real id, so changing or deleting anything in it shows the error message.
+The hook is `useSaveDocument`, in the same file as `useCreateDocument`.
 
 Functions you call from the app go in `production_manager`, since that schema is exposed. Leave them as the default `security invoker`, so they still follow the person's access rules. By default anyone can call a new function, so `revoke execute ... from public` and grant it to `authenticated`, as in section 5.
 
-**Check it worked:** edit a cell, reload, and confirm the change is still there. Then turn off your Wi-Fi, edit another, and confirm you see the message and the old value.
+**Hiding what someone can't use.** The app hides the edit controls on documents a person can only view. Working that out in the browser would mean repeating `can_edit_document` in JavaScript, so the database answers instead:
+
+```sql
+-- Adds "can_edit" to documents, for the person asking. Because it takes a
+-- document as its input, the API lets you select it like a column.
+create or replace function production_manager.can_edit(production_manager.document)
+returns boolean
+language sql stable
+security invoker
+set search_path = ''
+as $$
+  select private.can_edit_document($1.id)
+$$;
+
+revoke execute on function production_manager.can_edit(production_manager.document) from public;
+grant execute on function production_manager.can_edit(production_manager.document) to authenticated;
+```
+
+A function that takes a table's row works like an extra column, so `loadDocuments` just adds `can_edit` to its `select`. `useSaveDocument` loads the document again after saving, so this stays right when someone changes their own access.
+
+This only makes the app clearer. The policies are what protect the data.
+
+**Check it worked:** edit a document's title, a cell and a row, click **Cancel**, and confirm it all goes back. Make the changes again, click **Save**, reload, and confirm they're still there. Then turn off your Wi-Fi, try to save, and confirm you see the message and your draft is still open.
 
 ---
 
@@ -871,7 +1025,7 @@ const { data: count, error } = await supabase.rpc("count_links", {
 
 If `count` is above zero, add it to the confirmation: "2 linked rows use this item. They'll stay, but its details will go blank." If there's an `error`, stop instead of deleting without the warning.
 
-The app already asks for confirmation in two places: `deleteRow` in `app/documents/[id]/page.js` and `handleDelete` in `app/documents/page.js`.
+The app already asks for confirmation in two places: `handleDeleteRow` in `app/documents/[id]/page.js` and `handleDelete` in `app/documents/page.js`.
 
 **What to know before you build it**
 
@@ -894,7 +1048,7 @@ There isn't one right answer to most of these.
 2. **Where do tracker-only values go?** *Decided: nowhere new.* The responsible person is worked out from roles, and the dates come from the document's own columns. See [Tracker values](#tracker-values) below.
 3. **Are you happy with how far deletes spread?** Your foreign keys mostly use `on delete cascade`. Deleting a document also deletes its columns, rows and cells, which is handy. But cascades spread: deleting a person removes their production memberships, and with them **every document they created**. You may prefer to block that.
 4. **What can `document_user_share` do?** *Decided: view or edit.* It gets a `permission` column, like `document_department_share`. The SQL is in [section 9](#9-private-documents).
-5. **Which permission values are allowed?** You chose `none`, `view` and `edit`. A `check` constraint stops typos:
+5. **Which permission values are allowed?** *Decided: `none`, `view` and `edit`,* which the app now offers. A `check` constraint stops anything else being saved:
 
    ```sql
    alter table production_manager.document
@@ -1174,9 +1328,9 @@ Guest sign-ins are limited to 30 an hour from one network address by default. A 
 7. Run the SQL for special columns and tracker values (section 11, items 1 and 2).
 8. Add the read policies for documents and test them as three people (section 9).
 9. Load documents into the app (section 7). *Done.*
-10. Settle the remaining decisions (section 11, items 3, 5 and 7).
+10. Settle the remaining decisions (section 11, items 3 and 7).
 11. Write `can_edit_document` and the write policies (section 9).
-12. Save cell edits, then the other actions (section 8).
+12. Save document changes (section 8). *Done.*
 13. Add links between documents (section 10).
 14. Pass the checklist, then open the demo to guests and new accounts (section 12).
 
