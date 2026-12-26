@@ -472,11 +472,10 @@ The main job is turning cells into entries. A cell only knows its `column_id`, s
 
 ## 8. Saving changes
 
-> **Your turn.** Only cell editing is shown. Before moving on, write:
+> **Your turn, using the first one as a pattern.** Editing a cell is done, on both the document page and the borrowing tracker. Before moving on:
 >
-> - `can_edit_document` (section 9), then the grants and write policies for each table you save to
-> - The other six actions in the table below
-> - An error message for when a save fails
+> - Check that your database has `can_edit_document` and the write policies and grants
+> - Write the other six actions in the table below, each with an error message for when it fails
 
 These are the document actions in the `lib/state.js` reducer and the tables they affect:
 
@@ -487,15 +486,17 @@ These are the document actions in the `lib/state.js` reducer and the tables they
 | `DELETE_DOCUMENT` | `document` (your cascades remove its contents) |
 | `ADD_COLUMN` | `document_column` |
 | `ADD_ENTRY` | `document_row`, `document_cell` |
-| `UPDATE_ENTRY` | `document_cell` |
+| `UPDATE_ENTRY` (done) | `document_cell` |
 | `DELETE_ENTRY` | `document_row` (your cascades remove its cells) |
 
 A reducer can't wait for a network request. So save first, then dispatch what changed.
 
-**Worked example: editing one cell.** It touches a single table, so it's the best one to start with.
+**Worked example: editing one cell.** It touches a single table, so it's the best one to start with. It has three parts:
+
+**1. The request** is `saveCell` in `lib/documents.js`. It only talks to Supabase, and throws an error if anything goes wrong.
 
 ```js
-async function saveCell({ productionId, documentId, rowId, columnId, value }) {
+export async function saveCell({ productionId, documentId, rowId, columnId, value }) {
   const { data, error } = await supabase
     .from("document_cell")
     .upsert({
@@ -505,16 +506,34 @@ async function saveCell({ productionId, documentId, rowId, columnId, value }) {
       column_id: columnId,
       value,
     })
-    .select();
-
-  if (error || data.length === 0) throw new Error("That change couldn't be saved.");
+    .select(); // return what was saved, so it can be checked
+  if (error) throw error;
+  if (data.length === 0) throw new Error("No cell was saved.");
 }
 ```
 
 - **`upsert`** updates the cell if it exists and inserts it if not. You need both, because rows made before a column was added have no cell for it.
 - **`.select()` returns what was saved.** When RLS blocks an `update` or `delete`, you often get *no error* and zero rows, so check the result.
 - It needs `insert` and `update` grants on `document_cell`, with a policy for each.
-- Dispatch `UPDATE_ENTRY` only after it succeeds, and tell the person if it fails.
+- The column's database id comes from `toDocument()`, which now keeps it as `id` next to `key` and `label`.
+
+**2. The hook** is `useSaveCell` in `lib/useSaveCell.js`. It joins the request to the app, and both pages share it. Without the details, it does this:
+
+```js
+setSaveError("");
+try {
+  await saveCellToDatabase({ /* ids and value */ });      // save first
+  dispatch({ type: "UPDATE_ENTRY", /* ... */ });          // then show it
+} catch (error) {
+  setSaveError("That change wasn't saved. ...");          // or say why not
+}
+```
+
+It also skips the request if the value didn't change, and gives a different message for error code `42501`, which means the person doesn't have permission.
+
+**3. The page** calls `saveCell(documentId, entryId, key, value)` where it used to call `dispatch`. It shows "Saving…" while `isSaving(entryId, key)` is true, and `saveError` in a paragraph with the `error-message` class.
+
+**For the other actions,** write a function like part 1, then follow the same order as part 2. When you add something, dispatch it with the id Supabase returns, not one made with `Date.now()`. Until `ADD_ENTRY`, `ADD_COLUMN` and `ADD_DOCUMENT` are saved, anything they add has no real id, so editing its cells shows the error message.
 
 **When several tables change together,** separate requests can leave you with half a document if one fails. Put the steps in a database function, which succeeds or fails as a whole, and call it like this:
 
@@ -524,7 +543,7 @@ const { data, error } = await supabase.rpc("create_document", { p_name: "Props l
 
 Functions you call from the app go in `production_manager`, since that schema is exposed. Leave them as the default `security invoker`, so they still follow the person's access rules. By default anyone can call a new function, so `revoke execute ... from public` and grant it to `authenticated`, as in section 5.
 
-**Check it worked:** edit a cell, reload, and confirm the change is still there.
+**Check it worked:** edit a cell, reload, and confirm the change is still there. Then turn off your Wi-Fi, edit another, and confirm you see the message and the old value.
 
 ---
 

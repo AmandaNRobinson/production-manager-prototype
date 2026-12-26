@@ -232,11 +232,13 @@ spec I wrote up front. Roughly:
 This is a prototype for a moderated usability study, not a real product. A
 few things intentionally don't work the way a real app would:
 
-- **Changes aren't saved yet.** Login, people, roles, and documents come from
-  Supabase, and the database decides which private documents each person can
-  see. Events and to-dos are still sample data in memory (React state). Any
-  change to a document, event, or to-do resets on a full page reload or a log
-  out.
+- **Most changes aren't saved yet.** Login, people, roles, and documents come
+  from Supabase, and the database decides which private documents each person
+  can see. Edits to a document's cells are saved there too, including from the
+  borrowing tracker. Adding or deleting rows, columns, and documents isn't
+  saved yet, and cells in a newly added row, column, or document can't be
+  edited until it is. Events and to-dos are still sample data in memory (React
+  state). Anything unsaved resets on a full page reload or a log out.
 - **Notifications are decorative.** The bell icon in the top bar doesn't open
   a real notification list.
 - **No real-time sync or multi-user testing.** Everything runs in one

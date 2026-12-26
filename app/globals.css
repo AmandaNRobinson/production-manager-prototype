@@ -150,6 +150,17 @@ textarea:focus {
   outline-offset: 1px;
 }
 
+/* The same look as the message on the login form. */
+.error-message {
+  margin: 0 0 12px;
+  padding: 10px 12px;
+  background: #fbe3e1;
+  border: 1.5px solid var(--coral);
+  border-radius: var(--radius-sm);
+  color: #8f2f27;
+  font-size: 13px;
+}
+
 .pill {
   display: inline-flex;
   align-items: center;

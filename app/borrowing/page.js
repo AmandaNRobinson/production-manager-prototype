@@ -12,6 +12,7 @@ import {
   statusPillStyle,
   STATUS_OPTIONS,
 } from "@/lib/state";
+import { useSaveCell } from "@/lib/useSaveCell";
 import styles from "./page.module.css";
 
 const SORT_OPTIONS = [
@@ -54,7 +55,8 @@ function sortRows(rows, sortKey, sortDir) {
 }
 
 export default function BorrowingPage() {
-  const { state, dispatch } = useAppState();
+  const { state } = useAppState();
+  const { saveCell, isSaving, saveError } = useSaveCell();
   const [department, setDepartment] = useState("All departments");
   const [source, setSource] = useState("All sources");
   const [status, setStatus] = useState("All statuses");
@@ -81,12 +83,7 @@ export default function BorrowingPage() {
   }
 
   function commitEdit(row) {
-    dispatch({
-      type: "UPDATE_ENTRY",
-      documentId: row.documentId,
-      entryId: row.id,
-      patch: { returnedOn: draftDate },
-    });
+    saveCell(row.documentId, row.id, "returnedOn", draftDate);
     setEditingId(null);
   }
 
@@ -96,12 +93,7 @@ export default function BorrowingPage() {
   }
 
   function commitEditQty(row) {
-    dispatch({
-      type: "UPDATE_ENTRY",
-      documentId: row.documentId,
-      entryId: row.id,
-      patch: { quantity: draftQty },
-    });
+    saveCell(row.documentId, row.id, "quantity", draftQty);
     setEditingQtyId(null);
   }
 
@@ -147,6 +139,12 @@ export default function BorrowingPage() {
           </div>
         </div>
 
+        {saveError && (
+          <p className="error-message" role="alert">
+            {saveError}
+          </p>
+        )}
+
         {rows.length === 0 ? (
           <div className={styles.empty}>No borrowed items match these filters.</div>
         ) : (
@@ -185,7 +183,7 @@ export default function BorrowingPage() {
                         className={r.canEditQuantity ? styles.editableCell : undefined}
                         onClick={r.canEditQuantity ? () => startEditQty(r) : undefined}
                       >
-                        {r.quantity || "—"}
+                        {isSaving(r.id, "quantity") ? "Saving…" : r.quantity || "—"}
                       </td>
                     )}
                     <td>
@@ -221,7 +219,7 @@ export default function BorrowingPage() {
                         className={r.canEditReturnedOn ? styles.editableCell : undefined}
                         onClick={r.canEditReturnedOn ? () => startEdit(r) : undefined}
                       >
-                        {r.returnedOn || "—"}
+                        {isSaving(r.id, "returnedOn") ? "Saving…" : r.returnedOn || "—"}
                       </td>
                     )}
                   </tr>

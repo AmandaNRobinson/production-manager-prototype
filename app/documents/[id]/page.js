@@ -14,6 +14,7 @@ import {
   STATUS_OPTIONS,
   privateDocAudience,
 } from "@/lib/state";
+import { useSaveCell } from "@/lib/useSaveCell";
 import styles from "./page.module.css";
 
 function EntryField({ column, value, onChange, onCommit, autoFocus }) {
@@ -156,6 +157,7 @@ export default function DocumentDetailPage({ params, searchParams }) {
   const router = useRouter();
   const { state, dispatch } = useAppState();
   const doc = state.documents.find((d) => d.id === id);
+  const { saveCell, isSaving, saveError } = useSaveCell();
 
   const [sortKey, setSortKey] = useState(doc?.columns[0]?.key);
   const [sortDir, setSortDir] = useState("asc");
@@ -246,12 +248,7 @@ export default function DocumentDetailPage({ params, searchParams }) {
 
   function commitCell(value) {
     if (!editingCell) return;
-    dispatch({
-      type: "UPDATE_ENTRY",
-      documentId: doc.id,
-      entryId: editingCell.entryId,
-      patch: { [editingCell.key]: value },
-    });
+    saveCell(doc.id, editingCell.entryId, editingCell.key, value);
     setEditingCell(null);
   }
 
@@ -347,6 +344,11 @@ export default function DocumentDetailPage({ params, searchParams }) {
             ? "Click a cell to edit it, or a column heading to sort. Use the pluses to add a row or column."
             : "Click a cell or column heading to sort by that column, and again to flip the order. Sorting changes only your view."}
         </p>
+        {saveError && (
+          <p className="error-message" role="alert">
+            {saveError}
+          </p>
+        )}
 
         <div className={styles.tableScroll}>
           <table className={styles.table}>
@@ -416,7 +418,9 @@ export default function DocumentDetailPage({ params, searchParams }) {
                         className={styles.clickableCell}
                         onClick={() => (editMode ? startEditCell(entry, c) : sortBy(c.key))}
                       >
-                        {c.key === "status" && entry[c.key] ? (
+                        {isSaving(entry.id, c.key) ? (
+                          "Saving…"
+                        ) : c.key === "status" && entry[c.key] ? (
                           <span className="pill" style={statusPillStyle(entry[c.key])}>
                             {entry[c.key]}
                           </span>
