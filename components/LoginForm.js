@@ -13,7 +13,7 @@ export default function LoginForm() {
     const fullEmail = email.includes("@") ? email : `${email}@example.com`;
 
     e.preventDefault(); // stop the browser reloading the page
-    const { error } = await supabase.auth.signInWithPassword({ email, password });
+    const { error } = await supabase.auth.signInWithPassword({ email: fullEmail, password });
     if (error) setMessage("Email or password is incorrect.");
   }
 
