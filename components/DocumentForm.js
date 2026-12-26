@@ -15,6 +15,7 @@ const KIND_COLUMNS = {
     { key: "source", label: "Source" },
     { key: "returnBy", label: "Return by" },
     { key: "status", label: "Status" },
+    { key: "returnedOn", label: "Date returned" },
   ],
   "Build list": [
     { key: "piece", label: "Piece" },

@@ -423,7 +423,6 @@ const { data, error } = await supabase.from("production_member").select(`
 
 > **Your turn.** The query is complete, and the conversion is only started. It returns nothing until section 9's read policies exist. Before moving on, write:
 >
-> - `keyFor`, after deciding how to recognize columns (section 11)
 > - The rest of the conversion: rows, cells, title, department and visibility
 > - Loading it into the app's state in place of `seedDocuments`
 
@@ -441,9 +440,9 @@ If you convert the data once, right after loading, the pages can stay almost the
 
 ```js
 const { data, error } = await supabase.from("document").select(`
-  id, production_id, name, document_type, public_permission,
+  id, production_id, creator_id, name, document_type, public_permission,
   document_department ( production_department ( department ( department_name ) ) ),
-  document_column ( id, column_title, position ),
+  document_column ( id, column_title, position, field_key ),
   document_row ( id, position, document_cell ( column_id, value ) )
 `);
 ```
@@ -453,12 +452,12 @@ The conversion for one document looks like this:
 ```js
 const columns = [...doc.document_column]
   .sort((a, b) => a.position - b.position)
-  .map((c) => ({ key: keyFor(c), label: c.column_title }));
+  .map((c) => ({ key: c.field_key ?? `col-${c.id}`, label: c.column_title }));
 ```
 
 Do the same for rows: sort by `position`, then build one object per row by matching each cell's `column_id` to its column.
 
-- **`keyFor` is a real decision.** The pages look for special keys such as `status` and `returnBy`. See [section 11](#11-schema-decisions-to-make).
+- **The key comes from `field_key`.** The pages look for special keys such as `status` and `returnBy`. Custom columns don't have one, so they use their id instead. Run the SQL in [section 11](#special-columns) first, or this query fails.
 - **Convert ids to strings.** The id in a page's address is always a string, so `doc.id === id` fails if one side is a number.
 - **Always sort by `position`.** Databases don't promise an order.
 - **`allDepartments()` works from events and documents.** Once private documents stop loading for some people, a department could vanish from the menus. Use the `production_department` table instead.
@@ -624,30 +623,7 @@ The goal: an item lives in one document, other documents can refer to it, and a 
 
 Build this after loading, saving and private documents work, because it relies on all three.
 
-**a. Give columns a stable name.** The app has to know that "Item" in one document means the same as "Piece" in another. `field_key` holds that name, and the title stays free to change. This also settles the first decision in [section 11](#11-schema-decisions-to-make).
-
-```sql
-alter table production_manager.document_column add column field_key text;
-
--- A document can't have two columns with the same key. Custom columns leave it blank.
-create unique index document_column_field_key_unique
-  on production_manager.document_column (document_id, field_key);
-
--- Fill it in for the sample lists, using the keys the app already uses.
-update production_manager.document_column c
-set field_key = case c.column_title
-  when 'Piece' then 'piece'
-  when 'Quantity' then 'quantity'
-  when 'Character' then 'character'
-  when 'Location' then 'location'
-  when 'Source' then 'source'
-  when 'Return by' then 'returnBy'
-  when 'Status' then 'status'
-end
-from production_manager.document d
-where d.id = c.document_id
-  and d.document_type in ('Piece list', 'Build list');
-```
+**a. Give columns a stable name.** Links rely on the `field_key` column you added in [section 11](#11-schema-decisions-to-make). It's how the app knows that "Item" in one document means the same as "Piece" in another.
 
 **b. Let a row point to another row.**
 
@@ -673,7 +649,7 @@ create index document_row_source_idx
 - If the original is deleted, `on delete set null` clears the link and keeps the row. The two columns are listed because `production_id` must not be cleared. This needs Postgres 15 or newer, which `select version();` will tell you.
 - To create a link, insert a `document_row` with the two source ids and **no cells** for the shared columns.
 
-**c. Show the source's values.** Add `source_document_id` and `source_row_id` to the `document_row` part of the query in section 7, and `field_key` to the `document_column` part. Once every document is loaded, look up each linked row's source:
+**c. Show the source's values.** Add `source_document_id` and `source_row_id` to the `document_row` part of the query in section 7. Once every document is loaded, look up each linked row's source:
 
 ```js
 // entriesById: a Map of every loaded row, keyed by row id
@@ -759,12 +735,12 @@ The app already asks for confirmation in two places: `deleteRow` in `app/documen
 
 ## 11. Schema decisions to make
 
-> **Decide.** Settle 1 and 2 before loading documents, and 3 to 7 before saving. Sharing (4) can wait until you build it.
+> **Decide.** 1 and 2 are decided: run their SQL before loading documents. Settle 3 to 7 before saving. Sharing (4) can wait until you build it.
 
-There isn't one right answer to these. The first two affect section 7, so decide them early.
+There isn't one right answer to most of these.
 
-1. **How will the app recognize special columns?** The Borrowing tracker needs to know which column is Source, and Status gets colored labels. Matching on `column_title` is easy, but it breaks when someone creates a list with "Source" renamed to "From". A nullable `field_key` column on `document_column`, holding values like `source` or `status`, is more reliable, and [section 10](#10-linking-items-between-documents) has the SQL for it. Linked items need it too.
-2. **Where do tracker-only values go?** The app also stores `responsible` and `returnedOn`, and sometimes `returnBy`, on rows whose document has no such column. Your schema has nowhere to put them, so **the seed leaves them out**. You could add columns to `document_row`, or add a hidden flag to `document_column`.
+1. **How will the app recognize special columns?** *Decided: a `field_key` column.* See [Special columns](#special-columns) below.
+2. **Where do tracker-only values go?** *Decided: nowhere new.* The responsible person is worked out from roles, and the dates come from the document's own columns. See [Tracker values](#tracker-values) below.
 3. **Are you happy with how far deletes spread?** Your foreign keys mostly use `on delete cascade`. Deleting a document also deletes its columns, rows and cells, which is handy. But cascades spread: deleting a person removes their production memberships, and with them **every document they created**. You may prefer to block that.
 4. **What can `document_user_share` do?** Unlike `document_department_share`, it has no `permission` column. Either treat it as view-only or add one.
 5. **Which permission values are allowed?** You chose `none`, `view` and `edit`. A `check` constraint stops typos:
@@ -777,6 +753,86 @@ There isn't one right answer to these. The first two affect section 7, so decide
 
 6. **Who can delete or rename?** Today, anyone who can see a document can do both. You may want a stricter rule than for editing cells.
 7. **What keeps `last_edited` current?** Its default only applies when a document is created. Update it in your save functions or with a trigger.
+
+### Special columns
+
+The Borrowing tracker needs to know which column is Source, and Status gets colored labels. Matching on the title breaks when someone renames "Source" to "From". `field_key` holds a name that never changes, while the title stays free to change.
+
+Run this once:
+
+```sql
+alter table production_manager.document_column add column field_key text;
+
+-- A document can't have two columns with the same key. Custom columns leave it blank.
+create unique index document_column_field_key_unique
+  on production_manager.document_column (document_id, field_key);
+
+-- Fill it in for the sample lists, using the keys the app already uses.
+update production_manager.document_column c
+set field_key = case c.column_title
+  when 'Piece' then 'piece'
+  when 'Quantity' then 'quantity'
+  when 'Character' then 'character'
+  when 'Location' then 'location'
+  when 'Source' then 'source'
+  when 'Return by' then 'returnBy'
+  when 'Status' then 'status'
+end
+from production_manager.document d
+where d.id = c.document_id
+  and d.document_type in ('Piece list', 'Build list');
+```
+
+When you save a new document (section 8), store each suggested column's `key` as its `field_key`. Leave it blank for columns people add themselves, whose keys start with `col-`.
+
+### Tracker values
+
+**Date returned** is an ordinary column that new piece lists suggest. If a document has it, the tracker shows the date and lets you edit it. If not, the tracker should show "—" and not be editable, because there's nowhere to save the date. **Return by** works the same way.
+
+This adds the column to the sample piece lists and fills in the one date the app already has. Run it once, after the SQL above:
+
+```sql
+insert into production_manager.document_column
+  (document_id, production_id, column_title, position, field_key)
+select d.id, d.production_id, 'Date returned', max(c.position) + 1, 'returnedOn'
+from production_manager.document d
+join production_manager.document_column c on c.document_id = d.id
+where d.document_type = 'Piece list'
+group by d.id, d.production_id;
+
+insert into production_manager.document_cell
+  (production_id, document_id, column_id, row_id, value)
+select piece.production_id, piece.document_id, returned.id, piece.row_id, '2026-11-20'
+from production_manager.document_cell piece
+join production_manager.document_column returned
+  on returned.document_id = piece.document_id and returned.field_key = 'returnedOn'
+where piece.value = 'Ceramic urn';
+```
+
+A column someone adds by hand and names "Date returned" has no `field_key`, so the tracker won't recognize it. If that matters to you, let people pick from the suggested columns when they add one.
+
+**Responsible** is whoever holds the highest-ranking role in the document's department. Working it out each time means it stays right when roles change. It needs the rank, so make two edits in `lib/people.js`:
+
+- In `MEMBER_QUERY`, add `rank ( rank_level )` next to `role_title`.
+- In `toPerson`, add `level: r.rank.rank_level` to each role.
+
+```js
+// Everyone tied for the highest rank in a department.
+export function defaultResponsible(people, department) {
+  const levelOf = (person) =>
+    Math.max(...person.roles.filter((r) => r.department === department).map((r) => r.level));
+  const members = people.filter((p) => p.departments.includes(department));
+  const highest = Math.max(...members.map(levelOf));
+  return members.filter((p) => levelOf(p) === highest);
+}
+```
+
+Use it in `getBorrowedEntries()` in place of `entry.responsible`. Two cases to handle:
+
+- **A tie returns several people.** In the sample data, Exec has a Stage Manager and a Producer at the same rank. You could show both names.
+- **Nobody has a role in the department.** *Decided: use the document's creator.* Props and House are like this in the sample data, so the list comes back empty. The creator gives the same names the tracker shows today. Match `creator_id`, which is in the section 7 query, to a person's `id`. Convert it to a string first.
+
+To let someone choose a different person later, add an optional Responsible column with its own `field_key`, and use this default when it's empty.
 
 ---
 
@@ -974,13 +1030,13 @@ Guest sign-ins are limited to 30 an hour from one network address by default. A 
 
 **Suggested order**
 
-1. Fill in `.env.local` (section 1).
-2. Check RLS, add the grants, then expose the schema (section 2).
-3. Create test accounts and build the login page (section 4).
-4. Get the department query working (section 3).
-5. Link accounts to people and add the read policies (section 5).
+1. Fill in `.env.local` (section 1). *Done.*
+2. Check RLS, add the grants, then expose the schema (section 2). *Done.*
+3. Create test accounts and build the login page (section 4). *Done.*
+4. Get the department query working (section 3). *Done.*
+5. Link accounts to people and add the read policies (section 5). *Done.*
 6. Replace "Viewing as" (section 6). *Done.*
-7. Decide how to recognize columns and where tracker values go (section 11, items 1 and 2).
+7. Run the SQL for special columns and tracker values (section 11, items 1 and 2). *Decided.*
 8. Add the read policies for documents and test them as three people (section 9).
 9. Load documents into the app (section 7).
 10. Settle the remaining decisions (section 11, items 3 to 7).

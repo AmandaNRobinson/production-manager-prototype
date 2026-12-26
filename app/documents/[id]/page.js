@@ -35,7 +35,7 @@ function EntryField({ column, value, onChange, onCommit, autoFocus }) {
       </select>
     );
   }
-  if (column.key === "returnBy") {
+  if (column.key === "returnBy" || column.key === "returnedOn") {
     return (
       <input
         className={styles.entryInput}
