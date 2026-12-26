@@ -4,11 +4,12 @@ import { useMemo, useState } from "react";
 import PageShell from "@/components/PageShell";
 import PageHeader from "@/components/PageHeader";
 import EventForm from "@/components/EventForm";
+import CheckboxFilter from "@/components/CheckboxFilter";
 import {
   useAppState,
   useCurrentPerson,
-  allDepartments,
   allEventTypes,
+  eventDepartments,
   typePillStyle,
   priorityPillStyle,
   defaultDepartmentFilter,
@@ -41,16 +42,12 @@ export default function CalendarPage() {
   const today = useToday();
   const [year, setYear] = useSessionState("calendar:year", Number(today.slice(0, 4)));
   const [month, setMonth] = useSessionState("calendar:month", Number(today.slice(5, 7)) - 1);
-  const [department, setDepartment] = useSessionState(
-    "calendar:department",
-    defaultDepartmentFilter(currentPerson),
-    allDepartments(state)
+  const [departments, setDepartments] = useSessionState(
+    "calendar:departments",
+    defaultDepartmentFilter(currentPerson)
   );
-  const [type, setType] = useSessionState(
-    "calendar:type",
-    defaultTypeFilter(currentPerson),
-    allEventTypes(state)
-  );
+  const [types, setTypes] = useSessionState("calendar:types", defaultTypeFilter(currentPerson));
+  const typeOptions = [...allEventTypes(state).filter((t) => t !== "All types"), "To-dos"];
   const [showForm, setShowForm] = useState(false);
 
   const cells = useMemo(() => buildMonthGrid(year, month), [year, month]);
@@ -58,23 +55,24 @@ export default function CalendarPage() {
   const eventsByDate = useMemo(() => {
     const map = new Map();
     for (const e of state.events) {
-      if (department !== "All departments" && e.department !== department) continue;
-      if (type !== "All types" && e.type !== type) continue;
+      if (departments.length > 0 && !departments.includes(e.department)) continue;
+      if (types.length > 0 && !types.includes(e.type)) continue;
       if (!map.has(e.date)) map.set(e.date, []);
       map.get(e.date).push(e);
     }
     return map;
-  }, [state.events, department, type]);
+  }, [state.events, departments, types]);
 
   const todosByDate = useMemo(() => {
     const map = new Map();
+    if (types.length > 0 && !types.includes("To-dos")) return map;
     for (const t of state.todos) {
-      if (department !== "All departments" && t.department !== department) continue;
+      if (departments.length > 0 && !departments.includes(t.department)) continue;
       if (!map.has(t.dueDate)) map.set(t.dueDate, []);
       map.get(t.dueDate).push(t);
     }
     return map;
-  }, [state.todos, department]);
+  }, [state.todos, departments, types]);
 
   function goPrev() {
     const d = new Date(year, month - 1, 1);
@@ -108,16 +106,18 @@ export default function CalendarPage() {
         <div className={styles.calHead}>
           <h2>{monthLabel}</h2>
           <div className={styles.navBtns}>
-            <select value={department} onChange={(e) => setDepartment(e.target.value)}>
-              {allDepartments(state).map((d) => (
-                <option key={d}>{d}</option>
-              ))}
-            </select>
-            <select value={type} onChange={(e) => setType(e.target.value)}>
-              {allEventTypes(state).map((t) => (
-                <option key={t}>{t}</option>
-              ))}
-            </select>
+            <CheckboxFilter
+              noun="departments"
+              options={eventDepartments(state)}
+              selected={departments}
+              onChange={setDepartments}
+            />
+            <CheckboxFilter
+              noun="types"
+              options={typeOptions}
+              selected={types}
+              onChange={setTypes}
+            />
             <button className="btn btn-secondary" onClick={goPrev}>
               ← Previous
             </button>

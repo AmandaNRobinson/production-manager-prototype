@@ -9,7 +9,7 @@ import { IconDocument, IconLock, IconCheck } from "@/components/icons";
 import {
   useAppState,
   useCurrentPerson,
-  allDepartments,
+  eventDepartments,
   allEventTypes,
   spaceName,
   departmentPillStyle,
@@ -44,10 +44,11 @@ export default function OverviewPage() {
   const { state, dispatch } = useAppState();
   const currentPerson = useCurrentPerson();
   const today = useToday();
+  const departmentOptions = ["All departments", ...eventDepartments(state)];
   const [department, setDepartment] = useSessionState(
     "overview:department",
     "All departments",
-    allDepartments(state)
+    departmentOptions
   );
   const [type, setType] = useSessionState("overview:type", "All types", allEventTypes(state));
 
@@ -131,7 +132,7 @@ export default function OverviewPage() {
                 value={department}
                 onChange={(e) => setDepartment(e.target.value)}
               >
-                {allDepartments(state).map((d) => (
+                {departmentOptions.map((d) => (
                   <option key={d}>{d}</option>
                 ))}
               </select>
@@ -184,7 +185,7 @@ export default function OverviewPage() {
                 value={department}
                 onChange={(e) => setDepartment(e.target.value)}
               >
-                {allDepartments(state).map((d) => (
+                {departmentOptions.map((d) => (
                   <option key={d}>{d}</option>
                 ))}
               </select>
@@ -241,7 +242,7 @@ export default function OverviewPage() {
               value={department}
               onChange={(e) => setDepartment(e.target.value)}
             >
-              {allDepartments(state).map((d) => (
+              {departmentOptions.map((d) => (
                 <option key={d}>{d}</option>
               ))}
             </select>
