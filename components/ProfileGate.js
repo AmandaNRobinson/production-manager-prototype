@@ -8,7 +8,7 @@ import { supabase } from "@/lib/supabase";
 import styles from "./LoginForm.module.css";
 
 // Everything the app needs from Supabase before it can show a page.
-async function loadProfile(userId) {
+async function loadProfile(userId, isGuest) {
   const { people, currentPerson } = await loadPeople(userId);
   if (!currentPerson) return { people, currentPerson };
 
@@ -16,20 +16,23 @@ async function loadProfile(userId) {
     loadDocuments(currentPerson.productionId),
     loadDepartments(currentPerson.productionId),
   ]);
+  // The database refuses anything a guest tries to change (see 04_demo.sql in
+  // the guide), so treat every document as view-only to hide the edit buttons.
+  if (isGuest) for (const doc of documents) doc.canEdit = false;
   return { people, currentPerson, documents, departments };
 }
 
 // Runs after login. Finds out which person this account belongs to and loads
 // their production, then shows the app. Pages can rely on there being a
 // current person.
-export default function ProfileGate({ userId, children }) {
+export default function ProfileGate({ userId, isGuest, children }) {
   const [profile, setProfile] = useState(null); // null means "still loading"
   const [failed, setFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
     let cancelled = false; // ignore the answer if this has been replaced
-    loadProfile(userId)
+    loadProfile(userId, isGuest)
       .then((result) => !cancelled && setProfile(result))
       .catch((error) => {
         console.error("Couldn't load the workspace:", error.message);
@@ -38,7 +41,7 @@ export default function ProfileGate({ userId, children }) {
     return () => {
       cancelled = true;
     };
-  }, [userId, attempt]);
+  }, [userId, isGuest, attempt]);
 
   if (failed) {
     return (

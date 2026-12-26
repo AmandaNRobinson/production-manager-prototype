@@ -22,7 +22,11 @@ export default function AuthGate({ children }) {
 
   // The key makes everything start fresh if a different account logs in.
   return (
-    <ProfileGate key={session.user.id} userId={session.user.id}>
+    <ProfileGate
+      key={session.user.id}
+      userId={session.user.id}
+      isGuest={session.user.is_anonymous ?? false}
+    >
       {children}
     </ProfileGate>
   );

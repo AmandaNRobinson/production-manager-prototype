@@ -89,8 +89,21 @@ It was tested on a temporary local Postgres database before being used, and the 
 
 Two choices to know about:
 
-- Private documents have `public_permission = 'none'`. The others have `'edit'`.
+- Private documents have `public_permission = 'none'`. The Fitting schedule and Strike checklist have `'view'`, and the others have `'edit'`.
 - A higher `rank_level` means more senior.
+
+**What each sample shows**
+
+| Document | Shows |
+|---|---|
+| Costume piece list | Every status, from Draft to In hand |
+| Props list | A link to Scenic's wooden bench, and a returned item |
+| House inventory | A creator who has left, "Mr. Boddy (deactivated)" |
+| Costume measurements, Audition notes | Private documents |
+| Fitting schedule | View-only for other departments, with links to a private document, so most people see "Private item". Also dates, people and a checkbox with "In progress" |
+| Strike checklist | No department, links to three documents, and access shared with Scenic (a department) and Mrs. White (a person) |
+
+Between them, they use every column type.
 
 ### Repeating this on another project
 
@@ -509,7 +522,7 @@ The main job is turning cells into entries. A cell only knows its `column_id`, s
 - **Loading is only half of it.** Section 8 covers saving changes back to the database.
 - **One department per document, or none.** Your schema allows several, but the app shows only the first by name.
 
-**Check it worked:** sign in as Mrs. Peacock. Documents should list 6 documents under "All departments", without the audition notes. If they appear with no columns or rows, the read policies on `document_column`, `document_row` or `document_cell` are missing. If you see "Something went wrong", the browser console has the reason. "column document_column.field_key does not exist" means section 11's SQL hasn't been run. If it names `column_type` instead, run the SQL in [Column types](#column-types).
+**Check it worked:** sign in as Mrs. Peacock. Documents should list 8 documents under "All departments", without the audition notes. If they appear with no columns or rows, the read policies on `document_column`, `document_row` or `document_cell` are missing. If you see "Something went wrong", the browser console has the reason. "column document_column.field_key does not exist" means section 11's SQL hasn't been run. If it names `column_type` instead, run the SQL in [Column types](#column-types).
 
 ---
 
@@ -1370,8 +1383,8 @@ A column someone adds by hand and names "Date returned" has no `field_key`, so t
 **Responsible** is whoever holds the highest-ranking role in the document's department. The app works it out each time, so it stays right when roles change. The code is `highestRanked()` and `responsibleNames()` in `lib/state.js`, using the `rank_level` that `lib/people.js` now loads.
 
 - **A tie shows everyone.** In the sample data, Exec has a Stage Manager and a Producer at the same rank.
-- **If nobody has a role in the department,** or the document has none, it's the document's creator. Props and House are like this in the sample data.
-- **If the creator has left too,** it's whoever has the highest rank in the production.
+- **If nobody has a role in the department,** or the document has none, it's the document's creator. Props is like this in the sample data.
+- **If the creator has left too,** it's whoever has the highest rank in the production. House inventory is like this, because Mr. Boddy made it.
 
 To let someone choose a different person later, add an optional Responsible column with its own `field_key`, and use this default when it's empty.
 
@@ -1416,10 +1429,7 @@ Changing an original doesn't mark the documents that link to it as edited. Delet
 
 ## 12. Opening a public demo
 
-> **Your turn, and only after everything else works.** The SQL is complete. Pass the checklist first, then write:
->
-> - "Continue as guest" and a sign-up form on the login page
-> - A script that restores the sample documents
+> **Your turn, and only after everything else works.** The app side (step c) and the cleanup files (step d) are done. Pass the checklist first, then run the SQL in steps a and b.
 >
 > Don't switch anything on in Supabase until step e.
 
@@ -1550,9 +1560,9 @@ for each row execute function private.handle_new_account();
 - **An error here blocks every new account.** Supabase reports it as "Database error saving new user".
 - **It also runs for accounts you add yourself.** To link one to a sample person as in section 5, first delete the `user` row the trigger made, because `auth_id` must be unique.
 
-**c. Write the app side.**
+**c. The app side.** *Done.*
 
-**Where:** Add to `components/LoginForm.js`. Each call goes in its own `async` function inside the component, like `handleSubmit`: one for a "Continue as guest" button, one for the sign-up form. The `email`, `password` and `displayName` values come from `useState`.
+**Where:** Already in `components/LoginForm.js`. This version is shortened.
 
 ```js
 // Guest
@@ -1562,34 +1572,32 @@ const { error } = await supabase.auth.signInAnonymously();
 const { data, error } = await supabase.auth.signUp({
   email,
   password,
-  options: { data: { display_name: displayName } },
+  options: { data: { display_name: displayName.trim() } },
 });
 // data.session is null if they still need to confirm their email
 ```
 
-Your `AuthGate` needs no changes, because both use the same session. You'll also need to:
+`AuthGate` notices the new session either way, the same as when someone logs in. What else changed:
 
-- Hide editing controls when `session.user.is_anonymous` is true. The database already refuses the changes, but the buttons would look broken. "New document" is already hidden for guests, because their rank is 0.
-- Handle a role with no department. `department` will be empty, so Guest should default to "All departments".
-- Leave guests out of the Team page and the "Assign to" menus.
-- Ask for a display name, not a real one, and say that other visitors can see it. Also say this is a demo and what people type may be erased.
+- **Errors say what went wrong.** Supabase sends a code with each one, such as `anonymous_provider_disabled`, and `ERROR_MESSAGES` turns it into a sentence. Until step e, both ways in say they aren't open.
+- **Guests get no editing controls.** `AuthGate` passes `session.user.is_anonymous` to `ProfileGate`, which marks every document as view-only. The database refuses their changes anyway. This only hides buttons that wouldn't work.
+- **Guests aren't listed as people.** `lib/people.js` sets `isGuest` for anyone whose only role has rank 0, and `activePeople` leaves them out. That covers the Team page and every menu of people.
+- **Guests start on "All departments",** because their role has no department.
+- **The sign-up form asks for a display name,** not a real one, and says that visitors can see what people type and that it may be erased.
 
-**d. Prepare for clutter and mischief.** New accounts can change shared documents, so write `supabase/reset_documents.sql`: delete Antigone's documents, then add them again using the document part of `supabase/seed.sql`. Don't delete the production itself, because that removes everyone's membership.
+**d. Prepare for clutter and mischief.** *Written, and yours to run.* New accounts can change shared documents, and Supabase never deletes old guests.
 
-Supabase never deletes old guests. Run this now and then to clear those older than 30 days. The order matters, because deleting the account first would leave its `user` row behind. It's refused if a guest created a document, so guests shouldn't be able to:
+| Run | When | What it does |
+|---|---|---|
+| `supabase/reset_documents.sql` | The sample documents are a mess | **Deletes every document in Antigone,** including yours, then adds the samples again. People and logins stay |
+| `supabase/delete_old_guests.sql` | Now and then | Deletes guests older than 30 days, and leaves other accounts alone |
 
-**Where:** Run it now and then. Save it as `supabase/delete_old_guests.sql`, so it's easy to find.
+**Where:** Run them in the Supabase SQL Editor. Neither can be undone.
 
-```sql
-delete from production_manager."user"
-where auth_id in (
-  select id from auth.users
-  where is_anonymous and created_at < now() - interval '30 days'
-);
-
-delete from auth.users
-where is_anonymous and created_at < now() - interval '30 days';
-```
+- **Each one succeeds or fails as a whole,** because everything is inside one `do` block.
+- **The reset doesn't delete the production,** because that would remove everyone's membership.
+- **The order matters for guests.** Deleting the login first would clear `auth_id`, so nothing would show that their `user` row belonged to a guest.
+- **The sample documents are now in two files.** If you change them in `seed.sql`, change `reset_documents.sql` too.
 
 **e. Switch it on.** In the dashboard's Authentication settings:
 
@@ -1602,7 +1610,7 @@ Guest sign-ins are limited to 30 an hour from one network address by default. A 
 
 **Check it worked:** use a private browser window for each.
 
-- A guest sees the five shared documents and neither private one.
+- A guest sees the seven shared documents and neither private one. In the Fitting schedule, two characters say "Private item".
 - A guest can't save anything. Try it from the browser console too, not just the page.
 - A new account sees Costume measurements but not Audition notes.
 - Your original test accounts still behave as they did in the checklist.

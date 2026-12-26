@@ -9,6 +9,9 @@ declare
   v_row        bigint;
   v_columns    bigint[];
   v_column     bigint;
+  v_source_document bigint;
+  v_source_row bigint;
+  link         record;
   doc          jsonb;
   item         jsonb;
   c            int;
@@ -55,10 +58,15 @@ begin
     ('peacock', 'Mrs.',      'Peacock'),
     ('plum',    'Professor', 'Plum'),
     ('white',   'Mrs.',      'White'),
-    ('mustard', 'Colonel',   'Mustard');
+    ('mustard', 'Colonel',   'Mustard'),
+    ('boddy',   'Mr.',       'Boddy');
 
   insert into production_manager.production_member (user_id, production_id)
   select id, v_production from production_manager."user";
+
+  -- Mr. Boddy has left, but his document stays.
+  update production_manager.production_member set has_left = true
+  where user_id = (select id from production_manager."user" where user_name = 'boddy');
 
   insert into production_manager."position" (user_id, production_id, role_id)
   select u.id, v_production, r2.id
@@ -74,13 +82,17 @@ begin
   join production_manager.role r2 on r2.role_title = v.role_title;
 
   -- Each document lists its column titles, then its rows in the same order.
+  -- "links" makes a row (counted from 1) show an item from an earlier document,
+  -- so the cells they share are left blank. "shares" gives extra access to
+  -- departments and people.
   for doc in select value from jsonb_array_elements($docs$[
     {"name": "Costume piece list", "department": "Costumes", "type": "Piece list", "creator": "peacock", "permission": "edit",
      "columns": ["Piece", "Quantity", "Character", "Source", "Return by", "Status"],
      "rows": [
        ["Linen tunic", "1", "Antigone", "Costume stock", "", "In progress"],
        ["Wool coat", "1", "Creon", "Props Co-op", "2026-12-14", "Confirmed"],
-       ["Leather belt", "2", "Haemon", "Costume stock", "", "In hand"]]},
+       ["Leather belt", "2", "Haemon", "Costume stock", "", "In hand"],
+       ["Velvet cloak", "1", "Eurydice", "", "", "Draft"]]},
     {"name": "Scenic build list", "department": "Scenic", "type": "Build list", "creator": "mustard", "permission": "edit",
      "columns": ["Piece", "Quantity", "Location", "Source", "Status"],
      "rows": [
@@ -94,8 +106,10 @@ begin
      "columns": ["Piece", "Quantity", "Source", "Status"],
      "rows": [
        ["Brass lantern", "2", "Props Co-op", "In hand"],
-       ["Ceramic urn", "1", "Theatre stock", "Returned"]]},
-    {"name": "House inventory", "department": "House", "type": "Piece list", "creator": "green", "permission": "edit",
+       ["Ceramic urn", "1", "Theatre stock", "Returned"],
+       ["", "", "", ""]],
+     "links": {"3": ["Scenic build list", "Wooden bench"]}},
+    {"name": "House inventory", "department": "House", "type": "Piece list", "creator": "boddy", "permission": "edit",
      "columns": ["Piece", "Quantity", "Source", "Status"],
      "rows": [["Stanchions", "6", "Props Co-op", "Confirmed"]]},
     {"name": "Costume measurements", "department": "Costumes", "type": "Notes", "creator": "peacock", "permission": "none",
@@ -105,7 +119,23 @@ begin
        ["Creon", "Chest 42, waist 36, height 6'0\"", "Mrs. Peacock"]]},
     {"name": "Audition notes", "department": "Exec", "type": "Notes", "creator": "green", "permission": "none",
      "columns": ["Role", "Note", "Reviewer"],
-     "rows": [["Antigone", "Strong contender, callback scheduled", "Mr. Green"]]}
+     "rows": [["Antigone", "Strong contender, callback scheduled", "Mr. Green"]]},
+    {"name": "Fitting schedule", "department": "Costumes", "type": "Notes", "creator": "plum", "permission": "view",
+     "columns": ["Character", "Fitting date", "Fitted by", "Ready", "Notes"],
+     "rows": [
+       ["", "2026-12-07", "Mrs. Peacock", "Done", "Hem is pinned. Bring the shoes to the next fitting."],
+       ["", "2026-12-08", "Professor Plum", "In progress", "Sleeves need taking in before dress rehearsal."],
+       ["Haemon", "2026-12-09", "Mrs. Peacock", "", ""]],
+     "links": {"1": ["Costume measurements", "Antigone"], "2": ["Costume measurements", "Creon"]}},
+    {"name": "Strike checklist", "department": null, "type": "Notes", "creator": "scarlet", "permission": "view",
+     "columns": ["Piece", "Source", "Assigned to", "Packed", "Notes"],
+     "rows": [
+       ["", "", "Colonel Mustard", "", "Needs two people to carry."],
+       ["", "", "Professor Plum", "Done", ""],
+       ["", "", "Mrs. White", "", "Take the batteries out first."],
+       ["Stage floor", "", "Colonel Mustard", "", "Sweep and mop once the set is out."]],
+     "links": {"1": ["Scenic build list", "Wooden bench"], "2": ["Costume piece list", "Wool coat"], "3": ["Props list", "Brass lantern"]},
+     "shares": {"departments": {"Scenic": "edit"}, "people": {"white": "edit"}}}
   ]$docs$::jsonb)
   loop
     insert into production_manager.document
@@ -141,6 +171,32 @@ begin
         values (v_production, v_document, v_columns[c + 1], v_row, item->>c);
       end loop;
     end loop;
+
+    for link in select * from jsonb_each(coalesce(doc->'links', '{}')) loop
+      -- "strict" stops everything if the item isn't there.
+      select r2.document_id, r2.id into strict v_source_document, v_source_row
+      from production_manager.document d
+      join production_manager.document_row r2 on r2.document_id = d.id
+      join production_manager.document_column first on first.document_id = d.id and first.position = 1
+      join production_manager.document_cell cell on cell.row_id = r2.id and cell.column_id = first.id
+      where d.production_id = v_production and d.name = link.value->>0 and cell.value = link.value->>1;
+
+      update production_manager.document_row
+      set source_document_id = v_source_document, source_row_id = v_source_row
+      where document_id = v_document and position = link.key::int;
+    end loop;
+
+    insert into production_manager.document_department_share
+      (production_id, document_id, department_id, permission)
+    select v_production, v_document, d.id, s.value
+    from jsonb_each_text(coalesce(doc->'shares'->'departments', '{}')) s
+    join production_manager.department d on d.department_name = s.key;
+
+    insert into production_manager.document_user_share
+      (production_id, document_id, user_id, permission)
+    select v_production, v_document, u.id, s.value
+    from jsonb_each_text(coalesce(doc->'shares'->'people', '{}')) s
+    join production_manager."user" u on u.user_name = s.key;
   end loop;
 
   -- Name the special columns, so the app recognizes them.
@@ -157,7 +213,9 @@ begin
   from production_manager.document d
   where d.id = c.document_id
     and d.production_id = v_production
-    and d.document_type in ('Piece list', 'Build list');
+    and (d.document_type in ('Piece list', 'Build list')
+      -- Links only share columns that have a key.
+      or d.name in ('Costume measurements', 'Fitting schedule', 'Strike checklist'));
 
   -- Piece lists also track when things were returned.
   insert into production_manager.document_column
@@ -188,6 +246,12 @@ begin
     when 'location' then 'dropdown'
     when 'scene' then 'dropdown'
     when 'owner' then 'person'
+    when 'assigned to' then 'person'
+    when 'fitted by' then 'person'
+    when 'fitting date' then 'date'
+    when 'packed' then 'checkbox'
+    when 'ready' then 'checkbox_progress'
+    when 'notes' then 'long_text'
     else 'text'
   end
   where production_id = v_production;
@@ -221,7 +285,7 @@ begin
 end
 $seed$;
 
--- Row counts. Expected: 1, 6, 6, 6, 7, 31, 13, 58.
+-- Row counts. Expected: 1, 6, 6, 7, 9, 41, 22, 103.
 select
   (select count(*) from production_manager.production)      as productions,
   (select count(*) from production_manager.department)      as departments,

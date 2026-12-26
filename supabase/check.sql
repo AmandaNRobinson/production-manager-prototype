@@ -142,6 +142,7 @@ where (kind, name) not in (select kind, name from actual)
 union all
 select 'extra', kind, name from actual
 where kind = 'policy' and (kind, name) not in (select kind, name from expected)
+  and name not like '%: Guests cannot %' -- from 04_demo.sql, which is optional
 union all
 select 'row level security is off', 'table', tablename::text
 from pg_tables where schemaname = 'production_manager' and not rowsecurity

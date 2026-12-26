@@ -97,7 +97,9 @@ function defaultViewingPersonId(person) {
 export default function TodoPage() {
   const { state, dispatch } = useAppState();
   const currentPerson = useCurrentPerson();
-  const peopleIds = state.people.map((p) => p.id);
+  // Everyone except guests, who have no to-dos. A guest still sees themself.
+  const people = state.people.filter((p) => !p.isGuest || p.id === currentPerson.id);
+  const peopleIds = people.map((p) => p.id);
   const [viewingPersonId, setViewingPersonId] = useSessionState(
     "todo:person",
     defaultViewingPersonId(currentPerson),
@@ -185,7 +187,7 @@ export default function TodoPage() {
           </select>
           <select value={viewingPersonId} onChange={(e) => viewPerson(e.target.value)}>
             {isExec(currentPerson) && <option value="all">All people</option>}
-            {state.people.map((p) => (
+            {people.map((p) => (
               <option key={p.id} value={p.id}>
                 {personName(state, p.id)}
               </option>

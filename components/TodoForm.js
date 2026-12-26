@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { useAppState, useCurrentPerson, allDepartments, personName } from "@/lib/state";
+import { activePeople, useAppState, useCurrentPerson, allDepartments, personName } from "@/lib/state";
 import { getToday } from "@/lib/today";
 import styles from "./EventForm.module.css";
 
@@ -9,7 +9,8 @@ export default function TodoForm({ meeting, defaultAssigneeId, editingTodo, onCl
   const { state, dispatch } = useAppState();
   const currentPerson = useCurrentPerson();
   // Someone who has left can't be given anything new, but can keep this one.
-  const people = state.people.filter((p) => !p.isDeactivated || p.id === editingTodo?.assigneeId);
+  const assignable = new Set([...activePeople(state).map((p) => p.id), editingTodo?.assigneeId]);
+  const people = state.people.filter((p) => assignable.has(p.id));
   const departments = allDepartments(state).filter((d) => d !== "All departments");
 
   const [title, setTitle] = useState(editingTodo?.title ?? "");

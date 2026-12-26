@@ -8,7 +8,10 @@ The app has no server of its own. Supabase is the backend: it hosts the database
 | `02_access.sql` | Decides who can see and change what (grants, helper functions and policies) |
 | `03_functions.sql` | Adds the functions the app calls, such as `create_document`, and the triggers |
 | `seed.sql` | Adds the sample production, people and documents |
+| `04_demo.sql` | For the demo, and optional. Makes guests view-only and gives new accounts a role. Run it after `seed.sql` |
 | `updates/` | Changes for a database that was set up before the files above changed |
+| `reset_documents.sql` | For the demo. **Deletes every document in Antigone**, then adds the samples again |
+| `delete_old_guests.sql` | For the demo. Deletes guests older than 30 days. Needs guest access to be set up first |
 | `check.sql` | Lists anything your database is missing compared with these files |
 
 ## Setting up a new project

@@ -4,38 +4,130 @@ import { supabase } from "@/lib/supabase";
 import { IconMask } from "./icons";
 import styles from "./LoginForm.module.css";
 
+// What to say for each of Supabase's error codes. Anything else is probably the
+// connection.
+const ERROR_MESSAGES = {
+  invalid_credentials: "Email or password is incorrect.",
+  email_not_confirmed: "Confirm your email first, using the link we sent you.",
+  anonymous_provider_disabled: "Guest access isn't open right now.",
+  signup_disabled: "New accounts aren't open right now.",
+  user_already_exists: "That email already has an account. Try logging in.",
+  email_address_invalid: "That email address isn't valid.",
+  over_request_rate_limit: "Too many people have tried that recently. Wait a while, then try again.",
+  over_email_send_rate_limit: "Too many people have tried that recently. Wait a while, then try again.",
+};
+
+function messageFor(error) {
+  if (error.code === "weak_password") return error.message; // it says what's missing
+  return ERROR_MESSAGES[error.code] ?? "Something went wrong. Check your connection and try again.";
+}
+
+// The login page. It can also create an account or let someone in as a guest.
+// When any of them works, AuthGate notices the session and shows the app.
 export default function LoginForm() {
+  const [isSigningUp, setIsSigningUp] = useState(false);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [displayName, setDisplayName] = useState("");
   const [message, setMessage] = useState("");
+  const [isBusy, setIsBusy] = useState(false); // or a double click would make two accounts
+  const [needsConfirming, setNeedsConfirming] = useState(false);
 
-  async function handleSubmit(e) {
-    const fullEmail = email.includes("@") ? email : `${email}@example.com`;
+  // Runs one of Supabase's auth requests, and shows a message if it fails.
+  async function send(request) {
+    setIsBusy(true);
+    setMessage("");
+    const { data, error } = await request;
+    if (error) setMessage(messageFor(error));
+    setIsBusy(false);
+    return { data, error };
+  }
 
+  function handleSubmit(e) {
     e.preventDefault(); // stop the browser reloading the page
-    const { error } = await supabase.auth.signInWithPassword({ email: fullEmail, password });
-    if (error) setMessage("Email or password is incorrect.");
+    const fullEmail = email.includes("@") ? email : `${email}@example.com`;
+    send(supabase.auth.signInWithPassword({ email: fullEmail, password }));
+  }
+
+  function handleSignInAsGuest() {
+    send(supabase.auth.signInAnonymously());
+  }
+
+  async function handleRegisterAccount(e) {
+    e.preventDefault();
+    const { data, error } = await send(
+      supabase.auth.signUp({
+        email,
+        password,
+        // Anyone can send anything here, so the database only uses it as a name.
+        options: { data: { display_name: displayName.trim() } },
+      })
+    );
+    // There's no session yet if they need to confirm their email.
+    if (!error && !data.session) setNeedsConfirming(true);
+  }
+
+  function switchTo(signingUp) {
+    setIsSigningUp(signingUp);
+    setNeedsConfirming(false);
+    setPassword("");
+    setMessage("");
+  }
+
+  if (needsConfirming) {
+    return (
+      <Panel title="Check your email" subtitle={`We sent a link to ${email}. Open it to finish.`}>
+        <p className={styles.note}>
+          Nothing there? Check your spam folder. If you already have an account, log in instead.
+        </p>
+        <button
+          type="button"
+          className={`btn btn-secondary ${styles.submit}`}
+          onClick={() => switchTo(false)}
+        >
+          Back to log in
+        </button>
+      </Panel>
+    );
   }
 
   return (
-    <main className={styles.page}>
-      <form className={styles.panel} onSubmit={handleSubmit}>
-        <div className={styles.brand}>
-          <span className={styles.brandMark}>
-            <IconMask width={20} height={20} />
-          </span>
-          Production Manager
-        </div>
-
-        <h1>Welcome back</h1>
-        <p className={styles.subtitle}>Log in to your production workspace.</p>
+    <Panel
+      title={isSigningUp ? "Create an account" : "Welcome back"}
+      subtitle={
+        isSigningUp
+          ? "Join the sample production and try things out."
+          : "Log in to your production workspace."
+      }
+    >
+      <form onSubmit={isSigningUp ? handleRegisterAccount : handleSubmit}>
+        {isSigningUp && (
+          <div className={styles.field}>
+            <label htmlFor="sign-up-name">Display name</label>
+            <input
+              id="sign-up-name"
+              type="text"
+              autoComplete="nickname"
+              value={displayName}
+              onChange={(e) => setDisplayName(e.target.value)}
+              maxLength={40}
+              pattern=".*\S.*"
+              title="Enter a name"
+              aria-describedby="sign-up-name-hint"
+              required
+            />
+            <p id="sign-up-name-hint" className={styles.hint}>
+              Other visitors can see this, so don&rsquo;t use your real name.
+            </p>
+          </div>
+        )}
 
         <div className={styles.field}>
-          <label htmlFor="login-email">Email or Username</label>
+          <label htmlFor="login-email">{isSigningUp ? "Email" : "Email or Username"}</label>
           <input
             id="login-email"
-            type="text"
-            autoComplete="username"
+            type={isSigningUp ? "email" : "text"}
+            autoComplete={isSigningUp ? "email" : "username"}
             value={email}
             onChange={(e) => setEmail(e.target.value)}
             required
@@ -47,7 +139,7 @@ export default function LoginForm() {
           <input
             id="login-password"
             type="password"
-            autoComplete="current-password"
+            autoComplete={isSigningUp ? "new-password" : "current-password"}
             value={password}
             onChange={(e) => setPassword(e.target.value)}
             required
@@ -60,8 +152,53 @@ export default function LoginForm() {
           </p>
         )}
 
-        <button className={`btn btn-primary ${styles.submit}`}>Log in</button>
+        <button className={`btn btn-primary ${styles.submit}`} disabled={isBusy}>
+          {isSigningUp ? "Create account" : "Log in"}
+        </button>
       </form>
+
+      {isSigningUp ? (
+        <p className={styles.note}>
+          This is a demo. Other visitors can see what you type, and it may be erased at any time.
+        </p>
+      ) : (
+        <>
+          <button
+            type="button"
+            className={`btn btn-secondary ${styles.submit}`}
+            onClick={handleSignInAsGuest}
+            disabled={isBusy}
+          >
+            Continue as guest
+          </button>
+          <p className={styles.note}>Guests can look around, but can&rsquo;t change anything.</p>
+        </>
+      )}
+
+      <p className={styles.switch}>
+        {isSigningUp ? "Already have an account?" : "New here?"}{" "}
+        <button type="button" onClick={() => switchTo(!isSigningUp)} disabled={isBusy}>
+          {isSigningUp ? "Log in" : "Create an account"}
+        </button>
+      </p>
+    </Panel>
+  );
+}
+
+function Panel({ title, subtitle, children }) {
+  return (
+    <main className={styles.page}>
+      <div className={styles.panel}>
+        <div className={styles.brand}>
+          <span className={styles.brandMark}>
+            <IconMask width={20} height={20} />
+          </span>
+          Production Manager
+        </div>
+        <h1>{title}</h1>
+        <p className={styles.subtitle}>{subtitle}</p>
+        {children}
+      </div>
     </main>
   );
 }
