@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import PageShell from "@/components/PageShell";
 import PageHeader from "@/components/PageHeader";
 import LinkPicker from "@/components/LinkPicker";
+import LinkList from "@/components/LinkList";
 import { IconCheck, IconLink, IconLock, IconPencil, IconPlus, IconTrash, IconXmark } from "@/components/icons";
 import {
   useAppState,
@@ -25,10 +26,11 @@ import {
   displayEntry,
   sourceDocument,
   isPrivateCell,
+  linksTo,
 } from "@/lib/state";
 import { findChanges } from "@/lib/documentChanges";
 import { useSaveDocument } from "@/lib/useSaveDocument";
-import { countLinks } from "@/lib/documents";
+import { countLinks, loadHiddenLinks } from "@/lib/documents";
 import { linkWarning } from "@/lib/useDelete";
 import { useWarnBeforeLeaving } from "@/lib/useWarnBeforeLeaving";
 import styles from "./page.module.css";
@@ -286,6 +288,19 @@ export default function DocumentDetailPage({ params, searchParams }) {
   const [pickingLink, setPickingLink] = useState(false);
   const [checkingRow, setCheckingRow] = useState(false); // looking for links before deleting a row
   const [rowError, setRowError] = useState("");
+  const [hiddenLinks, setHiddenLinks] = useState(new Map()); // row id -> how many
+  const [showingLinks, setShowingLinks] = useState(null); // the entry whose links are listed
+
+  useEffect(() => {
+    let current = true;
+    loadHiddenLinks(id)
+      .then((counts) => current && setHiddenLinks(counts))
+      // The links this person can open still show without these.
+      .catch((error) => console.error("Couldn't count private links:", error.message));
+    return () => {
+      current = false;
+    };
+  }, [id]);
   const [newColumnLabel, setNewColumnLabel] = useState("");
 
   const sortedEntries = useMemo(() => {
@@ -497,6 +512,9 @@ export default function DocumentDetailPage({ params, searchParams }) {
     if (e.key === "Enter" && e.target.tagName === "INPUT") add();
   }
 
+  const linkCount = (rowId) =>
+    linksTo(state.documents, rowId).length + (hiddenLinks.get(rowId) ?? 0);
+
   // The new column gets its own space in every row while it's being named, so
   // the delete buttons stay to its right.
   const namingColumn = editMode && addingColumn;
@@ -591,6 +609,8 @@ export default function DocumentDetailPage({ params, searchParams }) {
             : "Click a cell or column heading to sort by that column, and again to flip the order. Sorting changes only your view."}
           {sortedEntries.some((e) => e.sourceRowId && !e.sourceHidden) &&
             " Cells with a link icon come from another document. Click one to open it."}
+          {doc.entries.some((e) => linkCount(e.id) > 0) &&
+            " The number beside a row shows how many links it has. Click it to see them."}
         </p>
 
         <div className={styles.tableScroll}>
@@ -637,7 +657,23 @@ export default function DocumentDetailPage({ params, searchParams }) {
             <tbody>
               {sortedEntries.map((entry, i) => (
                 <tr key={entry.id}>
-                  <td>{i + 1}</td>
+                  <td>
+                    <div className={styles.rowNumber}>
+                      {i + 1}
+                      {linkCount(entry.id) > 0 && (
+                        <button
+                          type="button"
+                          className={styles.linkCount}
+                          onClick={() => setShowingLinks(entry)}
+                          aria-label={`See links to this item (${linkCount(entry.id)})`}
+                          title="See links to this item"
+                        >
+                          <IconLink width={12} height={12} aria-hidden="true" />
+                          {linkCount(entry.id)}
+                        </button>
+                      )}
+                    </div>
+                  </td>
                   {doc.columns.map((c) => {
                     const isEditing =
                       editMode &&
@@ -753,6 +789,15 @@ export default function DocumentDetailPage({ params, searchParams }) {
           </table>
         </div>
       </div>
+
+      {showingLinks && (
+        <LinkList
+          name={showingLinks[doc.columns[0].key] || "this item"}
+          links={linksTo(state.documents, showingLinks.id)}
+          hiddenCount={hiddenLinks.get(showingLinks.id) ?? 0}
+          onClose={() => setShowingLinks(null)}
+        />
+      )}
 
       {editMode && pickingLink && (
         <LinkPicker doc={doc} onPick={addLink} onClose={() => setPickingLink(false)} />

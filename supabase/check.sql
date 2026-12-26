@@ -29,6 +29,7 @@ with expected (kind, name) as (values
   ('function', 'production_manager.save_document'),
   ('function', 'production_manager.can_edit'),
   ('function', 'production_manager.count_links'),
+  ('function', 'production_manager.hidden_links'),
   ('policy', 'production: Members can read productions (select)'),
   ('policy', 'production_member: Members can read production_members (select)'),
   ('policy', 'user: Members can read users in shared productions (select)'),

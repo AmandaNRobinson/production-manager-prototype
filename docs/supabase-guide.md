@@ -1002,7 +1002,7 @@ Check `document_cell` the same way, and check that nobody can edit what they sho
 >
 > 1. Step b's SQL, if you haven't run it
 > 2. Step e's SQL
-> 3. All of `supabase/03_functions.sql`, which has the current `save_document` and step f's `count_links`
+> 3. All of `supabase/03_functions.sql`, which has the current `save_document`, step f's `count_links` and step g's `hidden_links`
 >
 > Then run `supabase/check.sql`. It should return no rows.
 
@@ -1201,6 +1201,32 @@ It's called just before the `window.confirm` in two places:
 If the count fails, nothing is deleted, because the warning might have been needed.
 
 After a delete, `withoutLinks` in `lib/state.js` clears the links from the app's copy too, as `on delete set null` does in the database. Losing access to a document is different: it still exists, so `HIDE_DOCUMENT` keeps the links and those rows show "Private item".
+
+**g. See every link from the original.** A row that others link to has a count beside its number. Clicking it lists the documents that use it, and each one opens.
+
+- `linksTo` in `lib/state.js` finds the links in documents this person can open. They're already loaded, so it needs no request.
+- `hidden_links` counts the rest. Like `count_links`, it returns only numbers, so nobody learns which private documents use an item.
+- `components/LinkList.js` shows both.
+
+**Where:** The SQL is already in `supabase/03_functions.sql`. Run that whole file again, which is safe. Until then, only links in documents you can open are shown.
+
+```sql
+create or replace function production_manager.hidden_links(p_document_id bigint)
+returns table (row_id bigint, links bigint)
+language sql stable security definer
+set search_path = ''
+as $$
+  select l.source_row_id, count(*)
+  from production_manager.document_row l
+  where l.source_document_id = p_document_id
+    and private.can_view_document(p_document_id)
+    and not private.can_view_document(l.document_id)
+  group by l.source_row_id
+$$;
+
+revoke execute on function production_manager.hidden_links(bigint) from public;
+grant execute on function production_manager.hidden_links(bigint) to authenticated;
+```
 
 **What to know**
 

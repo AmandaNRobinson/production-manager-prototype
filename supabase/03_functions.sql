@@ -220,3 +220,21 @@ $$;
 
 revoke execute on function production_manager.count_links(bigint, bigint) from public;
 grant execute on function production_manager.count_links(bigint, bigint) to authenticated;
+
+-- For each row in a document, how many links to it are in documents the person
+-- can't open. It returns only the numbers, never which documents they are.
+create or replace function production_manager.hidden_links(p_document_id bigint)
+returns table (row_id bigint, links bigint)
+language sql stable security definer
+set search_path = ''
+as $$
+  select l.source_row_id, count(*)
+  from production_manager.document_row l
+  where l.source_document_id = p_document_id
+    and private.can_view_document(p_document_id)
+    and not private.can_view_document(l.document_id)
+  group by l.source_row_id
+$$;
+
+revoke execute on function production_manager.hidden_links(bigint) from public;
+grant execute on function production_manager.hidden_links(bigint) to authenticated;

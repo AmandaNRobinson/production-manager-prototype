@@ -254,6 +254,34 @@
   flex-shrink: 0;
 }
 
+.rowNumber {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.linkCount {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 7px;
+  border: 1.5px solid var(--border);
+  border-radius: 999px;
+  background: none;
+  color: var(--primary-dark);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.linkCount:hover {
+  background: var(--surface-sunken);
+}
+
+.linkCount:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 1px;
+}
+
 /* A value from a document this person can't open. */
 .privateCell {
   color: var(--ink-soft);
