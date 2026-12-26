@@ -25,8 +25,14 @@ export default function TeamPage() {
           <div className="card" key={p.id}>
             <div className={styles.personCard}>
               <div className={styles.name}>{p.name}</div>
-              <div className={styles.roleLine}>
-                <strong>{p.title ?? p.role}</strong> · {p.bio}
+              <div>
+                {p.roles.length === 0 && <div className={styles.roleLine}>{p.role}</div>}
+                {p.roles.map((r) => (
+                  <div className={styles.roleLine} key={r.title}>
+                    <strong>{r.title}</strong>
+                    {r.department && ` · ${r.department}`}
+                  </div>
+                ))}
               </div>
               <div>
                 <button className="btn btn-secondary" onClick={() => setRequestFor(p.id)}>

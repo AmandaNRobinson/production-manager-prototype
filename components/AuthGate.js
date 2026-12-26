@@ -2,6 +2,8 @@
 import { useEffect, useState } from "react";
 import { supabase } from "@/lib/supabase";
 import LoginForm from "./LoginForm";
+import ProfileGate from "./ProfileGate";
+import styles from "./LoginForm.module.css";
 
 export default function AuthGate({ children }) {
   const [session, setSession] = useState(undefined); // undefined means "still checking"
@@ -11,7 +13,13 @@ export default function AuthGate({ children }) {
     return () => data.subscription.unsubscribe();
   }, []);
 
-  if (session === undefined) return <p>Loading…</p>;
+  if (session === undefined) return <main className={styles.page}>Loading…</main>;
   if (session === null) return <LoginForm />;
-  return children;
+
+  // The key makes everything start fresh if a different account logs in.
+  return (
+    <ProfileGate key={session.user.id} userId={session.user.id}>
+      {children}
+    </ProfileGate>
+  );
 }

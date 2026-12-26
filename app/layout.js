@@ -1,7 +1,6 @@
 import localFont from "next/font/local";
 import "./globals.css";
 import styles from "./layout.module.css";
-import { AppStateProvider } from "@/lib/state";
 import Sidebar from "@/components/Sidebar";
 import AuthGate from "@/components/AuthGate";
 
@@ -30,12 +29,10 @@ export default function RootLayout({ children }) {
       </head>
       <body>
         <AuthGate>
-          <AppStateProvider>
-            <div className={styles.shell}>
-              <Sidebar />
-              <div className={styles.main}>{children}</div>
-            </div>
-          </AppStateProvider>
+          <div className={styles.shell}>
+            <Sidebar />
+            <div className={styles.main}>{children}</div>
+          </div>
         </AuthGate>
       </body>
     </html>

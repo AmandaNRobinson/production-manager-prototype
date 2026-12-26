@@ -8,6 +8,7 @@ import { IconCheck, IconPencil, IconTrash } from "@/components/icons";
 import {
   useAppState,
   useCurrentPerson,
+  isExec,
   allDepartments,
   personName,
   personDepartment,
@@ -165,7 +166,7 @@ export default function TodoPage() {
             ))}
           </select>
           <select value={viewingPersonId} onChange={(e) => setViewingPersonId(e.target.value)}>
-            {currentPerson.department === "Exec" && <option value="all">All people</option>}
+            {isExec(currentPerson) && <option value="all">All people</option>}
             {state.people.map((p) => (
               <option key={p.id} value={p.id}>
                 {p.name}

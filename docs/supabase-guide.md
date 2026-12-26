@@ -261,7 +261,7 @@ const fullEmail = email.includes("@") ? email : `${email}@example.com`;
 
 Then pass `email: fullEmail` to `signInWithPassword`.
 
-**2. `components/AuthGate.js`.** This is the whole file:
+**2. `components/AuthGate.js`.** This is the whole file at this stage. Section 6 adds a step after login:
 
 ```jsx
 "use client";
@@ -286,7 +286,7 @@ export default function AuthGate({ children }) {
 - `onAuthStateChange` asks Supabase to call `setSession` whenever someone logs in or out. It also runs once at the start with the saved session, if there is one. That's what keeps people logged in after a reload.
 - `children` is whatever sits between `<AuthGate>` and `</AuthGate>`, which will be your whole app.
 
-**3. `app/layout.js`.** Import the gate and wrap the app in it. Keep it *outside* `AppStateProvider`, so logging out also clears the app's data:
+**3. `app/layout.js`.** Import the gate and wrap the app in it. Keep it *outside* `AppStateProvider`, so logging out also clears the app's data. (Section 6 later moves `AppStateProvider` into `ProfileGate`, which is still inside the gate.)
 
 ```jsx
 <AuthGate>
@@ -373,38 +373,49 @@ Put the membership check in a function, like `current_user_id()`. A policy on `p
 
 ## 6. Replacing "Viewing as"
 
-> **Your turn.** You get the query and a list of files to change, but not the code. Before moving on, finish every row of the table and settle each point under "Things to watch for".
+> **Done.** This is already in the app. The section explains how it works, because section 7 follows the same pattern. The one thing left is linking the rest of your test accounts (section 5).
 
-The current person is `state.currentPersonId`, and everything reads it through `useCurrentPerson()` in `lib/state.js`. If that hook keeps returning the same shape, most pages won't need to change:
+The app used to pick a person from a dropdown. Now it goes from account to person in three steps:
 
-```js
-{ id, name, role, department, bio }
+```
+AuthGate           Is anyone logged in?          -> session.user.id
+ProfileGate        Which person is that?         -> loadPeople() in lib/people.js
+AppStateProvider   Give every page that person   -> useCurrentPerson()
 ```
 
-| File | What to change |
-|---|---|
-| `lib/state.js` | Load `people` from Supabase, set the current person from the session, and remove `SET_CURRENT_PERSON` |
-| `components/TopBar.js` | Replace the "Viewing as" dropdown with the person's role |
-| `app/settings/page.js` | Remove the Role and Person dropdowns |
-| `app/documents/[id]/page.js` | Reword the access message that mentions "Viewing as" |
-| `README.md` | Update the evaluation tasks and the "What's shallow" section |
-
-**Fetching people.** Supabase can follow foreign keys and return nested data in one request. It only follows links that exist, and `position` links to `production_member` and `production_role`, not straight to `user` and `role`:
+**The query.** Supabase can follow foreign keys and return nested data in one request. It only follows links that exist, and `position` links to `production_member` and `production_role`, not straight to `user` and `role`. Starting from `production_member` gives one row per person, with all their roles inside:
 
 ```js
-const { data, error } = await supabase.from("position").select(`
-  production_member ( user ( id, user_name, first_name, last_name, auth_id ) ),
-  production_role ( role ( role_title, department ( department_name ) ) )
+const { data, error } = await supabase.from("production_member").select(`
+  production_id,
+  user ( id, user_name, first_name, last_name, auth_id ),
+  position ( production_role ( role ( id, role_title, department ( department_name ) ) ) )
 `);
 ```
 
-**Things to watch for:**
+**The conversion.** `toPerson()` turns that nested row into a simpler shape, so pages don't need to know how the tables are arranged:
 
-- **Ids change.** Sample to-dos refer to people as `"p-peacock"`, but database ids are numbers. The seed's `user_name` is that id without the `p-`, so you can match them up while to-dos stay in memory.
-- **There's no `bio`** in your `user` table. The Team page shows one, so add a column or drop it from the page.
-- **Someone can hold several positions.** The app expects one role and department, so decide which one to show.
-- **Pages expect a person immediately.** Wait until people have loaded before showing the app.
-- **Clear the old data on logout,** so the next person never sees it.
+```js
+{ id, userName, name, roles: [{ title, department }], role, departments }
+```
+
+**Several roles.** `roles` and `departments` are lists. `role` is every title joined into one string for display. Someone with two roles:
+
+- Has both shown in the top bar, My settings and Team & roles
+- Can see private documents from either department, or everything if one role is in Exec
+- Starts on "All departments" if their roles span more than one, because the filters pick only one or all
+
+**Why it's built this way**
+
+- **The query runs inside a function, after login.** Code at the top level of a file runs as soon as the file loads. Nobody is logged in then, so the database would refuse it.
+- **`ProfileGate` waits before showing the app,** so pages can rely on having a person. It also handles a failed load, and an account that isn't linked to anyone.
+- **`key={session.user.id}`** rebuilds everything when a different account logs in, so nothing is left over from the last person.
+- **Ids are turned into strings,** because ids in page addresses and form menus are always strings.
+- **The sample to-dos still live in `lib/state.js`** and say `"p-peacock"`. `withRealIds()` matches those to people by `user_name`. You can delete it once that data comes from the database.
+
+**Left out:** the Team page used to show a short bio. Your `user` table has no column for one, so it now shows each person's roles and departments.
+
+**Check it worked:** log in as Mrs. Peacock. The top bar should say Costume Designer, and Documents should start on Costumes.
 
 ---
 
@@ -968,7 +979,7 @@ Guest sign-ins are limited to 30 an hour from one network address by default. A 
 3. Create test accounts and build the login page (section 4).
 4. Get the department query working (section 3).
 5. Link accounts to people and add the read policies (section 5).
-6. Replace "Viewing as" (section 6).
+6. Replace "Viewing as" (section 6). *Done.*
 7. Decide how to recognize columns and where tracker values go (section 11, items 1 and 2).
 8. Add the read policies for documents and test them as three people (section 9).
 9. Load documents into the app (section 7).

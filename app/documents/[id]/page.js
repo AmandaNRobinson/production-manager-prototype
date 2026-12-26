@@ -115,8 +115,8 @@ export default function DocumentDetailPage({ params }) {
     return (
       <PageShell page="Documents">
         <p>
-          This document is private to {privateDocAudience(doc.department)}. Switch "Viewing as"
-          to someone in that group to open it.
+          This document is private to {privateDocAudience(doc.department)}, so your account
+          can&rsquo;t open it.
         </p>
         <Link href="/documents" className="btn btn-secondary">
           Back to documents

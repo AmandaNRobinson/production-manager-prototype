@@ -28,8 +28,9 @@ any of it is real software.
 
 ## Evaluation tasks
 
-Each role group below assumes you've switched "Viewing as" (top bar, or
-My settings) to one of that role's seeded people first.
+Each role group below assumes you've logged in as one of that role's sample
+people first. Their accounts have to be created in Supabase and linked to
+the person (see `docs/supabase-guide.md`, sections 4 and 5).
 
 ### Producer / Stage Manager interviews
 
@@ -99,8 +100,8 @@ Either path works:
   person yourself in **Assign to**.
 
 Either way, fill in a Title, Due date, and Priority, then click **Send
-request**. Switch "Viewing as" to that person afterward to confirm it
-shows up under their **Assigned by others**.
+request**. It shows up under your own **Assigned to others**. (To-dos aren't
+saved yet, so logging in as the other person won't show it.)
 
 **2. Review a piece list and change how it's sorted**
 1. Open **Documents**, then open a Piece list document (e.g. "Costume
@@ -227,21 +228,16 @@ spec I wrote up front. Roughly:
 This is a prototype for a moderated usability study, not a real product. A
 few things intentionally don't work the way a real app would:
 
-- **No backend, no persistence.** All data lives in memory (React state) and
-  resets to the seeded data on a full page reload. This was a deliberate
+- **Only accounts and people are real so far.** Login, names, and roles come
+  from Supabase. Documents, events, and to-dos still live in memory (React
+  state) and reset to the seeded data on a full page reload or a log out. This was a deliberate
   choice — state should persist while clicking between pages during one
   interview, but reset cleanly before the next person's session.
-- **No real accounts.** "Viewing as" / My settings is a dropdown that
-  switches which seeded person you're simulating — there's no login, no
-  passwords, and switching "accounts" is instant and has no real auth behind
-  it.
 - **Private documents are a UI simulation, not real access control.**
-  Whether a private document is visible is decided entirely by whichever
-  person is currently selected in "Viewing as" — there's no server, no
-  session, and nothing stopping someone from just switching the dropdown
-  to see a document meant for another department. It's there to let
-  usability-test participants experience the *idea* of department-scoped
-  privacy, not to actually secure anything.
+  The app hides them based on the signed-in person's roles, but the sample
+  documents are still part of the page's code, so anyone could find them
+  there. That changes once documents load from Supabase, where the database
+  can enforce who sees what.
 - **Notifications are decorative.** The bell icon in the top bar doesn't open
   a real notification list.
 - **No real-time sync or multi-user testing.** Everything runs in one
@@ -283,8 +279,8 @@ few things intentionally don't work the way a real app would:
   event overlaps another one in the same space (with a "Create anyway"
   override), a "Today" indicator, and due to-dos shown as chips on their
   due date.
-- **To-do list** — filter by department and by person ("Viewing as," plus
-  an "All people" option for Exec); tasks group into Self-assigned,
+- **To-do list** — filter by department and by person (plus an
+  "All people" option for Exec); tasks group into Self-assigned,
   Assigned by others, and Assigned to others; add, edit, delete, and
   check off to-dos; priority tags (High/Medium/Low); a "Request meeting"
   shortcut that adds a to-do with different copy/labels for the same flow.
@@ -300,20 +296,21 @@ few things intentionally don't work the way a real app would:
   by department, source, and status; sort by any column, with Department
   and Status set as each other's secondary sort; an inline-editable "Date
   returned" cell.
-- **Team & roles** — the production roster with each person's title/bio
+- **Team & roles** — the production roster with each person's roles
   and a "Request meeting" button that opens the to-do form pre-addressed
   to them.
-- **My settings / "Viewing as"** — switch which seeded person (and role)
-  you're simulating, from either the top bar or the My settings page;
-  every other page's default filters, to-do groupings, and document
-  visibility update to match whoever you're viewing as.
+- **Accounts** — log in with an email or username. Every page's default
+  filters, to-do groupings, and document visibility match the signed-in
+  person's roles, and someone with several roles gets the access of all of
+  them. My settings shows your name and roles.
 - **Private documents** — any document can be scoped to its own
   department (+ Exec); it's hidden from the Documents list, Overview, and
   Borrowing tracker for anyone else, and opening its URL directly shows an
   access-denied message instead of its contents.
 - **Shared chrome** — a sidebar that collapses behind a hamburger menu
   below 900px, a breadcrumb showing the current production and page, a
-  (decorative) notification bell, and an avatar linking to My settings.
+  (decorative) notification bell, and an avatar menu with My settings
+  and Log out.
 
 ## Project structure
 
@@ -330,7 +327,7 @@ app/
   borrowing/page.js    Borrowing tracker
   team/page.js         Team & roles
   settings/page.js     My settings
-  layout.js            Root layout (sidebar + shared state provider)
+  layout.js            Root layout (login gate + sidebar)
   globals.css          Palette, fonts, shared .btn/.pill/.card styles
   icon.svg             Favicon
   fonts/               Self-hosted Cal Sans font file + its license
@@ -338,10 +335,14 @@ app/
 components/
   Sidebar.js, TopBar.js, PageShell.js, PageHeader.js   Shared page chrome
   EventForm.js, TodoForm.js, DocumentForm.js           Create/edit modals
+  AuthGate.js, LoginForm.js, ProfileGate.js            Login, then loading the person
+  UserMenu.js                                          Avatar menu
   StatusBanner.js                                      The "opening night" banner
   icons.js                                             Font Awesome icon set
 
 lib/
+  supabase.js          The shared Supabase connection
+  people.js            Loads people and their roles from Supabase
   state.js             All shared state: seed data, the reducer, and
                         every selector/helper (department colors, default
                         filters, the borrowing-tracker computation, etc.)
@@ -351,8 +352,8 @@ lib/
 
 - [Next.js](https://nextjs.org) (App Router), plain JavaScript (no
   TypeScript) and CSS Modules — no UI framework.
-- Shared state via React Context + `useReducer` (`lib/state.js`) — no
-  database, no API routes.
+- Shared state via React Context + `useReducer` (`lib/state.js`).
+- [Supabase](https://supabase.com) for login and people.
 - Icons from [Font Awesome Free](https://fontawesome.com) (solid style),
   self-hosted as inline SVGs rather than loaded from a CDN.
 - Fonts: [Cal Sans](https://github.com/calcom/sans) (self-hosted, page

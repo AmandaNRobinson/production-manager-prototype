@@ -1,19 +1,29 @@
-.field {
+.profile {
   display: flex;
   flex-direction: column;
-  gap: 6px;
-  margin-bottom: 16px;
-  max-width: 320px;
+  gap: 16px;
+  margin: 0;
 }
 
-.field label {
+.profile dt {
   font-size: 13px;
   font-weight: 700;
+  color: var(--ink-soft);
+  margin-bottom: 4px;
+}
+
+.profile dd {
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.6;
+}
+
+.department {
   color: var(--ink-soft);
 }
 
 .note {
   font-size: 13px;
   color: var(--ink-soft);
-  margin-top: 16px;
+  margin: 20px 0 0;
 }

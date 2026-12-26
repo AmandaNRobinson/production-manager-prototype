@@ -47,24 +47,18 @@
 
 .right {
   display: flex;
+  margin-left: auto;
   align-items: center;
   gap: 12px;
   flex-shrink: 0;
 }
 
-.roleField {
-  display: flex;
-  align-items: center;
-  gap: 8px;
+/* One line per role, for people who hold several. */
+.roles {
   font-size: 13px;
-  color: var(--ink-soft);
-  white-space: nowrap;
-}
-
-.roleSelect {
-  min-width: 128px;
   font-weight: 600;
-  color: var(--ink);
+  line-height: 1.35;
+  text-align: right;
 }
 
 .bell {
@@ -79,8 +73,7 @@
   font-size: 16px;
 }
 
-/* Phones: drop the breadcrumb (the page title sits just below) and hide the
-   "Viewing as" text visually, keeping it available to screen readers. */
+/* Phones: drop the breadcrumb, since the page title sits just below. */
 @media (max-width: 600px) {
   .bar {
     padding: 14px 16px;
@@ -94,25 +87,6 @@
     flex: 1;
     min-width: 0;
     justify-content: flex-end;
-  }
-
-  .roleField {
-    position: relative;
-    min-width: 0;
-  }
-
-  .roleLabel {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-  }
-
-  .roleSelect {
-    min-width: 0;
-    max-width: 100%;
-    text-overflow: ellipsis;
   }
 
   .bell {
