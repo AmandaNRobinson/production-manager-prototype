@@ -1,0 +1,185 @@
+-- Functions the app calls. Run this after 02_access.sql.
+--
+-- Each one changes several tables, and saves everything or nothing (can_edit
+-- only reads). They're "security invoker", so the policies still apply to the
+-- person calling them.
+
+-- Creates a document with its department and columns.
+-- p_columns is a list in order: [{"title": "Piece", "field_key": "piece"}, ...]
+create or replace function production_manager.create_document(
+  p_production_id bigint,
+  p_name text,
+  p_document_type text,
+  p_public_permission text,
+  p_department text,
+  p_columns jsonb
+)
+returns bigint
+language plpgsql
+security invoker
+set search_path = ''
+as $$
+declare
+  v_document_id bigint;
+begin
+  insert into production_manager.document
+    (production_id, creator_id, name, document_type, public_permission)
+  values (
+    p_production_id, private.current_user_id(), p_name, p_document_type, p_public_permission
+  )
+  returning id into v_document_id;
+
+  insert into production_manager.document_department (production_id, document_id, department_id)
+  select p_production_id, v_document_id, pd.department_id
+  from production_manager.production_department pd
+  join production_manager.department d on d.id = pd.department_id
+  where pd.production_id = p_production_id and d.department_name = p_department;
+  if not found then
+    raise exception 'No department called % in this production', p_department;
+  end if;
+
+  insert into production_manager.document_column
+    (production_id, document_id, column_title, field_key, position)
+  select p_production_id, v_document_id, c.value ->> 'title', c.value ->> 'field_key', c.position
+  from jsonb_array_elements(p_columns) with ordinality as c (value, position);
+
+  return v_document_id;
+end;
+$$;
+
+revoke execute on function
+  production_manager.create_document(bigint, text, text, text, text, jsonb)
+from public;
+grant execute on function
+  production_manager.create_document(bigint, text, text, text, text, jsonb)
+to authenticated;
+
+-- Saves everything changed while editing a document, or nothing if any part
+-- fails. p_changes has only what changed, and every part is optional:
+--   {"name": "Props", "public_permission": "view",
+--    "department": {"from": "Props", "to": "Scenic"},
+--    "deleted_rows": ["4"],
+--    "new_columns": [{"id": "new-1", "title": "Notes"}],
+--    "new_rows": ["new-2"],
+--    "cells": [{"row": "new-2", "column": "new-1", "value": "Fragile"}]}
+create or replace function production_manager.save_document(p_document_id bigint, p_changes jsonb)
+returns void
+language plpgsql
+security invoker -- run as the person calling it, so the policies still apply
+set search_path = ''
+as $$
+declare
+  v_production_id bigint;
+  v_item jsonb;
+  v_id bigint;
+  v_real_ids jsonb := '{}'; -- temporary id -> real id, for new rows and columns
+  v_updated int;
+begin
+  -- The policies would block the changes anyway, but some of them silently.
+  if private.can_edit_document(p_document_id) is not true then
+    raise exception 'You can''t edit this document' using errcode = '42501';
+  end if;
+
+  select production_id into v_production_id
+  from production_manager.document
+  where id = p_document_id;
+
+  delete from production_manager.document_row
+  where document_id = p_document_id
+    and id in (select value::bigint from jsonb_array_elements_text(p_changes -> 'deleted_rows'));
+
+  for v_item in select value from jsonb_array_elements(p_changes -> 'new_columns') loop
+    insert into production_manager.document_column
+      (production_id, document_id, column_title, position)
+    values (
+      v_production_id, p_document_id, v_item ->> 'title',
+      (select coalesce(max(position), 0) + 1
+       from production_manager.document_column where document_id = p_document_id)
+    )
+    returning id into v_id;
+    v_real_ids := v_real_ids || jsonb_build_object(v_item ->> 'id', v_id);
+  end loop;
+
+  for v_item in select value from jsonb_array_elements(p_changes -> 'new_rows') loop
+    insert into production_manager.document_row (production_id, document_id, position)
+    values (
+      v_production_id, p_document_id,
+      (select coalesce(max(position), 0) + 1
+       from production_manager.document_row where document_id = p_document_id)
+    )
+    returning id into v_id;
+    v_real_ids := v_real_ids || jsonb_build_object(v_item #>> '{}', v_id);
+  end loop;
+
+  insert into production_manager.document_cell
+    (production_id, document_id, row_id, column_id, value)
+  select
+    v_production_id,
+    p_document_id,
+    coalesce(v_real_ids ->> (c ->> 'row'), c ->> 'row')::bigint,
+    coalesce(v_real_ids ->> (c ->> 'column'), c ->> 'column')::bigint,
+    c ->> 'value'
+  from jsonb_array_elements(p_changes -> 'cells') as c
+  on conflict (production_id, document_id, column_id, row_id)
+    do update set value = excluded.value;
+
+  -- Access changes go last, because they can take away this person's own access.
+  if p_changes ? 'department' then
+    insert into production_manager.document_department (production_id, document_id, department_id)
+    select v_production_id, p_document_id, pd.department_id
+    from production_manager.production_department pd
+    join production_manager.department d on d.id = pd.department_id
+    where pd.production_id = v_production_id
+      and d.department_name = p_changes -> 'department' ->> 'to'
+    on conflict do nothing;
+    if not exists (
+      select 1
+      from production_manager.document_department dd
+      join production_manager.department d on d.id = dd.department_id
+      where dd.document_id = p_document_id
+        and d.department_name = p_changes -> 'department' ->> 'to'
+    ) then
+      raise exception 'No department called % in this production', p_changes -> 'department' ->> 'to';
+    end if;
+  end if;
+
+  -- One statement, so both parts are checked against the access they had before.
+  with moved as (
+    delete from production_manager.document_department dd
+    using production_manager.department d
+    where dd.document_id = p_document_id
+      and d.id = dd.department_id
+      and d.department_name = p_changes -> 'department' ->> 'from'
+      and d.department_name <> p_changes -> 'department' ->> 'to'
+  ),
+  updated as (
+    update production_manager.document
+    set name = coalesce(p_changes ->> 'name', name),
+        public_permission = coalesce(p_changes ->> 'public_permission', public_permission)
+    where id = p_document_id
+    returning 1
+  )
+  select count(*) into v_updated from updated;
+
+  if v_updated = 0 then
+    raise exception 'You can''t edit this document' using errcode = '42501';
+  end if;
+end;
+$$;
+
+revoke execute on function production_manager.save_document(bigint, jsonb) from public;
+grant execute on function production_manager.save_document(bigint, jsonb) to authenticated;
+
+-- Adds "can_edit" to documents, for the person asking. Because it takes a
+-- document as its input, the API lets you select it like a column.
+create or replace function production_manager.can_edit(production_manager.document)
+returns boolean
+language sql stable
+security invoker
+set search_path = ''
+as $$
+  select private.can_edit_document($1.id)
+$$;
+
+revoke execute on function production_manager.can_edit(production_manager.document) from public;
+grant execute on function production_manager.can_edit(production_manager.document) to authenticated;

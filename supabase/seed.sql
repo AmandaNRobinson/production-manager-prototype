@@ -1,5 +1,5 @@
 -- Sample data for the production_manager schema, taken from lib/state.js.
--- Run it once in the Supabase SQL Editor. The whole block succeeds or fails
+-- Run it once in the Supabase SQL Editor, after files 01 to 03. The whole block succeeds or fails
 -- together, and it stops without changing anything if Antigone already exists.
 
 do $seed$
@@ -142,10 +142,43 @@ begin
       end loop;
     end loop;
   end loop;
+
+  -- Name the special columns, so the app recognizes them.
+  update production_manager.document_column c
+  set field_key = case c.column_title
+    when 'Piece' then 'piece'
+    when 'Quantity' then 'quantity'
+    when 'Character' then 'character'
+    when 'Location' then 'location'
+    when 'Source' then 'source'
+    when 'Return by' then 'returnBy'
+    when 'Status' then 'status'
+  end
+  from production_manager.document d
+  where d.id = c.document_id
+    and d.production_id = v_production
+    and d.document_type in ('Piece list', 'Build list');
+
+  -- Piece lists also track when things were returned.
+  insert into production_manager.document_column
+    (document_id, production_id, column_title, position, field_key)
+  select d.id, d.production_id, 'Date returned', max(c.position) + 1, 'returnedOn'
+  from production_manager.document d
+  join production_manager.document_column c on c.document_id = d.id
+  where d.production_id = v_production and d.document_type = 'Piece list'
+  group by d.id, d.production_id;
+
+  insert into production_manager.document_cell
+    (production_id, document_id, column_id, row_id, value)
+  select piece.production_id, piece.document_id, returned.id, piece.row_id, '2026-11-20'
+  from production_manager.document_cell piece
+  join production_manager.document_column returned
+    on returned.document_id = piece.document_id and returned.field_key = 'returnedOn'
+  where piece.production_id = v_production and piece.value = 'Ceramic urn';
 end
 $seed$;
 
--- Row counts. Expected: 1, 6, 6, 6, 7, 28, 13, 57.
+-- Row counts. Expected: 1, 6, 6, 6, 7, 31, 13, 58.
 select
   (select count(*) from production_manager.production)      as productions,
   (select count(*) from production_manager.department)      as departments,

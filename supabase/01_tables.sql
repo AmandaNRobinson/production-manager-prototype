@@ -1,0 +1,170 @@
+-- The tables. Run this first, in an empty Supabase project.
+
+create schema if not exists production_manager;
+
+-- People and productions ----------------------------------------------------
+
+create table production_manager."user" (
+  id bigint generated always as identity primary key,
+  user_name text not null unique,
+  first_name text not null,
+  last_name text not null,
+  -- The login this person uses. Blank until their account is linked.
+  auth_id uuid unique references auth.users (id) on delete set null
+);
+
+create table production_manager.production (
+  id bigint generated always as identity primary key,
+  production_name text not null,
+  start_date date,
+  end_date date
+);
+
+create table production_manager.production_member (
+  user_id bigint not null references production_manager."user" (id) on delete cascade,
+  production_id bigint not null references production_manager.production (id) on delete cascade,
+  date_joined timestamptz not null default now(),
+  primary key (user_id, production_id)
+);
+
+-- Departments and roles -----------------------------------------------------
+
+create table production_manager.department (
+  id bigint generated always as identity primary key,
+  department_name text not null
+);
+
+create table production_manager.rank (
+  id bigint generated always as identity primary key,
+  rank_name text not null,
+  rank_level smallint not null -- higher means more senior
+);
+
+create table production_manager.role (
+  id bigint generated always as identity primary key,
+  rank_id bigint not null references production_manager.rank (id),
+  department_id bigint references production_manager.department (id),
+  role_title text not null
+);
+
+create table production_manager.production_department (
+  production_id bigint not null references production_manager.production (id) on delete cascade,
+  department_id bigint not null references production_manager.department (id) on delete cascade,
+  primary key (production_id, department_id)
+);
+
+create table production_manager.production_role (
+  production_id bigint not null references production_manager.production (id) on delete cascade,
+  role_id bigint not null references production_manager.role (id) on delete cascade,
+  primary key (production_id, role_id)
+);
+
+-- Who holds which role in which production.
+create table production_manager."position" (
+  user_id bigint not null,
+  production_id bigint not null,
+  role_id bigint not null,
+  primary key (user_id, production_id, role_id),
+  foreign key (production_id, role_id)
+    references production_manager.production_role (production_id, role_id) on delete cascade,
+  foreign key (user_id, production_id)
+    references production_manager.production_member (user_id, production_id) on delete cascade
+);
+
+-- Documents -----------------------------------------------------------------
+
+create table production_manager.document (
+  id bigint generated always as identity,
+  production_id bigint not null references production_manager.production (id) on delete cascade,
+  creator_id bigint not null,
+  created_at timestamptz not null default now(),
+  last_edited timestamptz not null default now(),
+  name text,
+  -- What the rest of the production can do.
+  public_permission text not null default 'edit'
+    constraint document_public_permission_check
+    check (public_permission in ('none', 'view', 'edit')),
+  document_type text not null,
+  primary key (id, production_id),
+  foreign key (creator_id, production_id)
+    references production_manager.production_member (user_id, production_id) on delete cascade
+);
+
+create table production_manager.document_department (
+  production_id bigint not null,
+  document_id bigint not null,
+  department_id bigint not null,
+  primary key (production_id, document_id, department_id),
+  foreign key (document_id, production_id)
+    references production_manager.document (id, production_id) on delete cascade,
+  foreign key (production_id, department_id)
+    references production_manager.production_department (production_id, department_id)
+);
+
+create table production_manager.document_column (
+  id bigint generated always as identity,
+  document_id bigint not null,
+  production_id bigint not null,
+  column_title text,
+  position smallint not null,
+  -- A name the app looks for, such as 'status'. Blank for custom columns.
+  field_key text,
+  primary key (id, document_id, production_id),
+  foreign key (document_id, production_id)
+    references production_manager.document (id, production_id) on delete cascade
+);
+
+create unique index document_column_field_key_unique
+  on production_manager.document_column (document_id, field_key);
+
+create table production_manager.document_row (
+  id bigint generated always as identity,
+  production_id bigint not null,
+  document_id bigint not null,
+  position smallint not null,
+  primary key (id, production_id, document_id),
+  foreign key (document_id, production_id)
+    references production_manager.document (id, production_id) on delete cascade
+);
+
+-- The value where one row and one column meet.
+create table production_manager.document_cell (
+  production_id bigint not null,
+  document_id bigint not null,
+  column_id bigint not null,
+  row_id bigint not null,
+  value varchar,
+  primary key (production_id, document_id, column_id, row_id),
+  foreign key (column_id, document_id, production_id)
+    references production_manager.document_column (id, document_id, production_id) on delete cascade,
+  foreign key (row_id, production_id, document_id)
+    references production_manager.document_row (id, production_id, document_id) on delete cascade
+);
+
+-- Extra access for a department, on top of public_permission.
+create table production_manager.document_department_share (
+  production_id bigint not null,
+  document_id bigint not null,
+  department_id bigint not null,
+  -- The lowest rank it's shared with. Blank means the whole department.
+  rank_id bigint references production_manager.rank (id) on delete cascade,
+  permission text not null,
+  primary key (production_id, document_id, department_id),
+  foreign key (document_id, production_id)
+    references production_manager.document (id, production_id) on delete cascade,
+  foreign key (production_id, department_id)
+    references production_manager.production_department (production_id, department_id) on delete cascade
+);
+
+-- Extra access for one person.
+create table production_manager.document_user_share (
+  production_id bigint not null,
+  document_id bigint not null,
+  user_id bigint not null,
+  permission text not null default 'view' check (permission in ('view', 'edit')),
+  primary key (production_id, document_id, user_id),
+  foreign key (document_id, production_id)
+    references production_manager.document (id, production_id) on delete cascade,
+  foreign key (user_id, production_id)
+    references production_manager.production_member (user_id, production_id) on delete cascade
+);

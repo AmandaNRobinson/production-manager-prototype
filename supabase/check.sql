@@ -1,0 +1,112 @@
+-- Compares your database with the files in this folder. It only reads, so it's
+-- safe to run at any time. "No rows returned" means everything matches by name.
+--   missing: in these files, but not in your database
+--   extra:   a policy in your database that isn't in these files
+-- It doesn't compare what's inside functions and policies.
+
+with expected (kind, name) as (values
+  ('table', 'user'),
+  ('table', 'production'),
+  ('table', 'production_member'),
+  ('table', 'department'),
+  ('table', 'rank'),
+  ('table', 'role'),
+  ('table', 'production_department'),
+  ('table', 'production_role'),
+  ('table', 'position'),
+  ('table', 'document'),
+  ('table', 'document_department'),
+  ('table', 'document_column'),
+  ('table', 'document_row'),
+  ('table', 'document_cell'),
+  ('table', 'document_department_share'),
+  ('table', 'document_user_share'),
+  ('function', 'private.current_user_id'),
+  ('function', 'private.is_production_member'),
+  ('function', 'private.can_view_document'),
+  ('function', 'private.can_edit_document'),
+  ('function', 'production_manager.create_document'),
+  ('function', 'production_manager.save_document'),
+  ('function', 'production_manager.can_edit'),
+  ('policy', 'production: Members can read productions (select)'),
+  ('policy', 'production_member: Members can read production_members (select)'),
+  ('policy', 'user: Members can read users in shared productions (select)'),
+  ('policy', 'position: Members can read positions (select)'),
+  ('policy', 'production_role: Members can read production_roles (select)'),
+  ('policy', 'production_department: Members can read production_department (select)'),
+  ('policy', 'department: Signed-in users can read departments (select)'),
+  ('policy', 'role: Signed-in users can read roles (select)'),
+  ('policy', 'rank: Signed-in users can read ranks (select)'),
+  ('policy', 'document: Read documents you can view (select)'),
+  ('policy', 'document_department: Read departments of documents you can view (select)'),
+  ('policy', 'document_column: Read columns of documents you can view (select)'),
+  ('policy', 'document_row: Read rows of documents you can view (select)'),
+  ('policy', 'document_cell: Read cells of documents you can view (select)'),
+  ('policy', 'document_department_share: Read department shares of documents you can view (select)'),
+  ('policy', 'document_user_share: Read user shares of documents you can view (select)'),
+  ('policy', 'document: Create documents in your productions (insert)'),
+  ('policy', 'document: Edit documents you can edit (update)'),
+  ('policy', 'document: Delete documents you can edit (delete)'),
+  ('policy', 'document_department: Edit departments of documents you can edit (all)'),
+  ('policy', 'document_column: Edit columns of documents you can edit (all)'),
+  ('policy', 'document_row: Edit rows of documents you can edit (all)'),
+  ('policy', 'document_cell: Edit cells of documents you can edit (all)'),
+  ('column', 'user.auth_id'),
+  ('column', 'document_column.field_key'),
+  ('column', 'document_user_share.permission'),
+  ('constraint', 'document_public_permission_check'),
+  ('grant', 'document_cell: DELETE'),
+  ('grant', 'document_cell: INSERT'),
+  ('grant', 'document_cell: SELECT'),
+  ('grant', 'document_cell: UPDATE'),
+  ('grant', 'document_column: DELETE'),
+  ('grant', 'document_column: INSERT'),
+  ('grant', 'document_column: SELECT'),
+  ('grant', 'document_column: UPDATE'),
+  ('grant', 'document_department: DELETE'),
+  ('grant', 'document_department: INSERT'),
+  ('grant', 'document_department: SELECT'),
+  ('grant', 'document_department: UPDATE'),
+  ('grant', 'document_row: DELETE'),
+  ('grant', 'document_row: INSERT'),
+  ('grant', 'document_row: SELECT'),
+  ('grant', 'document_row: UPDATE'),
+  ('grant', 'document: DELETE'),
+  ('grant', 'document: INSERT'),
+  ('grant', 'document: SELECT'),
+  ('grant', 'document.name: UPDATE'),
+  ('grant', 'document.public_permission: UPDATE')
+),
+actual (kind, name) as (
+  select 'table', tablename::text from pg_tables where schemaname = 'production_manager'
+  union all
+  select 'function', n.nspname || '.' || p.proname
+  from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+  where n.nspname in ('private', 'production_manager')
+  union all
+  select 'policy', tablename || ': ' || policyname || ' (' || lower(cmd) || ')'
+  from pg_policies where schemaname = 'production_manager'
+  union all
+  select 'column', table_name || '.' || column_name
+  from information_schema.columns where table_schema = 'production_manager'
+  union all
+  select 'constraint', conname::text
+  from pg_constraint where connamespace = 'production_manager'::regnamespace
+  union all
+  select 'grant', table_name || ': ' || privilege_type
+  from information_schema.role_table_grants
+  where table_schema = 'production_manager' and grantee = 'authenticated'
+  union all
+  select 'grant', table_name || '.' || column_name || ': ' || privilege_type
+  from information_schema.column_privileges
+  where table_schema = 'production_manager' and grantee = 'authenticated'
+)
+select 'missing' as problem, kind, name from expected
+where (kind, name) not in (select kind, name from actual)
+union all
+select 'extra', kind, name from actual
+where kind = 'policy' and (kind, name) not in (select kind, name from expected)
+union all
+select 'row level security is off', 'table', tablename::text
+from pg_tables where schemaname = 'production_manager' and not rowsecurity
+order by 1, 2, 3;
