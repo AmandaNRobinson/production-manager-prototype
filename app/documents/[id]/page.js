@@ -652,7 +652,7 @@ export default function DocumentDetailPage({ params, searchParams }) {
   const settingsColumn = editMode && doc.columns.find((c) => c.key === settingsKey);
 
   return (
-    <PageShell page={savedDoc.title}>
+    <PageShell page={savedDoc.title} parent={{ href: "/documents", label: "Documents" }}>
       <PageHeader
         title={savedDoc.title}
         subtitle={

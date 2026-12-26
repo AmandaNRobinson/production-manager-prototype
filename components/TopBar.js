@@ -1,11 +1,12 @@
 "use client";
 
+import Link from "next/link";
 import { roleBadgeStyle, useAppState, useCurrentPerson } from "@/lib/state";
 import { IconBell, IconBars } from "./icons";
 import UserMenu from "./UserMenu";
 import styles from "./TopBar.module.css";
 
-export default function TopBar({ page }) {
+export default function TopBar({ page, parent }) {
   const { dispatch } = useAppState();
   const currentPerson = useCurrentPerson();
 
@@ -19,11 +20,25 @@ export default function TopBar({ page }) {
       >
         <IconBars width={16} height={16} />
       </button>
-      <div className={styles.breadcrumb}>
-        <span>Antigone</span>
-        <span>›</span>
-        <strong>{page}</strong>
-      </div>
+      <nav className={styles.breadcrumb} aria-label="Breadcrumb">
+        <ol>
+          <li>
+            <Link href="/">Antigone</Link>
+          </li>
+          {parent && (
+            <li>
+              <span aria-hidden="true">›</span>
+              <Link href={parent.href}>{parent.label}</Link>
+            </li>
+          )}
+          <li className={styles.current}>
+            <span aria-hidden="true">›</span>
+            <strong aria-current="page" title={page}>
+              {page}
+            </strong>
+          </li>
+        </ol>
+      </nav>
       <div className={styles.right}>
         <div className={styles.roles}>
           {currentPerson.roles.map((r) => (
