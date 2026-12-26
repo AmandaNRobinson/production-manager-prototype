@@ -14,8 +14,9 @@ This guide starts with what's already set up and how it was done, so you can rep
 - [7. Loading documents](#7-loading-documents)
 - [8. Saving changes](#8-saving-changes)
 - [9. Private documents](#9-private-documents)
-- [10. Schema decisions to make](#10-schema-decisions-to-make)
-- [11. Suggested order, common mistakes and links](#11-suggested-order-common-mistakes-and-links)
+- [10. Linking items between documents](#10-linking-items-between-documents)
+- [11. Schema decisions to make](#11-schema-decisions-to-make)
+- [12. Suggested order, common mistakes and links](#12-suggested-order-common-mistakes-and-links)
 
 ---
 
@@ -352,7 +353,7 @@ const columns = [...doc.document_column]
 
 Do the same for rows: sort by `position`, then build one object per row by matching each cell's `column_id` to its column.
 
-- **`keyFor` is a real decision.** The pages look for special keys such as `status` and `returnBy`. See [section 10](#10-schema-decisions-to-make).
+- **`keyFor` is a real decision.** The pages look for special keys such as `status` and `returnBy`. See [section 11](#11-schema-decisions-to-make).
 - **Convert ids to strings.** The id in a page's address is always a string, so `doc.id === id` fails if one side is a number.
 - **Always sort by `position`.** Databases don't promise an order.
 - **`allDepartments()` works from events and documents.** Once private documents stop loading for some people, a department could vanish from the menus. Use the `production_department` table instead.
@@ -496,11 +497,150 @@ Check `document_cell` the same way, and check that nobody can edit what they sho
 
 ---
 
-## 10. Schema decisions to make
+## 10. Linking items between documents
+
+The goal: an item lives in one document, other documents can refer to it, and a change shows up everywhere. The way to get that is to **store a link, not a copy**. With only one stored value, nothing can get out of sync.
+
+Build this after loading, saving and private documents work, because it relies on all three.
+
+**a. Give columns a stable name.** The app has to know that "Item" in one document means the same as "Piece" in another. `field_key` holds that name, and the title stays free to change. This also settles the first decision in [section 11](#11-schema-decisions-to-make).
+
+```sql
+alter table production_manager.document_column add column field_key text;
+
+-- A document can't have two columns with the same key. Custom columns leave it blank.
+create unique index document_column_field_key_unique
+  on production_manager.document_column (document_id, field_key);
+
+-- Fill it in for the sample lists, using the keys the app already uses.
+update production_manager.document_column c
+set field_key = case c.column_title
+  when 'Piece' then 'piece'
+  when 'Quantity' then 'quantity'
+  when 'Character' then 'character'
+  when 'Location' then 'location'
+  when 'Source' then 'source'
+  when 'Return by' then 'returnBy'
+  when 'Status' then 'status'
+end
+from production_manager.document d
+where d.id = c.document_id
+  and d.document_type in ('Piece list', 'Build list');
+```
+
+**b. Let a row point to another row.**
+
+```sql
+alter table production_manager.document_row
+  add column source_document_id bigint,
+  add column source_row_id bigint,
+  add constraint document_row_source_fkey
+    foreign key (source_row_id, production_id, source_document_id)
+    references production_manager.document_row (id, production_id, document_id)
+    on delete set null (source_row_id, source_document_id),
+  add constraint document_row_source_complete
+    check ((source_row_id is null) = (source_document_id is null)),
+  add constraint document_row_not_own_source
+    check (source_row_id <> id);
+
+create index document_row_source_idx
+  on production_manager.document_row (source_row_id);
+```
+
+- An ordinary row leaves both new columns blank. A linked row fills in both.
+- The foreign key reuses the row's own `production_id`, so a link can't cross into another production.
+- If the original is deleted, `on delete set null` clears the link and keeps the row. The two columns are listed because `production_id` must not be cleared. This needs Postgres 15 or newer, which `select version();` will tell you.
+- To create a link, insert a `document_row` with the two source ids and **no cells** for the shared columns.
+
+**c. Show the source's values.** Add `source_document_id` and `source_row_id` to the `document_row` part of the query in section 7, and `field_key` to the `document_column` part. Once every document is loaded, look up each linked row's source:
+
+```js
+// entriesById: a Map of every loaded row, keyed by row id
+function displayEntry(entry, entriesById) {
+  if (!entry.sourceRowId) return entry;
+  const source = entriesById.get(entry.sourceRowId);
+  if (!source) return { ...entry, sourceHidden: true }; // no access to the source
+  return { ...entry, ...source, id: entry.id };
+}
+```
+
+The source's values replace the row's own wherever the keys match. A column that exists only in the linking document, such as Notes, keeps its own value.
+
+Work this out when you display the row, and don't save the result into state. Then a single `UPDATE_ENTRY` on the source updates every linked row on screen too.
+
+**d. Send edits to the right place.** Before saving a cell, decide which row owns it:
+
+- The row is linked and the source document has a column with that `field_key`: save to the **source's** document, row and column ids.
+- Otherwise: save to the row itself, as usual.
+
+**e. Protect private sources.** Reading needs nothing extra. Your cell policy checks the document each cell belongs to, so a private item's values never reach someone who can't open its document. Show "Private item" when `sourceHidden` is set.
+
+Creating a link does need a rule, so people can only link to things they can see. This uses the `can_edit_document` function you write in section 9:
+
+```sql
+create policy "Add rows, linking only to documents you can view"
+on production_manager.document_row for insert to authenticated
+with check (
+  private.can_edit_document(document_id)
+  and (source_document_id is null or private.can_view_document(source_document_id))
+);
+```
+
+Use the same `with check` in your update policy, or someone could add a link by editing an existing row. If you already have a broader insert policy on `document_row`, replace it. Postgres allows a change when *any* policy allows it.
+
+**f. Warn before deleting an original.** Linked rows survive, but the shared values were only ever stored in the original, so those cells go blank. Tell people before that happens.
+
+A normal count would miss links in documents the person can't open, because RLS hides them. This function counts them all, but returns only the number:
+
+```sql
+create function production_manager.count_links(p_document_id bigint, p_row_id bigint default null)
+returns bigint
+language sql stable security definer
+set search_path = ''
+as $$
+  select count(*)
+  from production_manager.document_row l
+  where l.source_document_id = p_document_id
+    and private.can_view_document(p_document_id)
+    and case
+      when p_row_id is null then l.document_id <> p_document_id -- deleting the whole document
+      else l.source_row_id = p_row_id                           -- deleting one row
+    end
+$$;
+
+revoke execute on function production_manager.count_links(bigint, bigint) from public;
+grant execute on function production_manager.count_links(bigint, bigint) to authenticated;
+```
+
+It's in `production_manager` rather than `private` because the app calls it directly. The `can_view_document` check stops people asking about documents they can't open.
+
+```js
+const { data: count, error } = await supabase.rpc("count_links", {
+  p_document_id: documentId,
+  p_row_id: rowId, // leave this out when deleting a whole document
+});
+```
+
+If `count` is above zero, add it to the confirmation: "2 linked rows use this item. They'll stay, but its details will go blank." If there's an `error`, stop instead of deleting without the warning.
+
+The app already asks for confirmation in two places: `deleteRow` in `app/documents/[id]/page.js` and `handleDelete` in `app/documents/page.js`.
+
+**What to know before you build it**
+
+- **Editing a linked value changes the original,** so it needs edit access to the source document. Mark linked rows with an icon, so nobody is surprised.
+- **Always link to the original.** If someone picks a row that is itself a link, save *its* source instead. This avoids chains and loops, which the database doesn't prevent.
+- **Other people see changes on their next load.** To update screens that are already open, look into [Supabase Realtime](https://supabase.com/docs/guides/realtime).
+- **The Borrowing tracker can stay automatic.** It finds every borrowed item without anyone adding links. Have it skip linked rows, or the same item will appear twice.
+
+**Check it worked:** link the Wool coat into a second document, change its status there, and reload. Both documents should show the new status. Then link an item from a private document and sign in as someone without access. They should see "Private item". Finally, delete an original: the warning should appear, and the linked row should stay with its own notes.
+
+---
+
+## 11. Schema decisions to make
 
 There isn't one right answer to these. The first two affect section 7, so decide them early.
 
-1. **How will the app recognize special columns?** The Borrowing tracker needs to know which column is Source, and Status gets colored labels. Matching on `column_title` is easy, but it breaks when someone creates a list with "Source" renamed to "From". A nullable `field_key` column on `document_column`, holding values like `source` or `status`, is more reliable.
+1. **How will the app recognize special columns?** The Borrowing tracker needs to know which column is Source, and Status gets colored labels. Matching on `column_title` is easy, but it breaks when someone creates a list with "Source" renamed to "From". A nullable `field_key` column on `document_column`, holding values like `source` or `status`, is more reliable, and [section 10](#10-linking-items-between-documents) has the SQL for it. Linked items need it too.
 2. **Where do tracker-only values go?** The app also stores `responsible` and `returnedOn`, and sometimes `returnBy`, on rows whose document has no such column. Your schema has nowhere to put them, so **the seed leaves them out**. You could add columns to `document_row`, or add a hidden flag to `document_column`.
 3. **Are you happy with how far deletes spread?** Your foreign keys mostly use `on delete cascade`. Deleting a document also deletes its columns, rows and cells, which is handy. But cascades spread: deleting a person removes their production memberships, and with them **every document they created**. You may prefer to block that.
 4. **What can `document_user_share` do?** Unlike `document_department_share`, it has no `permission` column. Either treat it as view-only or add one.
@@ -517,7 +657,7 @@ There isn't one right answer to these. The first two affect section 7, so decide
 
 ---
 
-## 11. Suggested order, common mistakes and links
+## 12. Suggested order, common mistakes and links
 
 **Suggested order**
 
@@ -526,10 +666,11 @@ There isn't one right answer to these. The first two affect section 7, so decide
 3. Create one test account and build the login page (section 4).
 4. Get the department query working (section 3).
 5. Link accounts to people and replace "Viewing as" (sections 5 and 6).
-6. Decide on special columns and tracker values (section 10).
+6. Decide on special columns and tracker values (section 11).
 7. Add the read policies for documents and test them as three people (section 9).
 8. Load documents into the app (section 7).
 9. Save cell edits, then the other actions (section 8).
+10. Add links between documents (section 10).
 
 Commit after each step, so you can always get back to something that works.
 
