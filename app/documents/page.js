@@ -15,10 +15,12 @@ import {
   defaultOwnDepartmentFilter,
   privateDocAudience,
 } from "@/lib/state";
+import { useDelete } from "@/lib/useDelete";
 import styles from "./page.module.css";
 
 export default function DocumentsPage() {
-  const { state, dispatch } = useAppState();
+  const { state } = useAppState();
+  const { deleteDocument, isDeleting, deleteError } = useDelete();
   const currentPerson = useCurrentPerson();
   const [department, setDepartment] = useState(() => defaultOwnDepartmentFilter(currentPerson));
   const [showForm, setShowForm] = useState(false);
@@ -32,8 +34,9 @@ export default function DocumentsPage() {
   function handleDelete(e, doc) {
     e.preventDefault();
     e.stopPropagation();
+    if (isDeleting(doc.id)) return;
     if (window.confirm(`Delete "${doc.title}"? This removes all of its entries.`)) {
-      dispatch({ type: "DELETE_DOCUMENT", documentId: doc.id });
+      deleteDocument(doc.id, doc.title);
     }
   }
 
@@ -79,6 +82,11 @@ export default function DocumentsPage() {
             <span className={styles.meta}>Shared with the production</span>
           </div>
         </div>
+        {deleteError && (
+          <p className="error-message" role="alert">
+            {deleteError}
+          </p>
+        )}
         {documents.map((doc) => (
           <Link href={`/documents/${doc.id}`} key={doc.id} className={styles.row}>
             <div className={styles.topLine}>
@@ -122,8 +130,11 @@ export default function DocumentsPage() {
               </div>
             </div>
             <div className={styles.meta}>
-              {doc.entries.length} entries ·{" "}
-              {doc.visibility === "private" ? "Private document" : "Shared document"}
+              {isDeleting(doc.id)
+                ? "Deleting…"
+                : `${doc.entries.length} entries · ${
+                    doc.visibility === "private" ? "Private document" : "Shared document"
+                  }`}
             </div>
           </Link>
         ))}

@@ -234,10 +234,11 @@ few things intentionally don't work the way a real app would:
 
 - **Most changes aren't saved yet.** Login, people, roles, and documents come
   from Supabase, and the database decides which private documents each person
-  can see. Edits to a document's cells are saved there too, including from the
-  borrowing tracker. Adding or deleting rows, columns, and documents isn't
-  saved yet, and cells in a newly added row, column, or document can't be
-  edited until it is. Events and to-dos are still sample data in memory (React
+  can see. Editing a document's cells (including from the borrowing tracker)
+  and deleting rows and documents are saved there too. Adding rows, columns,
+  and documents, and changing a document's title, department, or privacy,
+  aren't saved yet. Until they are, a newly added row, column, or document
+  can't be edited or deleted. Events and to-dos are still sample data in memory (React
   state). Anything unsaved resets on a full page reload or a log out.
 - **Notifications are decorative.** The bell icon in the top bar doesn't open
   a real notification list.

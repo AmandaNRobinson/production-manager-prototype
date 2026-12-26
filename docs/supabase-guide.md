@@ -472,10 +472,10 @@ The main job is turning cells into entries. A cell only knows its `column_id`, s
 
 ## 8. Saving changes
 
-> **Your turn, using the first one as a pattern.** Editing a cell is done, on both the document page and the borrowing tracker. Before moving on:
+> **Your turn, using the finished ones as patterns.** Editing a cell and deleting a row or document are done. Before moving on:
 >
 > - Check that your database has `can_edit_document` and the write policies and grants
-> - Write the other six actions in the table below, each with an error message for when it fails
+> - Write the other four actions in the table below, each with an error message for when it fails
 
 These are the document actions in the `lib/state.js` reducer and the tables they affect:
 
@@ -483,11 +483,11 @@ These are the document actions in the `lib/state.js` reducer and the tables they
 |---|---|
 | `ADD_DOCUMENT` | `document`, `document_department`, `document_column` |
 | `UPDATE_DOCUMENT` | `document`, and `document_department` if the department changes |
-| `DELETE_DOCUMENT` | `document` (your cascades remove its contents) |
+| `DELETE_DOCUMENT` (done) | `document` (your cascades remove its contents) |
 | `ADD_COLUMN` | `document_column` |
 | `ADD_ENTRY` | `document_row`, `document_cell` |
 | `UPDATE_ENTRY` (done) | `document_cell` |
-| `DELETE_ENTRY` | `document_row` (your cascades remove its cells) |
+| `DELETE_ENTRY` (done) | `document_row` (your cascades remove its cells) |
 
 A reducer can't wait for a network request. So save first, then dispatch what changed.
 
@@ -533,7 +533,37 @@ It also skips the request if the value didn't change, and gives a different mess
 
 **3. The page** calls `saveCell(documentId, entryId, key, value)` where it used to call `dispatch`. It shows "Saving…" while `isSaving(entryId, key)` is true, and `saveError` in a paragraph with the `error-message` class.
 
-**For the other actions,** write a function like part 1, then follow the same order as part 2. When you add something, dispatch it with the id Supabase returns, not one made with `Date.now()`. Until `ADD_ENTRY`, `ADD_COLUMN` and `ADD_DOCUMENT` are saved, anything they add has no real id, so editing its cells shows the error message.
+**Second example: deleting.** `deleteRow` and `deleteDocument` in `lib/documents.js` are nearly identical:
+
+```js
+const { data, error } = await supabase
+  .from("document_row")
+  .delete()
+  .eq("id", rowId)   // which row to delete
+  .select("id");     // return what was deleted, so it can be checked
+if (error) throw error;
+return data.length > 0;
+```
+
+- **Always filter a delete.** `.eq("id", rowId)` means "where id equals rowId". Without a filter, a delete applies to every row the person can edit.
+- **A blocked delete isn't an error.** Saving a cell you can't edit gives error `42501`, but a delete just finds nothing to remove. So these return `false`, and the message says the person may not have permission.
+- **You only delete the parent.** `on delete cascade` removes a row's cells, and a document's columns, rows, cells and shares. Those cascades aren't stopped by the policies on the other tables.
+- `useDelete` in `lib/useDelete.js` is the hook. Both deletes share one `run` function, since only the request and the dispatched action differ.
+
+To check your cascades, run this. Every row should say `CASCADE`:
+
+```sql
+select conrelid::regclass as in_table, confrelid::regclass as points_to,
+       case confdeltype when 'c' then 'CASCADE' else 'blocks the delete' end as on_delete
+from pg_constraint
+where contype = 'f'
+  and confrelid in ('production_manager.document'::regclass,
+                    'production_manager.document_row'::regclass,
+                    'production_manager.document_column'::regclass)
+order by 1, 2;
+```
+
+**For the other actions,** write a function like part 1, then follow the same order as part 2. When you add something, dispatch it with the id Supabase returns, not one made with `Date.now()`. Until `ADD_ENTRY`, `ADD_COLUMN` and `ADD_DOCUMENT` are saved, anything they add has no real id, so editing its cells or deleting it shows the error message.
 
 **When several tables change together,** separate requests can leave you with half a document if one fails. Put the steps in a database function, which succeeds or fails as a whole, and call it like this:
 

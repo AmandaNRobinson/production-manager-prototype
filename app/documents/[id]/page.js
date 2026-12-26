@@ -14,6 +14,7 @@ import {
   STATUS_OPTIONS,
   privateDocAudience,
 } from "@/lib/state";
+import { useDelete } from "@/lib/useDelete";
 import { useSaveCell } from "@/lib/useSaveCell";
 import styles from "./page.module.css";
 
@@ -158,6 +159,7 @@ export default function DocumentDetailPage({ params, searchParams }) {
   const { state, dispatch } = useAppState();
   const doc = state.documents.find((d) => d.id === id);
   const { saveCell, isSaving, saveError } = useSaveCell();
+  const { deleteRow, isDeleting, deleteError } = useDelete();
 
   const [sortKey, setSortKey] = useState(doc?.columns[0]?.key);
   const [sortDir, setSortDir] = useState("asc");
@@ -252,9 +254,10 @@ export default function DocumentDetailPage({ params, searchParams }) {
     setEditingCell(null);
   }
 
-  function deleteRow(entry) {
-    if (window.confirm(`Delete row "${entry[doc.columns[0].key] || "this entry"}"?`)) {
-      dispatch({ type: "DELETE_ENTRY", documentId: doc.id, entryId: entry.id });
+  function handleDeleteRow(entry) {
+    const name = entry[doc.columns[0].key] || "this entry";
+    if (window.confirm(`Delete row "${name}"?`)) {
+      deleteRow(doc.id, entry.id, name);
     }
   }
 
@@ -349,6 +352,11 @@ export default function DocumentDetailPage({ params, searchParams }) {
             {saveError}
           </p>
         )}
+        {deleteError && (
+          <p className="error-message" role="alert">
+            {deleteError}
+          </p>
+        )}
 
         <div className={styles.tableScroll}>
           <table className={styles.table}>
@@ -436,7 +444,8 @@ export default function DocumentDetailPage({ params, searchParams }) {
                       <button
                         type="button"
                         className={styles.iconBtn}
-                        onClick={() => deleteRow(entry)}
+                        onClick={() => handleDeleteRow(entry)}
+                        disabled={isDeleting(entry.id)}
                         aria-label="Delete row"
                       >
                         <IconTrash width={14} height={14} />

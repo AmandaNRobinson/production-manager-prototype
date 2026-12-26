@@ -201,6 +201,11 @@
   justify-content: center;
 }
 
+.iconBtn:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
 .iconBtn:hover {
   border-color: var(--coral-dark);
   color: var(--coral-dark);
