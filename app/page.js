@@ -136,7 +136,7 @@ export default function OverviewPage() {
                     {doc.department}
                   </span>{" "}
                   · {doc.entries.length} entries
-                  {doc.visibility === "private" && (
+                  {doc.publicPermission === "none" && (
                     <span
                       className={styles.docLock}
                       title={`Private — only visible to ${privateDocAudience(doc.department)}`}

@@ -14,6 +14,7 @@ import {
   departmentPillStyle,
   defaultOwnDepartmentFilter,
   privateDocAudience,
+  permissionDescription,
 } from "@/lib/state";
 import { useDelete } from "@/lib/useDelete";
 import styles from "./page.module.css";
@@ -101,7 +102,7 @@ export default function DocumentsPage() {
                 <span className="pill" style={departmentPillStyle(doc.department)}>
                   {doc.department}
                 </span>
-                {doc.visibility === "private" && (
+                {doc.publicPermission === "none" && (
                   <span
                     className={styles.lockIcon}
                     title={`Private — only visible to ${privateDocAudience(doc.department)}`}
@@ -111,30 +112,32 @@ export default function DocumentsPage() {
                 )}
               </div>
               <div className={styles.actionsCol}>
-                <button
-                  type="button"
-                  className={styles.iconBtn}
-                  onClick={(e) => handleEdit(e, doc)}
-                  aria-label={`Edit ${doc.title}`}
-                >
-                  <IconPencil width={15} height={15} />
-                </button>
-                <button
-                  type="button"
-                  className={styles.iconBtn}
-                  onClick={(e) => handleDelete(e, doc)}
-                  aria-label={`Delete ${doc.title}`}
-                >
-                  <IconTrash width={15} height={15} />
-                </button>
+                {doc.canEdit && (
+                  <>
+                    <button
+                      type="button"
+                      className={styles.iconBtn}
+                      onClick={(e) => handleEdit(e, doc)}
+                      aria-label={`Edit ${doc.title}`}
+                    >
+                      <IconPencil width={15} height={15} />
+                    </button>
+                    <button
+                      type="button"
+                      className={styles.iconBtn}
+                      onClick={(e) => handleDelete(e, doc)}
+                      aria-label={`Delete ${doc.title}`}
+                    >
+                      <IconTrash width={15} height={15} />
+                    </button>
+                  </>
+                )}
               </div>
             </div>
             <div className={styles.meta}>
               {isDeleting(doc.id)
                 ? "Deleting…"
-                : `${doc.entries.length} entries · ${
-                    doc.visibility === "private" ? "Private document" : "Shared document"
-                  }`}
+                : `${doc.entries.length} entries · ${permissionDescription(doc.publicPermission)}`}
             </div>
           </Link>
         ))}

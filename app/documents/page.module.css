@@ -96,6 +96,7 @@
 
 .actionsCol {
   display: flex;
+  min-width: 70px; /* both buttons, so the labels line up without them */
   align-items: center;
   gap: 10px;
   flex-shrink: 0;

@@ -1,6 +1,6 @@
 "use client";
 
-import { use, useMemo, useState } from "react";
+import { use, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import PageShell from "@/components/PageShell";
@@ -8,15 +8,20 @@ import PageHeader from "@/components/PageHeader";
 import { IconCheck, IconLock, IconPencil, IconPlus, IconTrash, IconXmark } from "@/components/icons";
 import {
   useAppState,
+  useCurrentPerson,
+  isExec,
   allDepartments,
   departmentPillStyle,
   statusPillStyle,
   STATUS_OPTIONS,
   privateDocAudience,
+  permissionDescription,
+  alwaysEditText,
+  PERMISSION_OPTIONS,
 } from "@/lib/state";
-import { useAdd } from "@/lib/useAdd";
-import { useDelete } from "@/lib/useDelete";
-import { useSaveCell } from "@/lib/useSaveCell";
+import { findChanges } from "@/lib/documentChanges";
+import { useSaveDocument } from "@/lib/useSaveDocument";
+import { useWarnBeforeLeaving } from "@/lib/useWarnBeforeLeaving";
 import styles from "./page.module.css";
 
 function EntryField({ column, value, onChange, onCommit, autoFocus }) {
@@ -77,66 +82,55 @@ function EntryField({ column, value, onChange, onCommit, autoFocus }) {
   );
 }
 
-// Title, department and privacy, shown above the table while editing.
-function DocumentDetails({ doc }) {
-  const { state, dispatch } = useAppState();
-  const [title, setTitle] = useState(doc.title);
+// Title, department and access, shown above the table while editing.
+function DocumentDetails({ doc, onChange }) {
+  const { state } = useAppState();
   const departments = allDepartments(state).filter((d) => d !== "All departments");
   // A document without a department still needs its current value in the menu.
   if (!departments.includes(doc.department)) departments.unshift(doc.department);
-
-  function update(patch) {
-    dispatch({ type: "UPDATE_DOCUMENT", documentId: doc.id, patch });
-  }
-
-  function commitTitle() {
-    const newTitle = title.trim() || doc.title; // a blank title goes back to the old one
-    setTitle(newTitle);
-    if (newTitle !== doc.title) update({ title: newTitle });
-  }
 
   return (
     <div className={styles.details}>
       <label className={`${styles.detailField} ${styles.titleField}`}>
         Title
-        <input
-          value={title}
-          onChange={(e) => setTitle(e.target.value)}
-          onBlur={commitTitle}
-          onKeyDown={(e) => e.key === "Enter" && commitTitle()}
-        />
+        <input value={doc.title} onChange={(e) => onChange({ title: e.target.value })} />
       </label>
       <label className={styles.detailField}>
         Department
-        <select value={doc.department} onChange={(e) => update({ department: e.target.value })}>
+        <select value={doc.department} onChange={(e) => onChange({ department: e.target.value })}>
           {departments.map((d) => (
             <option key={d}>{d}</option>
           ))}
         </select>
       </label>
-      <label className={styles.privacyField}>
-        <input
-          type="checkbox"
-          checked={doc.visibility === "private"}
-          onChange={(e) => update({ visibility: e.target.checked ? "private" : "shared" })}
-        />
-        Private — only visible to {privateDocAudience(doc.department)}
+      <label className={styles.detailField}>
+        Everyone else can
+        <select
+          value={doc.publicPermission}
+          onChange={(e) => onChange({ publicPermission: e.target.value })}
+        >
+          {PERMISSION_OPTIONS.map((o) => (
+            <option key={o.value} value={o.value}>
+              {o.label}
+            </option>
+          ))}
+        </select>
       </label>
+      <p className={styles.accessHint}>{alwaysEditText(doc.department)}</p>
     </div>
   );
 }
 
 // The check and X beside a row or column that's being added.
-function AddActions({ what, onSave, onCancel, saving }) {
+function AddActions({ what, onAdd, onCancel }) {
   return (
     <div className={styles.addActions}>
       <button
         type="button"
         className={styles.confirmBtn}
-        onClick={onSave}
-        disabled={saving}
-        aria-label={`Save new ${what}`}
-        title={`Save new ${what}`}
+        onClick={onAdd}
+        aria-label={`Add new ${what}`}
+        title={`Add new ${what}`}
       >
         <IconCheck width={12} height={12} />
       </button>
@@ -144,7 +138,6 @@ function AddActions({ what, onSave, onCancel, saving }) {
         type="button"
         className={styles.iconBtn}
         onClick={onCancel}
-        disabled={saving}
         aria-label={`Cancel new ${what}`}
         title="Cancel"
       >
@@ -156,19 +149,25 @@ function AddActions({ what, onSave, onCancel, saving }) {
 
 export default function DocumentDetailPage({ params, searchParams }) {
   const { id } = use(params);
-  // Edit mode lives in the URL (?edit=1), so the documents list can link to it.
-  const editMode = use(searchParams).edit === "1";
+  const { edit } = use(searchParams);
   const router = useRouter();
   const { state } = useAppState();
-  const doc = state.documents.find((d) => d.id === id);
-  const { saveCell, isSaving, saveError } = useSaveCell();
-  const { deleteRow, isDeleting, deleteError } = useDelete();
-  const { addRow, addColumn, isAdding, addError, clearAddError } = useAdd();
+  const currentPerson = useCurrentPerson();
+  const savedDoc = state.documents.find((d) => d.id === id);
+  // Edit mode lives in the URL (?edit=1), so the documents list can link to it.
+  // The address can be typed by anyone, so check that they can edit too.
+  const editMode = edit === "1" && savedDoc?.canEdit;
+  // Edits change this copy, and nothing is saved until Save. It's null until
+  // the first edit, and Cancel just throws it away.
+  const [draftDoc, setDraftDoc] = useState(null);
+  const doc = (editMode && draftDoc) || savedDoc;
+  const lastNewId = useRef(0); // for giving new rows and columns temporary ids
+  const { saveDocument, isSaving, saveError, clearSaveError } = useSaveDocument();
 
   const [sortKey, setSortKey] = useState(doc?.columns[0]?.key);
   const [sortDir, setSortDir] = useState("asc");
   const [adding, setAdding] = useState(false);
-  const [draft, setDraft] = useState({});
+  const [draft, setDraft] = useState({}); // the row being added
   const [editingCell, setEditingCell] = useState(null); // { entryId, key } | null
   const [cellDraft, setCellDraft] = useState("");
   const [addingColumn, setAddingColumn] = useState(false);
@@ -185,6 +184,18 @@ export default function DocumentDetailPage({ params, searchParams }) {
     });
     return copy;
   }, [doc, sortKey, sortDir]);
+
+  // A cell, row or column that's still being typed counts as a change too.
+  const cellStarted =
+    editMode &&
+    editingCell !== null &&
+    cellDraft !== (doc.entries.find((e) => e.id === editingCell.entryId)?.[editingCell.key] ?? "");
+  const rowStarted =
+    editMode && adding && doc.columns.some((c) => (draft[c.key] ?? "") !== blankRow()[c.key]);
+  const columnStarted = editMode && addingColumn && newColumnLabel.trim() !== "";
+  const hasChanges =
+    editMode && (cellStarted || rowStarted || columnStarted || findChanges(savedDoc, doc) !== null);
+  useWarnBeforeLeaving(hasChanges);
 
   if (!doc) {
     return (
@@ -212,19 +223,77 @@ export default function DocumentDetailPage({ params, searchParams }) {
   }
 
   function stopEditing() {
-    const blank = blankRow();
-    const rowStarted = adding && doc.columns.some((c) => draft[c.key] !== blank[c.key]);
-    const columnStarted = addingColumn && newColumnLabel.trim();
-    if (
-      (rowStarted || columnStarted) &&
-      !window.confirm(`Discard the ${rowStarted ? "row" : "column"} you haven't added yet?`)
-    ) {
-      return;
-    }
+    setDraftDoc(null);
+    // A new column gets a different key once it's saved, so don't sort by the old one.
+    if (!savedDoc.columns.some((c) => c.key === sortKey)) setSortKey(savedDoc.columns[0]?.key);
+    setEditingCell(null);
     cancelRow();
     cancelColumn();
+    router.replace(`/documents/${savedDoc.id}`, { scroll: false });
+  }
+
+  function cancelEditing() {
+    if (hasChanges && !window.confirm("Discard your changes?")) return;
+    clearSaveError();
+    stopEditing();
+  }
+
+  async function saveEditing() {
+    // Include a cell, row or column that's still being typed.
+    let edited = doc;
+    if (cellStarted) edited = withCell(edited, editingCell, cellDraft);
+    if (rowStarted) edited = withRow(edited, draft);
+    if (columnStarted) edited = withColumn(edited, newColumnLabel.trim());
+    if (!confirmAccess(edited)) return;
+
+    // Keep these in the draft, so nothing is lost if saving fails.
+    setDraftDoc(edited);
     setEditingCell(null);
-    router.replace(`/documents/${doc.id}`, { scroll: false });
+    cancelRow();
+    cancelColumn();
+    if (await saveDocument(savedDoc, edited)) stopEditing();
+  }
+
+  // Only some people can always edit (see alwaysEditText), so check before
+  // someone else locks themselves out.
+  function confirmAccess(edited) {
+    const accessChanged =
+      edited.department !== savedDoc.department ||
+      edited.publicPermission !== savedDoc.publicPermission;
+    const keepsEditing =
+      edited.publicPermission === "edit" ||
+      savedDoc.creatorId === currentPerson.id ||
+      isExec(currentPerson) ||
+      currentPerson.departments.includes(edited.department);
+    if (!accessChanged || keepsEditing) return true;
+    const loss =
+      edited.publicPermission === "none"
+        ? "you may not be able to open this document again"
+        : "you may only be able to view this document";
+    return window.confirm(
+      `${alwaysEditText(edited.department)} You're none of these, so ${loss} once you save. Save anyway?`
+    );
+  }
+
+  // Each of these returns a changed copy of a document.
+  function newId() {
+    lastNewId.current += 1;
+    return `new-${lastNewId.current}`;
+  }
+
+  function withCell(document, { entryId, key }, value) {
+    const entries = document.entries.map((e) => (e.id === entryId ? { ...e, [key]: value } : e));
+    return { ...document, entries };
+  }
+
+  function withRow(document, values) {
+    return { ...document, entries: [...document.entries, { ...values, id: newId() }] };
+  }
+
+  function withColumn(document, label) {
+    const columnId = newId();
+    const column = { id: columnId, key: `col-${columnId}`, label };
+    return { ...document, columns: [...document.columns, column] };
   }
 
   function blankRow() {
@@ -238,14 +307,13 @@ export default function DocumentDetailPage({ params, searchParams }) {
     setAdding(true);
   }
 
-  // If a save fails, the row stays open so nothing typed is lost.
-  async function saveRow() {
-    if (await addRow(doc, draft)) setAdding(false);
+  function addRow() {
+    setDraftDoc(withRow(doc, draft));
+    setAdding(false);
   }
 
   function cancelRow() {
     setAdding(false);
-    clearAddError();
   }
 
   function startEditCell(entry, column) {
@@ -255,33 +323,32 @@ export default function DocumentDetailPage({ params, searchParams }) {
 
   function commitCell(value) {
     if (!editingCell) return;
-    saveCell(doc.id, editingCell.entryId, editingCell.key, value);
+    setDraftDoc(withCell(doc, editingCell, value));
     setEditingCell(null);
   }
 
   function handleDeleteRow(entry) {
     const name = entry[doc.columns[0].key] || "this entry";
     if (window.confirm(`Delete row "${name}"?`)) {
-      deleteRow(doc.id, entry.id, name);
+      setDraftDoc({ ...doc, entries: doc.entries.filter((e) => e.id !== entry.id) });
     }
   }
 
-  async function saveColumn() {
+  function addColumn() {
     if (!newColumnLabel.trim()) return;
-    if (await addColumn(doc, newColumnLabel.trim())) cancelColumn();
+    setDraftDoc(withColumn(doc, newColumnLabel.trim()));
+    cancelColumn();
   }
 
   function cancelColumn() {
     setNewColumnLabel("");
     setAddingColumn(false);
-    clearAddError();
   }
 
   // Enter adds the new row or column, and Escape cancels it.
-  function handleAddKeys(e, save, cancel) {
-    if (isAdding) return; // already saving
+  function handleAddKeys(e, add, cancel) {
     if (e.key === "Escape") cancel();
-    if (e.key === "Enter" && e.target.tagName === "INPUT") save();
+    if (e.key === "Enter" && e.target.tagName === "INPUT") add();
   }
 
   // The new column gets its own space in every row while it's being named, so
@@ -289,32 +356,52 @@ export default function DocumentDetailPage({ params, searchParams }) {
   const namingColumn = editMode && addingColumn;
 
   return (
-    <PageShell page={doc.title}>
+    <PageShell page={savedDoc.title}>
       <PageHeader
-        title={doc.title}
+        title={savedDoc.title}
         subtitle={`${doc.department} · ${doc.entries.length} ${
           doc.entries.length === 1 ? "entry" : "entries"
-        } · ${doc.visibility === "private" ? "Private document" : "Shared document"}`}
+        } · ${permissionDescription(doc.publicPermission)}`}
         action={
           editMode ? (
-            <button
-              type="button"
-              className="btn btn-primary"
-              onClick={stopEditing}
-              disabled={isAdding}
-            >
-              <IconCheck width={14} height={14} /> Done
-            </button>
+            <div className={styles.editActions}>
+              <button
+                type="button"
+                className="btn btn-secondary"
+                onClick={cancelEditing}
+                disabled={isSaving}
+              >
+                <IconXmark width={14} height={14} /> Cancel
+              </button>
+              <button
+                type="button"
+                className="btn btn-primary"
+                onClick={saveEditing}
+                disabled={isSaving}
+              >
+                <IconCheck width={14} height={14} /> {isSaving ? "Saving…" : "Save"}
+              </button>
+            </div>
           ) : (
-            <button type="button" className="btn btn-primary" onClick={startEditing}>
-              <IconPencil width={14} height={14} /> Edit
-            </button>
+            doc.canEdit && (
+              <button type="button" className="btn btn-primary" onClick={startEditing}>
+                <IconPencil width={14} height={14} /> Edit
+              </button>
+            )
           )
         }
       />
 
-      <div className={styles.tableCard}>
-        {editMode && <DocumentDetails key={doc.id} doc={doc} />}
+      {/* "inert" stops more edits while these ones save. */}
+      <div className={styles.tableCard} inert={isSaving}>
+        {editMode && (
+          <DocumentDetails doc={doc} onChange={(patch) => setDraftDoc({ ...doc, ...patch })} />
+        )}
+        {saveError && (
+          <p className="error-message" role="alert">
+            {saveError}
+          </p>
+        )}
 
         <div className={styles.toolbar}>
           <div className={styles.crumbs}>
@@ -322,7 +409,7 @@ export default function DocumentDetailPage({ params, searchParams }) {
             <span className="pill" style={departmentPillStyle(doc.department)}>
               {doc.department}
             </span>
-            {doc.visibility === "private" && (
+            {doc.publicPermission === "none" && (
               <span
                 className={styles.lockIcon}
                 title={`Private — only visible to ${privateDocAudience(doc.department)}`}
@@ -351,24 +438,9 @@ export default function DocumentDetailPage({ params, searchParams }) {
 
         <p className={styles.hint}>
           {editMode
-            ? "Click a cell to edit it, or a column heading to sort. Use the pluses to add a row or column."
+            ? "Click a cell to edit it, or a column heading to sort. Use the pluses to add a row or column. Nothing is saved until you click Save."
             : "Click a cell or column heading to sort by that column, and again to flip the order. Sorting changes only your view."}
         </p>
-        {saveError && (
-          <p className="error-message" role="alert">
-            {saveError}
-          </p>
-        )}
-        {addError && (
-          <p className="error-message" role="alert">
-            {addError}
-          </p>
-        )}
-        {deleteError && (
-          <p className="error-message" role="alert">
-            {deleteError}
-          </p>
-        )}
 
         <div className={styles.tableScroll}>
           <table className={styles.table}>
@@ -385,7 +457,7 @@ export default function DocumentDetailPage({ params, searchParams }) {
                     <input
                       value={newColumnLabel}
                       onChange={(e) => setNewColumnLabel(e.target.value)}
-                      onKeyDown={(e) => handleAddKeys(e, saveColumn, cancelColumn)}
+                      onKeyDown={(e) => handleAddKeys(e, addColumn, cancelColumn)}
                       placeholder="Column name"
                       aria-label="Column name"
                       autoFocus
@@ -395,7 +467,7 @@ export default function DocumentDetailPage({ params, searchParams }) {
                 {editMode && (
                   <th className={`${styles.actionCell} ${styles.addColumnCell}`}>
                     {addingColumn ? (
-                      <AddActions what="column" onSave={saveColumn} onCancel={cancelColumn} saving={isAdding} />
+                      <AddActions what="column" onAdd={addColumn} onCancel={cancelColumn} />
                     ) : (
                       <button
                         type="button"
@@ -438,9 +510,7 @@ export default function DocumentDetailPage({ params, searchParams }) {
                         className={styles.clickableCell}
                         onClick={() => (editMode ? startEditCell(entry, c) : sortBy(c.key))}
                       >
-                        {isSaving(entry.id, c.key) ? (
-                          "Saving…"
-                        ) : c.key === "status" && entry[c.key] ? (
+                        {c.key === "status" && entry[c.key] ? (
                           <span className="pill" style={statusPillStyle(entry[c.key])}>
                             {entry[c.key]}
                           </span>
@@ -457,7 +527,6 @@ export default function DocumentDetailPage({ params, searchParams }) {
                         type="button"
                         className={styles.iconBtn}
                         onClick={() => handleDeleteRow(entry)}
-                        disabled={isDeleting(entry.id)}
                         aria-label="Delete row"
                       >
                         <IconTrash width={14} height={14} />
@@ -467,7 +536,7 @@ export default function DocumentDetailPage({ params, searchParams }) {
                 </tr>
               ))}
               {editMode && adding && (
-                <tr onKeyDown={(e) => handleAddKeys(e, saveRow, cancelRow)}>
+                <tr onKeyDown={(e) => handleAddKeys(e, addRow, cancelRow)}>
                   <td>{sortedEntries.length + 1}</td>
                   {doc.columns.map((c, i) => (
                     <td key={c.key}>
@@ -481,7 +550,7 @@ export default function DocumentDetailPage({ params, searchParams }) {
                   ))}
                   {namingColumn && <td />}
                   <td className={styles.actionCell}>
-                    <AddActions what="row" onSave={saveRow} onCancel={cancelRow} saving={isAdding} />
+                    <AddActions what="row" onAdd={addRow} onCancel={cancelRow} />
                   </td>
                 </tr>
               )}

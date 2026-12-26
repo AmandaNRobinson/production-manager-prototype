@@ -4,6 +4,11 @@
   padding: 16px;
 }
 
+.editActions {
+  display: flex;
+  gap: 8px;
+}
+
 .toolbar {
   display: flex;
   flex-wrap: wrap;
@@ -106,18 +111,11 @@
   max-width: 420px;
 }
 
-.privacyField {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  min-height: 38px;
-  font-size: 14px;
-  cursor: pointer;
-}
-
-.privacyField input {
-  width: 16px;
-  height: 16px;
+.accessHint {
+  flex-basis: 100%;
+  margin: 0;
+  font-size: 13px;
+  color: var(--ink-soft);
 }
 
 /* The pluses at the end of the columns and rows. */
@@ -199,11 +197,6 @@
   display: flex;
   align-items: center;
   justify-content: center;
-}
-
-.iconBtn:disabled {
-  opacity: 0.4;
-  cursor: default;
 }
 
 .iconBtn:hover {

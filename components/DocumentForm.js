@@ -2,7 +2,8 @@
 
 import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { useAppState, useCurrentPerson, allDepartments, privateDocAudience } from "@/lib/state";
+import { useAppState, allDepartments, alwaysEditText, PERMISSION_OPTIONS } from "@/lib/state";
+import { useCreateDocument } from "@/lib/useSaveDocument";
 import { IconXmark } from "./icons";
 import formStyles from "./EventForm.module.css";
 import styles from "./DocumentForm.module.css";
@@ -32,16 +33,14 @@ const KIND_COLUMNS = {
 };
 
 function toColumnState(kind) {
-  return KIND_COLUMNS[kind].map((c) => ({ ...c, isDefault: true }));
-}
-
-function privacyLabel(department) {
-  return `Private — only visible to ${privateDocAudience(department)}`;
+  // Renaming a usual column keeps its fieldKey, so the app still knows it's the
+  // status, for example.
+  return KIND_COLUMNS[kind].map((c) => ({ ...c, fieldKey: c.key, isDefault: true }));
 }
 
 export default function DocumentForm({ onClose }) {
-  const { state, dispatch } = useAppState();
-  const currentPerson = useCurrentPerson();
+  const { state } = useAppState();
+  const { createDocument, isCreating, createError } = useCreateDocument();
   const router = useRouter();
   const departments = allDepartments(state).filter((d) => d !== "All departments");
   const nextUid = useRef(0);
@@ -50,7 +49,7 @@ export default function DocumentForm({ onClose }) {
   const [department, setDepartment] = useState(departments[0] ?? "Exec");
   const [kind, setKind] = useState("Piece list");
   const [columns, setColumns] = useState(() => toColumnState("Piece list"));
-  const [isPrivate, setIsPrivate] = useState(false);
+  const [publicPermission, setPublicPermission] = useState("edit");
 
   function handleKindChange(newKind) {
     setKind(newKind);
@@ -75,33 +74,26 @@ export default function DocumentForm({ onClose }) {
     ]);
   }
 
-  function handleSubmit(e) {
+  async function handleSubmit(e) {
     e.preventDefault();
     if (!title.trim()) return;
-    const visibility = isPrivate ? "private" : "shared";
     const finalColumns = columns
       .filter((c) => c.label.trim())
-      .map(({ key, label }) => ({ key, label: label.trim() }));
-    const id = `d-${Date.now()}`;
-    dispatch({
-      type: "ADD_DOCUMENT",
-      document: {
-        id,
-        creatorId: currentPerson.id,
-        title,
-        department,
-        kind,
-        visibility,
-        columns: finalColumns,
-        entries: [],
-      },
+      .map(({ fieldKey, label }) => ({ fieldKey, label: label.trim() }));
+    const id = await createDocument({
+      title: title.trim(),
+      department,
+      kind,
+      publicPermission,
+      columns: finalColumns,
     });
+    if (!id) return; // it failed, so keep the form open with what was typed
     onClose();
     router.push(`/documents/${id}?edit=1`);
   }
 
   return (
-    <div className={formStyles.backdrop} onClick={onClose}>
+    <div className={formStyles.backdrop} onClick={isCreating ? undefined : onClose}>
       <form
         className={formStyles.panel}
         onClick={(e) => e.stopPropagation()}
@@ -133,14 +125,21 @@ export default function DocumentForm({ onClose }) {
           </div>
         </div>
 
-        <label className={styles.checkboxRow}>
-          <input
-            type="checkbox"
-            checked={isPrivate}
-            onChange={(e) => setIsPrivate(e.target.checked)}
-          />
-          {privacyLabel(department)}
-        </label>
+        <div className={formStyles.field}>
+          <label htmlFor="document-permission">Everyone else can</label>
+          <select
+            id="document-permission"
+            value={publicPermission}
+            onChange={(e) => setPublicPermission(e.target.value)}
+          >
+            {PERMISSION_OPTIONS.map((o) => (
+              <option key={o.value} value={o.value}>
+                {o.label}
+              </option>
+            ))}
+          </select>
+          <p className={styles.hint}>{alwaysEditText(department)}</p>
+        </div>
 
         <div className={formStyles.field}>
           <label>Columns</label>
@@ -173,12 +172,23 @@ export default function DocumentForm({ onClose }) {
           </button>
         </div>
 
+        {createError && (
+          <p className="error-message" role="alert">
+            {createError}
+          </p>
+        )}
+
         <div className={formStyles.actions}>
-          <button type="button" className="btn btn-secondary" onClick={onClose}>
+          <button
+            type="button"
+            className="btn btn-secondary"
+            onClick={onClose}
+            disabled={isCreating}
+          >
             Cancel
           </button>
-          <button type="submit" className="btn btn-primary">
-            Create document
+          <button type="submit" className="btn btn-primary" disabled={isCreating}>
+            {isCreating ? "Creating…" : "Create document"}
           </button>
         </div>
       </form>
