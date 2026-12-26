@@ -656,12 +656,12 @@ export default function DocumentDetailPage({ params, searchParams }) {
       <PageHeader
         title={savedDoc.title}
         subtitle={
-          <>
+          <span className={styles.meta}>
             {doc.department} · {doc.entries.length} {doc.entries.length === 1 ? "entry" : "entries"}{" "}
             · {permissionDescription(doc.publicPermission)}
             <br />
             Created by {personName(state, doc.creatorId)} · Edited {timeAgo(savedDoc.lastEdited)}
-          </>
+          </span>
         }
         action={
           editMode ? (

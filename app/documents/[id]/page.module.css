@@ -4,6 +4,13 @@
   padding: 16px;
 }
 
+/* The details under the title, with room between the lines. */
+.meta {
+  display: block;
+  margin-top: -4px; /* cancels the extra line height above the first line */
+  line-height: 1.75;
+}
+
 .editActions {
   display: flex;
   gap: 8px;

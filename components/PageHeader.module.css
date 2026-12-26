@@ -12,7 +12,7 @@
   letter-spacing: 0.08em;
   color: var(--ink-soft);
   font-weight: 700;
-  margin-bottom: 6px;
+  margin-bottom: 9px;
 }
 
 .title {
@@ -21,6 +21,6 @@
 
 .subtitle {
   color: var(--ink-soft);
-  margin-top: 6px;
+  margin-top: 9px; /* looks even with the space above, allowing for letters like "p" */
   font-size: 15px;
 }
