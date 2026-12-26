@@ -76,6 +76,9 @@ White** (Lighting Designer).
    ready to edit.
 5. Click the **plus** under the last row, fill in the cells, then press
    Enter or click the check. Repeat for more pieces, then click **Save**.
+   Character, Source, Location, Scene and Owner cells list the values
+   already used in the production. Pick **Other…** at the top of the list
+   to type a new one.
    To change a document later, click **Edit** on its page or the pencil in
    the documents list. Nothing is saved until you click **Save**, and
    **Cancel** discards your changes.

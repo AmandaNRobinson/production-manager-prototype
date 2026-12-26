@@ -1,6 +1,6 @@
 "use client";
 
-import { use, useMemo, useRef, useState } from "react";
+import { use, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import PageShell from "@/components/PageShell";
@@ -11,6 +11,8 @@ import {
   useCurrentPerson,
   isExec,
   allDepartments,
+  dropdownField,
+  existingValues,
   departmentPillStyle,
   statusPillStyle,
   STATUS_OPTIONS,
@@ -24,7 +26,99 @@ import { useSaveDocument } from "@/lib/useSaveDocument";
 import { useWarnBeforeLeaving } from "@/lib/useWarnBeforeLeaving";
 import styles from "./page.module.css";
 
-function EntryField({ column, value, onChange, onCommit, autoFocus }) {
+const OTHER = "__other__"; // the "Other…" choice, which is never saved
+
+// A menu of the values already used in the production. "Other…" swaps it for a
+// text box, for typing a new one.
+function ExistingValueField({ column, documents, value, onChange, onCommit, autoFocus }) {
+  const [valueBefore, setValueBefore] = useState(null); // set while typing a new value
+  const [wentBack, setWentBack] = useState(false);
+  const options = existingValues(documents, dropdownField(column));
+  const typing = valueBefore !== null;
+  const textBox = useRef(null);
+
+  // Select the old value, so typing replaces it. onFocus wouldn't work, because
+  // React doesn't call it for autoFocus.
+  useEffect(() => {
+    if (typing) textBox.current.select();
+  }, [typing]);
+
+  if (typing || options.length === 0) {
+    return (
+      <div className={styles.otherField}>
+        <input
+          ref={textBox}
+          className={styles.entryInput}
+          value={value}
+          aria-label={column.label}
+          placeholder={typing ? "New value" : undefined}
+          autoFocus={typing || autoFocus}
+          onChange={(e) => onChange(e.target.value)}
+          onBlur={() => onCommit?.(value)}
+          onKeyDown={(e) => e.key === "Enter" && onCommit?.(value)}
+        />
+        {typing && (
+          <button
+            type="button"
+            className={styles.iconBtn}
+            onMouseDown={(e) => e.preventDefault()} // or the text box would lose focus and commit
+            onClick={() => {
+              onChange(valueBefore);
+              setValueBefore(null);
+              setWentBack(true);
+            }}
+            aria-label="Back to list"
+            title="Back to list"
+          >
+            <IconXmark width={12} height={12} />
+          </button>
+        )}
+      </div>
+    );
+  }
+
+  const selected = value.trim();
+  // The current value needs an option, even if no saved row uses it any more.
+  if (selected && !options.includes(selected)) options.unshift(selected);
+
+  return (
+    <select
+      className={styles.entryInput}
+      value={selected}
+      aria-label={column.label}
+      autoFocus={autoFocus || wentBack}
+      onChange={(e) => {
+        if (e.target.value === OTHER) {
+          setValueBefore(value);
+          return;
+        }
+        onChange(e.target.value);
+        onCommit?.(e.target.value);
+      }}
+    >
+      <option value="">—</option>
+      <option value={OTHER}>Other…</option>
+      <hr />
+      {options.map((o) => (
+        <option key={o}>{o}</option>
+      ))}
+    </select>
+  );
+}
+
+function EntryField({ column, documents, value, onChange, onCommit, autoFocus }) {
+  if (dropdownField(column)) {
+    return (
+      <ExistingValueField
+        column={column}
+        documents={documents}
+        value={value}
+        onChange={onChange}
+        onCommit={onCommit}
+        autoFocus={autoFocus}
+      />
+    );
+  }
   if (column.key === "status") {
     return (
       <select
@@ -355,6 +449,9 @@ export default function DocumentDetailPage({ params, searchParams }) {
   // the delete buttons stay to its right.
   const namingColumn = editMode && addingColumn;
 
+  // Where the menus get their values. This document's unsaved edits count too.
+  const documents = state.documents.map((d) => (d.id === doc.id ? doc : d));
+
   return (
     <PageShell page={savedDoc.title}>
       <PageHeader
@@ -496,6 +593,7 @@ export default function DocumentDetailPage({ params, searchParams }) {
                         <td key={c.key}>
                           <EntryField
                             column={c}
+                            documents={documents}
                             value={cellDraft}
                             onChange={setCellDraft}
                             onCommit={commitCell}
@@ -542,6 +640,7 @@ export default function DocumentDetailPage({ params, searchParams }) {
                     <td key={c.key}>
                       <EntryField
                         column={c}
+                        documents={documents}
                         value={draft[c.key] ?? ""}
                         onChange={(v) => setDraft((d) => ({ ...d, [c.key]: v }))}
                         autoFocus={i === 0}

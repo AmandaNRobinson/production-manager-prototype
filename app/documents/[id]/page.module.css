@@ -168,6 +168,17 @@
   min-width: 110px;
 }
 
+/* The text box for a new value, and the button back to the menu. */
+.otherField {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.otherField .iconBtn {
+  flex-shrink: 0;
+}
+
 .clickableCell {
   cursor: pointer;
   border-radius: 6px;
