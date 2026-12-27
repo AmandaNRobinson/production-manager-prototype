@@ -10,6 +10,7 @@ import {
   useAppState,
   useCurrentPerson,
   isExec,
+  todoPeople,
   allDepartments,
   personName,
   personDepartment,
@@ -87,22 +88,26 @@ function TodoGroup({ title, todos, metaFor, dispatch, emptyText, onEdit, onDelet
   );
 }
 
-function defaultViewingPersonId(person) {
-  // Everyone, Exec included, starts out seeing their own list first; the
+function defaultViewingPersonId(currentPerson, people) {
+  // Everyone listed, Exec included, starts out seeing their own list first; the
   // "All people" option (offered to Exec) is an explicit switch, not a
-  // default.
+  // default. Guests and new accounts aren't listed, so they start on Miss
+  // Scarlet's.
+  const person =
+    people.find((p) => p.id === currentPerson.id) ??
+    people.find((p) => p.userName === "scarlet") ??
+    people[0];
   return person?.id;
 }
 
 export default function TodoPage() {
   const { state, dispatch } = useAppState();
   const currentPerson = useCurrentPerson();
-  // Everyone except guests, who have no to-dos. A guest still sees themself.
-  const people = state.people.filter((p) => !p.isGuest || p.id === currentPerson.id);
+  const people = todoPeople(state);
   const peopleIds = people.map((p) => p.id);
   const [viewingPersonId, setViewingPersonId] = useSessionState(
     "todo:person",
-    defaultViewingPersonId(currentPerson),
+    defaultViewingPersonId(currentPerson, people),
     isExec(currentPerson) ? ["all", ...peopleIds] : peopleIds
   );
   const [department, setDepartment] = useSessionState(
