@@ -4,8 +4,8 @@ import { useEffect, useRef, useState } from "react";
 import styles from "./CheckboxFilter.module.css";
 
 // A dropdown of checkboxes, for showing several kinds of thing at once.
-// `selected` lists the checked options, and an empty list means no filter, so
-// everything shows. `noun` is plural, such as "departments".
+// `selected` lists the checked options, and only those show, so an empty list
+// shows nothing. `noun` is plural, such as "departments".
 export default function CheckboxFilter({ noun, options, selected, onChange }) {
   const [open, setOpen] = useState(false);
   const wrapperRef = useRef(null);
@@ -39,7 +39,8 @@ export default function CheckboxFilter({ noun, options, selected, onChange }) {
   }
 
   let summary = `${selected.length} ${noun}`;
-  if (selected.length === 0 || selected.length === options.length) summary = `All ${noun}`;
+  if (selected.length === 0) summary = `No ${noun}`;
+  else if (selected.length === options.length) summary = `All ${noun}`;
   else if (selected.length === 1) summary = selected[0];
 
   return (
@@ -67,14 +68,24 @@ export default function CheckboxFilter({ noun, options, selected, onChange }) {
               {option}
             </label>
           ))}
-          <button
-            type="button"
-            className={styles.clear}
-            onClick={() => onChange([])}
-            disabled={selected.length === 0}
-          >
-            Clear
-          </button>
+          <div className={styles.actions}>
+            <button
+              type="button"
+              className={styles.action}
+              onClick={() => onChange(options)}
+              disabled={selected.length === options.length}
+            >
+              Select all
+            </button>
+            <button
+              type="button"
+              className={styles.action}
+              onClick={() => onChange([])}
+              disabled={selected.length === 0}
+            >
+              Clear
+            </button>
+          </div>
         </div>
       )}
     </div>
