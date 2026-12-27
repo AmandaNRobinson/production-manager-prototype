@@ -160,7 +160,7 @@ spec I wrote up front. Roughly:
 - Having the sidebar collapse behind a hamburger menu below 900px so page
   content gets the full width on small screens.
 - Spreading the sample events/to-dos across the month the viewer is in, from
-  the first production meeting through opening night to strike on the
+  auditions around the 1st through opening night to strike on the
   month's last Monday, and having the Calendar open on that month with a
   "Today" indicator that shows the viewer's real date.
 - Limiting Overview's "Upcoming events" to about a week out (people can check
@@ -293,7 +293,8 @@ hidden at the moment (see the note under [Evaluation tasks](#evaluation-tasks)).
   date, start/end time, space), a live room-conflict warning when a new
   event overlaps another one in the same space (with a "Create anyway"
   override), a "Today" indicator, and due to-dos shown as chips on their
-  due date.
+  due date. Days from the neighboring months fill out the first and last
+  week, outlined and with their chips in faded colors.
 - **To-do list** — filter by department and by person (plus an
   "All people" option for Exec); tasks group into Self-assigned,
   Assigned by others, and Assigned to others; add, edit, delete, and

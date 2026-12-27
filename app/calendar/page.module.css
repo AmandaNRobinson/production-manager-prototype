@@ -57,10 +57,6 @@
   padding: 8px;
 }
 
-.dayEmpty {
-  background: transparent;
-}
-
 .dayNumber {
   display: flex;
   align-items: center;
@@ -80,6 +76,12 @@
   color: #44525f;
 }
 
+/* Days of the neighboring months. After .dayToday so the muted look wins. */
+.dayOutside {
+  background: transparent;
+  border-color: #d3c5b2;
+}
+
 .todayBadge {
   background: #44525f;
   color: white;
@@ -95,4 +97,9 @@
   font-size: 11px;
   margin-bottom: 4px;
   font-weight: 600;
+}
+
+.dayOutside .chip,
+.dayOutside .todayBadge {
+  opacity: 0.65;
 }

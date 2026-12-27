@@ -27,7 +27,7 @@ This is a working prototype. Logins, people, roles, and documents are stored in 
 - **Events and to-dos are samples you can only view.** They aren't saved to the database yet, so the buttons for adding, changing and requesting meetings are hidden. To try them, set `CAN_CHANGE_SCHEDULE` to `true` in `lib/state.js`. Changes are lost when you reload the page.
 - **Changes don't appear live.** You need to reload to see what someone else changed in a document.
 - **The notification bell doesn't do anything yet.**
-- **There's one production.** The app is set up for a sample production of *Antigone*, with a sample schedule that always falls in the current month.
+- **There's one production.** The app is set up for a sample production of *Antigone*, with a sample schedule built around the current month. Its first week can start at the end of the month before.
 - **Accounts are created by hand** in Supabase. There's no sign-up page.
 
 ## Getting started
