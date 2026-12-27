@@ -87,6 +87,11 @@
   margin-top: 6px;
 }
 
+/* "Continue as guest", under the form */
+form + .submit {
+  margin-top: 10px;
+}
+
 .submit:disabled {
   opacity: 0.55;
   cursor: not-allowed;
@@ -109,7 +114,7 @@
 }
 
 .switch {
-  margin: 20px 0 0;
+  margin: 16px 0 0;
   padding-top: 16px;
   border-top: 1px solid var(--border);
   font-size: 14px;
