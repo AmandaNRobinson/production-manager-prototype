@@ -1429,6 +1429,13 @@ Changing an original doesn't mark the documents that link to it as edited. Delet
 
 ## 12. Opening a public demo
 
+> **The demo is currently invite-only.** Only people you give an account to can get in, so skip this section unless you want to open it to everyone.
+>
+> - **What's hidden:** `IS_DEMO_PUBLIC` in `lib/state.js` is `false`. That hides "Continue as guest", "Create an account" and the guest banner, and the login page says it's a private demo.
+> - **What keeps people out:** in Supabase, **Allow new users to sign up** and **Allow anonymous sign-ins** must both stay off. The switch only hides buttons.
+> - **To invite someone,** add a user in the dashboard, as in [section 4](#4-login), and send them the email and password. If you've run step b, the account starts as a Costume Coordinator, who can edit shared documents. Otherwise, link it to a person as in section 5. You can also share a sample person's login instead.
+> - **To open it to everyone,** work through this section. In step e, set `IS_DEMO_PUBLIC` to `true` and deploy again.
+
 > **Your turn, and only after everything else works.** The app side (step c) and the cleanup files (step d) are done. Pass the checklist first, then run the SQL in steps a and b.
 >
 > Don't switch anything on in Supabase until step e.
@@ -1560,7 +1567,7 @@ for each row execute function private.handle_new_account();
 - **An error here blocks every new account.** Supabase reports it as "Database error saving new user".
 - **It also runs for accounts you add yourself.** To link one to a sample person as in section 5, first delete the `user` row the trigger made, because `auth_id` must be unique.
 
-**c. The app side.** *Done.*
+**c. The app side.** *Done, but hidden while `IS_DEMO_PUBLIC` is `false`.*
 
 **Where:** Already in `components/LoginForm.js`. This version is shortened.
 
@@ -1607,6 +1614,8 @@ const { data, error } = await supabase.auth.signUp({
 3. Turn on **Allow anonymous sign-ins** and test as a guest.
 4. Turn on **Allow new users to sign up** and test a new account. If guest sign-in failed in step 3, try it again now. Supabase's docs don't say whether it depends on this setting.
 
+The buttons for steps 3 and 4 only show once `IS_DEMO_PUBLIC` in `lib/state.js` is `true`. Try them on your computer first, then deploy.
+
 Guest sign-ins are limited to 30 an hour from one network address by default. A whole class on the same Wi-Fi could reach that.
 
 **Check it worked:** use a private browser window for each.
@@ -1643,7 +1652,7 @@ More: [Supabase's CAPTCHA guide](https://supabase.com/docs/guides/auth/auth-capt
 
 ---
 
-**To close the demo,** turn off both sign-up settings. That stops new visitors, but existing accounts and guests can still use the app until you delete them.
+**To close the demo,** turn off both sign-up settings, then set `IS_DEMO_PUBLIC` to `false` and deploy again. That stops new visitors, but existing accounts and guests can still use the app until you delete them.
 
 ---
 
@@ -1666,7 +1675,7 @@ More: [Supabase's CAPTCHA guide](https://supabase.com/docs/guides/auth/auth-capt
 11. Write `can_edit_document` and the write policies (section 9).
 12. Save document changes (section 8). *Done.*
 13. Add links between documents (section 10). *Done.*
-14. Pass the checklist, then open the demo to guests and new accounts (section 12).
+14. Optional: pass the checklist, then open the demo to guests and new accounts (section 12). *Currently invite-only.*
 15. Add admins and a page for choosing productions. See [Admins and multiple productions](admins-and-productions.md).
 
 Commit after each step, so you can always get back to something that works.

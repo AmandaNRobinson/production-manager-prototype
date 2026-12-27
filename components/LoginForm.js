@@ -1,5 +1,6 @@
 "use client";
 import { useState } from "react";
+import { IS_DEMO_PUBLIC } from "@/lib/state";
 import { supabase } from "@/lib/supabase";
 import Captcha from "./Captcha";
 import { IconMask } from "./icons";
@@ -28,8 +29,9 @@ function messageFor(error) {
   return ERROR_MESSAGES[error.code] ?? "Something went wrong. Check your connection and try again.";
 }
 
-// The login page. It can also create an account or let someone in as a guest.
-// When any of them works, AuthGate notices the session and shows the app.
+// The login page. While the demo is public, it can also create an account or let
+// someone in as a guest. When any of them works, AuthGate notices the session and
+// shows the app.
 export default function LoginForm() {
   const [isSigningUp, setIsSigningUp] = useState(false);
   const [email, setEmail] = useState("");
@@ -115,7 +117,12 @@ export default function LoginForm() {
     >
       {/* 04_demo.sql gives new accounts this role. If it changes there, change it here. */}
       <p className={styles.preview}>
-        {isSigningUp ? (
+        {!IS_DEMO_PUBLIC ? (
+          <>
+            <strong>This is a private demo.</strong> Log in with the account details you were
+            given.
+          </>
+        ) : isSigningUp ? (
           <>
             <strong>You&rsquo;ll be a Costume Coordinator.</strong> Your account can see private
             Costumes documents and make changes in the sample production.
@@ -196,33 +203,37 @@ export default function LoginForm() {
         </button>
       </form>
 
-      {isSigningUp ? (
-        <p className={styles.note}>
-          This is a demo. Other visitors can see what you type, and it may be erased at any time.
-        </p>
-      ) : (
+      {IS_DEMO_PUBLIC && (
         <>
-          <button
-            type="button"
-            className={`btn btn-secondary ${styles.submit}`}
-            onClick={handleSignInAsGuest}
-            disabled={isWaiting}
-          >
-            Continue as guest
-          </button>
-          <p className={styles.note}>
-            Guests can look around, but can&rsquo;t change anything or preview the Costume
-            Coordinator role.
+          {isSigningUp ? (
+            <p className={styles.note}>
+              This is a demo. Other visitors can see what you type, and it may be erased at any time.
+            </p>
+          ) : (
+            <>
+              <button
+                type="button"
+                className={`btn btn-secondary ${styles.submit}`}
+                onClick={handleSignInAsGuest}
+                disabled={isWaiting}
+              >
+                Continue as guest
+              </button>
+              <p className={styles.note}>
+                Guests can look around, but can&rsquo;t change anything or preview the Costume
+                Coordinator role.
+              </p>
+            </>
+          )}
+
+          <p className={styles.switch}>
+            {isSigningUp ? "Already have an account?" : "New here?"}{" "}
+            <button type="button" onClick={() => switchTo(!isSigningUp)} disabled={isBusy}>
+              {isSigningUp ? "Log in" : "Create an account"}
+            </button>
           </p>
         </>
       )}
-
-      <p className={styles.switch}>
-        {isSigningUp ? "Already have an account?" : "New here?"}{" "}
-        <button type="button" onClick={() => switchTo(!isSigningUp)} disabled={isBusy}>
-          {isSigningUp ? "Log in" : "Create an account"}
-        </button>
-      </p>
     </Panel>
   );
 }

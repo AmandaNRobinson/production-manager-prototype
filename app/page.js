@@ -11,6 +11,7 @@ import StatusBanner from "@/components/StatusBanner";
 import { IconDocument, IconLock, IconCheck } from "@/components/icons";
 import {
   CAN_CHANGE_SCHEDULE,
+  IS_DEMO_PUBLIC,
   useAppState,
   useCurrentPerson,
   canCreateDocuments,
@@ -116,7 +117,7 @@ export default function OverviewPage() {
         }
       />
 
-      {currentPerson.isGuest && <GuestBanner />}
+      {IS_DEMO_PUBLIC && currentPerson.isGuest && <GuestBanner />}
 
       <StatusBanner
         message={

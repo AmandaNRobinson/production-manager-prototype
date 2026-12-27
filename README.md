@@ -28,7 +28,7 @@ This is a working prototype. Logins, people, roles, and documents are stored in 
 - **Changes don't appear live.** You need to reload to see what someone else changed in a document.
 - **The notification bell doesn't do anything yet.**
 - **There's one production.** The app is set up for a sample production of *Antigone*, with a sample schedule built around the current month. Its first week can start at the end of the month before.
-- **Accounts are created by hand** in Supabase. There's no sign-up page.
+- **The demo is invite-only.** Accounts are created by hand in Supabase. Guest visits and a sign-up form are built but hidden. [Section 12 of the Supabase guide](docs/supabase-guide.md#12-opening-a-public-demo) explains how to open them, using `IS_DEMO_PUBLIC` in `lib/state.js`.
 
 ## Getting started
 
