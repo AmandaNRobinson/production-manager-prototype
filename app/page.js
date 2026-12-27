@@ -6,6 +6,7 @@ import PageShell from "@/components/PageShell";
 import DepartmentPill from "@/components/DepartmentPill";
 import { NO_DEPARTMENT } from "@/lib/documents";
 import PageHeader from "@/components/PageHeader";
+import GuestBanner from "@/components/GuestBanner";
 import StatusBanner from "@/components/StatusBanner";
 import { IconDocument, IconLock, IconCheck } from "@/components/icons";
 import {
@@ -114,6 +115,8 @@ export default function OverviewPage() {
           )
         }
       />
+
+      {currentPerson.isGuest && <GuestBanner />}
 
       <StatusBanner
         message={

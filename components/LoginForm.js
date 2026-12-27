@@ -113,6 +113,21 @@ export default function LoginForm() {
           : "Log in to your production workspace."
       }
     >
+      {/* 04_demo.sql gives new accounts this role. If it changes there, change it here. */}
+      <p className={styles.preview}>
+        {isSigningUp ? (
+          <>
+            <strong>You&rsquo;ll be a Costume Coordinator.</strong> Your account can see private
+            Costumes documents and make changes in the sample production.
+          </>
+        ) : (
+          <>
+            <strong>Preview the app as a Costume Coordinator.</strong> Create an account, or log in
+            to one you&rsquo;ve made, to see private Costumes documents and make changes.
+          </>
+        )}
+      </p>
+
       <form onSubmit={isSigningUp ? handleRegisterAccount : handleSubmit}>
         {isSigningUp && (
           <div className={styles.field}>
@@ -195,7 +210,10 @@ export default function LoginForm() {
           >
             Continue as guest
           </button>
-          <p className={styles.note}>Guests can look around, but can&rsquo;t change anything.</p>
+          <p className={styles.note}>
+            Guests can look around, but can&rsquo;t change anything or preview the Costume
+            Coordinator role.
+          </p>
         </>
       )}
 

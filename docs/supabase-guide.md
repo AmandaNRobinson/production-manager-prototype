@@ -1583,6 +1583,7 @@ const { data, error } = await supabase.auth.signUp({
 - **Guests get no editing controls.** `AuthGate` passes `session.user.is_anonymous` to `ProfileGate`, which marks every document as view-only. The database refuses their changes anyway. This only hides buttons that wouldn't work.
 - **Guests aren't listed as people.** `lib/people.js` sets `isGuest` for anyone whose only role has rank 0, and `activePeople` leaves them out. That covers the Team page and every menu of people.
 - **Guests start on "All departments",** because their role has no department.
+- **Visitors are told that an account previews the Costume Coordinator role.** The wording is in `components/LoginForm.js` and `components/GuestBanner.js`, which guests see on the Overview page. If you change the starting role in `04_demo.sql`, change it there too.
 - **The sign-up form asks for a display name,** not a real one, and says that visitors can see what people type and that it may be erased.
 
 **d. Prepare for clutter and mischief.** *Written, and yours to run.* New accounts can change shared documents, and Supabase never deletes old guests.
