@@ -1,14 +1,15 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import Link from "next/link";
 import PageShell from "@/components/PageShell";
 import PageHeader from "@/components/PageHeader";
+import DepartmentPill from "@/components/DepartmentPill";
 import {
   useAppState,
   documentDepartments,
   borrowingSources,
   getBorrowedEntries,
-  departmentPillStyle,
   statusPillStyle,
   STATUS_OPTIONS,
 } from "@/lib/state";
@@ -89,6 +90,10 @@ export default function BorrowingPage() {
     [state, department, source, status, sortKey, sortDir]
   );
 
+  // Row links are off while a cell is being edited, so clicking away finishes
+  // the edit without leaving the page.
+  const isEditing = editingId !== null || editingQtyId !== null;
+
   function startEdit(row) {
     setEditingId(row.id);
     setDraftDate(row.returnedOn ?? "");
@@ -146,7 +151,7 @@ export default function BorrowingPage() {
             >
               {sortDir === "asc" ? "Ascending" : "Descending"}
             </button>
-            <span className={styles.hint}>Filters work together</span>
+            <span className={styles.hint}>Filters work together. Click a row to open its document.</span>
           </div>
         </div>
 
@@ -160,7 +165,7 @@ export default function BorrowingPage() {
           <div className={styles.empty}>No borrowed items match these filters.</div>
         ) : (
           <div className={styles.tableScroll}>
-            <table className={styles.table}>
+            <table className={`${styles.table} ${isEditing ? styles.editing : ""}`}>
               <thead>
                 <tr>
                   <th>Item</th>
@@ -175,10 +180,19 @@ export default function BorrowingPage() {
               </thead>
               <tbody>
                 {rows.map((r) => (
-                  <tr key={r.id}>
-                    <td>{r.item}</td>
+                  <tr key={r.id} className={styles.linkedRow}>
+                    <td>
+                      {/* This link covers the whole row, except cells that can be edited. */}
+                      <Link
+                        href={`/documents/${r.documentId}`}
+                        className={styles.rowLink}
+                        title={`Open ${r.documentTitle}`}
+                      >
+                        {r.item || "—"}
+                      </Link>
+                    </td>
                     {editingQtyId === r.id ? (
-                      <td>
+                      <td className={styles.aboveLink}>
                         <input
                           type="number"
                           min="0"
@@ -191,16 +205,14 @@ export default function BorrowingPage() {
                       </td>
                     ) : (
                       <td
-                        className={r.canEditQuantity ? styles.editableCell : undefined}
+                        className={r.canEditQuantity ? `${styles.aboveLink} ${styles.editableCell}` : undefined}
                         onClick={r.canEditQuantity ? () => startEditQty(r) : undefined}
                       >
                         {isSaving(r.id, "quantity") ? "Saving…" : r.quantity || "—"}
                       </td>
                     )}
                     <td>
-                      <span className="pill" style={departmentPillStyle(r.department)}>
-                        {r.department}
-                      </span>
+                      <DepartmentPill department={r.department} fallback="—" />
                     </td>
                     <td>{r.source}</td>
                     <td>{r.responsible}</td>
@@ -215,7 +227,7 @@ export default function BorrowingPage() {
                       )}
                     </td>
                     {editingId === r.id ? (
-                      <td>
+                      <td className={styles.aboveLink}>
                         <input
                           type="date"
                           autoFocus
@@ -227,7 +239,7 @@ export default function BorrowingPage() {
                       </td>
                     ) : (
                       <td
-                        className={r.canEditReturnedOn ? styles.editableCell : undefined}
+                        className={r.canEditReturnedOn ? `${styles.aboveLink} ${styles.editableCell}` : undefined}
                         onClick={r.canEditReturnedOn ? () => startEdit(r) : undefined}
                       >
                         {isSaving(r.id, "returnedOn") ? "Saving…" : r.returnedOn || "—"}

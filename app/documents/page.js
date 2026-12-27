@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import PageShell from "@/components/PageShell";
 import PageHeader from "@/components/PageHeader";
+import DepartmentPill from "@/components/DepartmentPill";
 import DocumentForm from "@/components/DocumentForm";
 import { IconDocument, IconLock, IconPencil, IconTrash } from "@/components/icons";
 import {
@@ -101,9 +102,7 @@ export default function DocumentsPage() {
               </div>
               <div className={styles.title}>{doc.title}</div>
               <div className={styles.tagsCol}>
-                <span className="pill" style={departmentPillStyle(doc.department)}>
-                  {doc.department}
-                </span>
+                <DepartmentPill department={doc.department} />
                 {doc.publicPermission === "none" && (
                   <span
                     className={styles.lockIcon}

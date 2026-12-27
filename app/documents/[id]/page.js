@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import PageShell from "@/components/PageShell";
 import PageHeader from "@/components/PageHeader";
+import DepartmentPill from "@/components/DepartmentPill";
 import LinkPicker from "@/components/LinkPicker";
 import LinkList from "@/components/LinkList";
 import ColumnSettings from "@/components/ColumnSettings";
@@ -24,7 +25,6 @@ import {
   useCurrentPerson,
   isExec,
   documentDepartments,
-  departmentPillStyle,
   statusPillStyle,
   privateDocAudience,
   permissionDescription,
@@ -732,9 +732,7 @@ export default function DocumentDetailPage({ params, searchParams }) {
         <div className={styles.toolbar}>
           <div className={styles.crumbs}>
             <Link href="/documents">All documents /</Link>
-            <span className="pill" style={departmentPillStyle(doc.department)}>
-              {doc.department}
-            </span>
+            <DepartmentPill department={doc.department} />
             {doc.publicPermission === "none" && (
               <span
                 className={styles.lockIcon}
@@ -755,7 +753,7 @@ export default function DocumentDetailPage({ params, searchParams }) {
             doc.columns.some((c) => isCheckbox(c.type)) &&
             " Checkboxes save as soon as you click them."}
           {sortedEntries.some((e) => e.sourceRowId && !e.sourceHidden) &&
-            " Cells with a link icon come from another document. Click one to open it."}
+            " Rows with a link icon have an item from another document. Click the item to open it."}
           {doc.entries.some((e) => linkCount(e.id) > 0) &&
             " The number beside a row shows how many links it has. Click it to see them."}
         </p>
@@ -861,10 +859,21 @@ export default function DocumentDetailPage({ params, searchParams }) {
                     // comes from, so its cell goes there, even while editing.
                     const source = sourceDocument(state.documents, entry, c.key);
                     if (source) {
+                      // The row's linked cells look like one link. The first has
+                      // the icon, and is the only one the Tab key stops at.
+                      const isFirst =
+                        c === doc.columns.find((col) => sourceDocument(state.documents, entry, col.key));
                       return (
-                        <td key={c.key} className={styles.linkedCell}>
-                          <Link href={`/documents/${source.id}`} title={`Linked from ${source.title}`}>
-                            <IconLink width={13} height={13} aria-hidden="true" />
+                        <td
+                          key={c.key}
+                          className={`${styles.linkedCell} ${isFirst ? styles.linkedName : ""}`}
+                        >
+                          <Link
+                            href={`/documents/${source.id}`}
+                            title={`Linked from ${source.title}`}
+                            tabIndex={isFirst ? undefined : -1}
+                          >
+                            {isFirst && <IconLink width={13} height={13} aria-hidden="true" />}
                             <CellValue column={c} value={entry[c.key]} />
                           </Link>
                         </td>

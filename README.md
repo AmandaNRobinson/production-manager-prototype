@@ -15,7 +15,7 @@ Everyone works from the same information, but pages open on what matters to each
   - Columns can hold text, numbers, dates, dropdowns, checkboxes, or people.
   - Rows can link to an item in another document and stay up to date with it.
   - Each document's creator, its department, and Exec (the production's leads) can always edit it. Everyone else gets edit access, view access, or none.
-- **Borrowing tracker:** every item with a source, gathered from all the documents you can open. You can filter and sort the list, and update quantities and return dates in documents you can edit.
+- **Borrowing tracker:** every item with a source, gathered from all the documents you can open. Click an item to open its document. You can filter and sort the list, and update quantities and return dates in documents you can edit.
 - **Team & roles:** who's on the production and what they do.
 
 Each page remembers its filters and sorting until you log out or close the tab.

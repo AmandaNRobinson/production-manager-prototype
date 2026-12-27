@@ -3,6 +3,8 @@
 import { useMemo } from "react";
 import Link from "next/link";
 import PageShell from "@/components/PageShell";
+import DepartmentPill from "@/components/DepartmentPill";
+import { NO_DEPARTMENT } from "@/lib/documents";
 import PageHeader from "@/components/PageHeader";
 import StatusBanner from "@/components/StatusBanner";
 import { IconDocument, IconLock, IconCheck } from "@/components/icons";
@@ -161,10 +163,9 @@ export default function OverviewPage() {
               <div>
                 <div className={styles.docTitle}>{doc.title}</div>
                 <div className={styles.docMeta}>
-                  <span className="pill" style={departmentPillStyle(doc.department)}>
-                    {doc.department}
-                  </span>{" "}
-                  · {doc.entries.length} entries
+                  <DepartmentPill department={doc.department} />
+                  {doc.department !== NO_DEPARTMENT && " · "}
+                  {doc.entries.length} entries
                   {doc.publicPermission === "none" && (
                     <span
                       className={styles.docLock}

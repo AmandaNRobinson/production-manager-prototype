@@ -320,7 +320,7 @@ hidden at the moment (see the note under [Evaluation tasks](#evaluation-tasks)).
   document's entries with status Confirmed, In hand, or Returned; filter
   by department, source, and status; sort by any column, with Department
   and Status set as each other's secondary sort; an inline-editable "Date
-  returned" cell.
+  returned" cell; click anywhere else in a row to open the item's document.
 - **Team & roles** — the production roster with each person's roles
   and a "Request meeting" button that opens the to-do form pre-addressed
   to them.

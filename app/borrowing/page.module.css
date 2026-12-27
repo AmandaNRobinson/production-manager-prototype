@@ -63,12 +63,65 @@
   color: var(--ink-soft);
 }
 
-.editableCell {
-  cursor: pointer;
-  border-radius: 6px;
+/* The item's link stretches over its whole row. */
+.linkedRow {
+  position: relative;
+}
+
+.linkedRow td {
   transition: background 0.15s ease;
 }
 
-.editableCell:hover {
+.linkedRow:hover td {
   background: var(--surface-sunken);
+}
+
+.rowLink::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+}
+
+.rowLink {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.linkedRow:hover .rowLink {
+  color: var(--link-hover);
+}
+
+.rowLink:focus-visible {
+  outline: none; /* the whole row is outlined instead */
+}
+
+/* Drawn separately, so it's above the cells that can be edited but doesn't
+   block their clicks. */
+.rowLink:focus-visible::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+  outline: 2px solid var(--primary);
+  outline-offset: -2px;
+}
+
+.editing .rowLink {
+  pointer-events: none;
+}
+
+/* Cells that can be edited sit above the row's link, to get their own clicks. */
+.table .aboveLink {
+  position: relative;
+  z-index: 1;
+}
+
+.editableCell {
+  cursor: pointer;
+}
+
+/* Darker than the rest of the row, which is highlighted too. */
+.linkedRow .editableCell:hover {
+  background: var(--border);
 }
