@@ -585,7 +585,7 @@ try {
 
 It also skips the request if the value didn't change, and gives a different message for error code `42501`, which means the person doesn't have permission.
 
-**3. The page** is the borrowing tracker. It calls `saveCell(documentId, entryId, key, value)` where it used to call `dispatch`. It shows "Saving…" while `isSaving(entryId, key)` is true, and `saveError` in a paragraph with the `error-message` class.
+**3. The page** is the borrowing tracker. It calls `saveCell(documentId, entryId, key, value)` where it used to call `dispatch`. It shows "Saving…" while `isSaving(entryId, key)` is true, and `saveError` in a paragraph with the `error-message` class. The document page uses the same hook for checkboxes clicked outside edit mode.
 
 **Second example: deleting a document.** This is `deleteDocument` in `lib/documents.js`:
 

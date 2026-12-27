@@ -162,6 +162,10 @@
   font: inherit;
 }
 
+.checkboxBtn[aria-busy="true"] {
+  opacity: 0.5;
+}
+
 .checkboxValue {
   white-space: nowrap;
   display: inline-flex;
@@ -190,8 +194,8 @@
 
 /* Half filled */
 .inProgress {
-  border-color: var(--amber-dark);
-  background: linear-gradient(to top, var(--amber) 50%, var(--surface) 50%);
+  border-color: var(--primary);
+  background: linear-gradient(to top, var(--primary) 50%, var(--surface) 50%);
 }
 
 .longText {
@@ -337,11 +341,15 @@
 
 .clickableCell {
   cursor: pointer;
+}
+
+/* Every cell is highlighted, even in view-only documents. */
+.cell {
   border-radius: 6px;
   transition: background 0.15s ease;
 }
 
-.clickableCell:hover {
+.cell:hover {
   background: var(--surface-sunken);
 }
 

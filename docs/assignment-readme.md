@@ -123,8 +123,9 @@ saved yet, so logging in as the other person won't show it.)
    piece list").
 2. Click the arrow beside a column's title to sort by it. The arrow appears
    when you point at the heading, and stays on the sorted column. Clicking
-   the rest of the heading, or any cell in that column, works too.
-3. Click the same column again to flip the direction. (Sorting
+   the rest of the heading works too.
+3. Click the same heading again to flip the direction, or click **#** to
+   go back to the default order. (Sorting
    here only changes your own view — it doesn't change the underlying
    data or anyone else's view.)
 
@@ -307,8 +308,10 @@ hidden at the moment (see the note under [Evaluation tasks](#evaluation-tasks)).
   text, number, date, dropdown, checkbox, or person), including a dropdown's
   options and whether a checkbox can be in progress; choose whether everyone else can
   edit it, view it, or neither; edit or delete a document; a per-document page that opens
-  for viewing (click a heading's arrow, or any cell, to sort by its column,
-  and again to flip the order), with an **Edit** button for changing the title,
+  for viewing (click a column's heading to sort by it, and again to flip the
+  order, or **#** to reset it; checkboxes can be clicked here too, and save
+  right away), with an **Edit** button (or a click on any other cell, if you
+  can edit the document) for changing the title,
   department, and access, editing cells (click a cell → input/select),
   changing a column's type or options (click its heading),
   deleting rows, and adding rows and columns with the plus at the end of

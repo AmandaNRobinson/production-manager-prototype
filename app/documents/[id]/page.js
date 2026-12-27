@@ -50,6 +50,7 @@ import {
   withOption,
 } from "@/lib/columnTypes";
 import { findChanges } from "@/lib/documentChanges";
+import { useSaveCell } from "@/lib/useSaveCell";
 import { useSaveDocument } from "@/lib/useSaveDocument";
 import { countLinks, loadHiddenLinks } from "@/lib/documents";
 import { linkWarning } from "@/lib/useDelete";
@@ -166,16 +167,17 @@ function PersonField({ column, people, value, onChange, onCommit, autoFocus }) {
 
 // Each click moves to the next step. An old value that isn't one of the steps
 // is shown beside the box until then.
-function CheckboxField({ column, value, onChange, autoFocus }) {
+function CheckboxField({ column, value, onChange, autoFocus, isSaving }) {
   return (
     <button
       type="button"
       role="checkbox"
       aria-checked={value === CHECKED ? true : value === IN_PROGRESS ? "mixed" : false}
       aria-label={value ? `${column.label}: ${value}` : column.label}
+      aria-busy={isSaving}
       className={styles.checkboxBtn}
       autoFocus={autoFocus}
-      onClick={() => onChange(nextCheckboxValue(column, value))}
+      onClick={() => !isSaving && onChange(nextCheckboxValue(column, value))}
     >
       <CheckboxMark column={column} value={value} />
     </button>
@@ -371,6 +373,13 @@ export default function DocumentDetailPage({ params, searchParams }) {
   const doc = (editMode && draftDoc) || savedDoc;
   const lastNewId = useRef(0); // for giving new rows and columns temporary ids
   const { saveDocument, isSaving, saveError, clearSaveError } = useSaveDocument();
+  // Checkboxes work outside edit mode too, where each click saves right away.
+  const {
+    saveCell,
+    isSaving: isSavingCell,
+    isSavingAny: isSavingCells,
+    saveError: cellError,
+  } = useSaveCell();
 
   const [sortKey, setSortKey] = useSessionState(
     `document:${id}:sortKey`,
@@ -448,6 +457,12 @@ export default function DocumentDetailPage({ params, searchParams }) {
       setSortKey(key);
       setSortDir("asc");
     }
+  }
+
+  // Back to how the document first opens: by its first column.
+  function resetSort() {
+    setSortKey(doc.columns[0]?.key);
+    setSortDir("asc");
   }
 
   function startEditing() {
@@ -570,7 +585,13 @@ export default function DocumentDetailPage({ params, searchParams }) {
     setAdding(false);
   }
 
+  // Outside edit mode, clicking a cell opens edit mode too.
   function startEditCell(entry, column) {
+    if (!editMode) {
+      if (isSavingCells) return; // the same as the Edit button
+      if (window.getSelection().toString()) return; // they're selecting text to copy
+      startEditing();
+    }
     setEditingCell({ entryId: entry.id, key: column.key });
     setCellDraft(entry[column.key] ?? "");
   }
@@ -647,6 +668,7 @@ export default function DocumentDetailPage({ params, searchParams }) {
 
   const names = (people) => [...new Set(people.map((p) => p.name))];
   const people = names(activePeople(state)); // for the person menus
+  const errorMessage = editMode ? saveError || rowError : cellError;
   const settingsColumn = editMode && doc.columns.find((c) => c.key === settingsKey);
 
   return (
@@ -683,7 +705,12 @@ export default function DocumentDetailPage({ params, searchParams }) {
             </div>
           ) : (
             doc.canEdit && (
-              <button type="button" className="btn btn-primary" onClick={startEditing}>
+              <button
+                type="button"
+                className="btn btn-primary"
+                onClick={startEditing}
+                disabled={isSavingCells} // or the draft could start with an old value
+              >
                 <IconPencil width={14} height={14} /> Edit
               </button>
             )
@@ -696,9 +723,9 @@ export default function DocumentDetailPage({ params, searchParams }) {
         {editMode && (
           <DocumentDetails doc={doc} onChange={(patch) => setDraftDoc({ ...doc, ...patch })} />
         )}
-        {(saveError || rowError) && (
+        {errorMessage && (
           <p className="error-message" role="alert">
-            {saveError || rowError}
+            {errorMessage}
           </p>
         )}
 
@@ -721,8 +748,12 @@ export default function DocumentDetailPage({ params, searchParams }) {
 
         <p className={styles.hint}>
           {editMode
-            ? "Click a cell to edit it, a column heading to change its type, or the arrow beside it to sort. Use the pluses to add a row or column, or link an item from another document. Nothing is saved until you click Save."
-            : "Click a cell or column heading to sort by that column, and again to flip the order. Sorting changes only your view."}
+            ? "Click a cell to edit it, a column heading to change its type, or the arrow beside it to sort. Click # to reset the sorting. Use the pluses to add a row or column, or link an item from another document. Nothing is saved until you click Save."
+            : `${doc.canEdit ? "Click a cell to edit it. " : ""}Click a column heading to sort by it, and again to flip the order. Click # to reset the sorting. Sorting changes only your view.`}
+          {!editMode &&
+            doc.canEdit &&
+            doc.columns.some((c) => isCheckbox(c.type)) &&
+            " Checkboxes save as soon as you click them."}
           {sortedEntries.some((e) => e.sourceRowId && !e.sourceHidden) &&
             " Cells with a link icon come from another document. Click one to open it."}
           {doc.entries.some((e) => linkCount(e.id) > 0) &&
@@ -733,7 +764,17 @@ export default function DocumentDetailPage({ params, searchParams }) {
           <table className={styles.table}>
             <thead>
               <tr>
-                <th>#</th>
+                <th className={styles.heading} onClick={resetSort}>
+                  {/* Its clicks are handled by the heading, like a column's title. */}
+                  <button
+                    type="button"
+                    className={styles.headingTitle}
+                    aria-label="Reset sorting"
+                    title="Reset sorting"
+                  >
+                    #
+                  </button>
+                </th>
                 {doc.columns.map((c) => (
                   <ColumnHeading
                     key={c.key}
@@ -844,14 +885,17 @@ export default function DocumentDetailPage({ params, searchParams }) {
                         </td>
                       );
                     }
-                    if (editMode && isCheckbox(c.type)) {
+                    if (doc.canEdit && isCheckbox(c.type)) {
                       return (
                         <td key={c.key}>
                           <CheckboxField
                             column={c}
                             value={entry[c.key] ?? ""}
+                            isSaving={!editMode && isSavingCell(entry.id, c.key)}
                             onChange={(value) =>
-                              setDraftDoc(withCell(doc, { entryId: entry.id, key: c.key }, value))
+                              editMode
+                                ? setDraftDoc(withCell(doc, { entryId: entry.id, key: c.key }, value))
+                                : saveCell(doc.id, entry.id, c.key, value)
                             }
                           />
                         </td>
@@ -860,8 +904,8 @@ export default function DocumentDetailPage({ params, searchParams }) {
                     return (
                       <td
                         key={c.key}
-                        className={styles.clickableCell}
-                        onClick={() => (editMode ? startEditCell(entry, c) : sortBy(c.key))}
+                        className={`${styles.cell} ${doc.canEdit ? styles.clickableCell : ""}`}
+                        onClick={doc.canEdit ? () => startEditCell(entry, c) : undefined}
                       >
                         <CellValue column={c} value={entry[c.key]} />
                       </td>
