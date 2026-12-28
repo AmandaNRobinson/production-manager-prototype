@@ -6,13 +6,15 @@
 
 .grid {
   display: grid;
-  grid-template-columns: 1.1fr 1fr;
+  /* The 0 lets a card be narrower than its longest line. */
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
   gap: 28px;
 }
 
-@media (max-width: 900px) {
+/* Any narrower, and to-do titles don't fit next to their labels. */
+@media (max-width: 1200px) {
   .grid {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 
@@ -181,6 +183,11 @@
   outline: 2px solid var(--primary);
 }
 
+.todoText {
+  flex: 1;
+  min-width: 0;
+}
+
 .todoTitle {
   font-weight: 600;
 }
@@ -190,16 +197,18 @@
   color: var(--ink-soft);
 }
 
+/* Always one line, so every to-do is the same height. If it's too long, the end
+   is cut off, which is why who requested it comes last. */
 .todoMeta {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   font-size: 13px;
   color: var(--ink-soft);
 }
 
-.todoMeta strong {
-  white-space: nowrap; /* keeps "To do" on one line */
-}
-
 .tags {
+  flex-shrink: 0;
   margin-left: auto;
   display: flex;
   gap: 6px;
@@ -320,8 +329,7 @@
   }
 
   .todoText {
-    flex: 1 1 calc(100% - 40px);
-    min-width: 0;
+    flex-basis: calc(100% - 40px);
   }
 
   /* Lines them up with the title, past the status circle. */

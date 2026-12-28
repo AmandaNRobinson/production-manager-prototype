@@ -23,7 +23,6 @@ import {
   departmentPillStyle,
   typePillStyle,
   personName,
-  personDepartment,
   privateDocAudience,
 } from "@/lib/state";
 import { shortDate, toDateString, useToday } from "@/lib/today";
@@ -221,13 +220,10 @@ export default function OverviewPage() {
                   {todo.title}
                 </div>
                 <div className={styles.todoMeta}>
+                  <strong>{todo.status}</strong> · {shortDate(todo.dueDate)} ·{" "}
                   {todo.createdBy === todo.assigneeId
                     ? currentPerson.name
-                    : `Requested by ${personName(state, todo.createdBy)} · ${personDepartment(
-                        state,
-                        todo.createdBy
-                      )}`}{" "}
-                  · {shortDate(todo.dueDate)} · <strong>{todo.status}</strong>
+                    : `Requested by ${personName(state, todo.createdBy)}`}
                 </div>
               </div>
               <div className={styles.tags}>
