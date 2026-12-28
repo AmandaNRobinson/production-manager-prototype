@@ -78,7 +78,7 @@ create table production_manager."position" (
 -- Documents -----------------------------------------------------------------
 
 create table production_manager.document (
-  id bigint generated always as identity,
+  id bigint generated always as identity primary key,
   production_id bigint not null references production_manager.production (id) on delete cascade,
   creator_id bigint not null,
   created_at timestamptz not null default now(),
@@ -89,7 +89,9 @@ create table production_manager.document (
     constraint document_public_permission_check
     check (public_permission in ('none', 'view', 'edit')),
   document_type text not null,
-  primary key (id, production_id),
+  -- Lets the tables below point to both columns, so a document's rows, columns
+  -- and shares are always in the same production as the document.
+  constraint document_id_production_id_key unique (id, production_id),
   -- No "on delete", so nobody can be deleted while they have documents.
   constraint document_creator_fkey foreign key (creator_id, production_id)
     references production_manager.production_member (user_id, production_id)

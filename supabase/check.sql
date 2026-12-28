@@ -66,6 +66,7 @@ with expected (kind, name) as (values
   ('column', 'document_row.source_row_id'),
   ('column', 'document_user_share.permission'),
   ('constraint', 'document_public_permission_check'),
+  ('constraint', 'document_id_production_id_key'),
   ('delete rule', 'deleting a login keeps the person'),
   ('delete rule', 'people with documents can''t be deleted'),
   ('trigger', 'user: track_account'),
