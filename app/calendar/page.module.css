@@ -1,5 +1,5 @@
 .calendarCard {
-  background: var(--surface-sunken);
+  background: var(--calendar-bg);
   border: 1px solid var(--border);
   border-radius: var(--radius-lg);
   padding: 20px;

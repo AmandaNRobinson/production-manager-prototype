@@ -46,6 +46,7 @@
   --warning-text: #8a5a0c;
 
   /* Calendar days: filled in this month, outlined in the months around it. */
+  --calendar-bg: var(--surface-sunken);
   --day-bg: var(--surface);
   --day-border: transparent;
   --outside-day-bg: transparent;
@@ -113,11 +114,12 @@
   --warning-text: #f0bd62;
 
   /* Lighter than the calendar around them, so this month stands out. */
-  --day-bg: #413c51;
+  --calendar-bg: var(--surface);
+  --day-bg: #332e40;
   --day-border: transparent;
   --outside-day-bg: transparent;
   --outside-day-border: var(--day-bg);
-  --today-bg: #484a75;
+  --today-bg: #383a60;
   --today-accent: #c5c8f0;
   --due-high: #e56a60;
   --due-medium: #cf8238;
