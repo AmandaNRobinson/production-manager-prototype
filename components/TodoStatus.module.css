@@ -1,0 +1,40 @@
+.circle {
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border-radius: 999px;
+  border: 2px solid var(--border-control);
+  background: none;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--on-accent);
+}
+
+.circle[data-status="In progress"] {
+  border-color: var(--primary);
+  background: linear-gradient(90deg, var(--primary) 50%, transparent 50%);
+}
+
+.circle[data-status="Done"] {
+  border-color: var(--primary);
+  background: var(--primary);
+}
+
+/* Filled, so it isn't mistaken for the outlined priority labels. */
+.pill {
+  background: var(--tint-slate);
+  color: var(--slate);
+  white-space: nowrap;
+}
+
+.pill[data-status="In progress"] {
+  background: var(--tint-lavender);
+  color: var(--primary-dark);
+}
+
+.pill[data-status="Done"] {
+  background: var(--tint-sage);
+  color: var(--sage-dark);
+}

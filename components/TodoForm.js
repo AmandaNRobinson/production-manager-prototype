@@ -1,7 +1,14 @@
 "use client";
 
 import { useState } from "react";
-import { activePeople, useAppState, useCurrentPerson, allDepartments, personName } from "@/lib/state";
+import {
+  activePeople,
+  useAppState,
+  useCurrentPerson,
+  allDepartments,
+  personName,
+  TODO_STATUSES,
+} from "@/lib/state";
 import { getToday } from "@/lib/today";
 import Select from "./Select";
 import styles from "./EventForm.module.css";
@@ -45,6 +52,7 @@ export default function TodoForm({ meeting, defaultAssigneeId, editingTodo, onCl
           dueDate,
           department,
           priority,
+          status: TODO_STATUSES[0],
           createdBy: currentPerson.id,
         },
       });

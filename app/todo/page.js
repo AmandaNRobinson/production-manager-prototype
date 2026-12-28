@@ -5,7 +5,8 @@ import PageShell from "@/components/PageShell";
 import PageHeader from "@/components/PageHeader";
 import Select from "@/components/Select";
 import TodoForm from "@/components/TodoForm";
-import { IconCheck, IconPencil, IconTrash } from "@/components/icons";
+import { TodoStatusButton, TodoStatusPill } from "@/components/TodoStatus";
+import { IconPencil, IconTrash } from "@/components/icons";
 import {
   CAN_CHANGE_SCHEDULE,
   useAppState,
@@ -28,7 +29,7 @@ function priorityPillClass(priority) {
   return "pill pill-low";
 }
 
-function TodoGroup({ title, todos, metaFor, dispatch, emptyText, onEdit, onDelete }) {
+function TodoGroup({ title, todos, metaFor, emptyText, onEdit, onDelete }) {
   return (
     <div className={styles.listCard}>
       <div className={styles.listHead}>
@@ -41,22 +42,18 @@ function TodoGroup({ title, todos, metaFor, dispatch, emptyText, onEdit, onDelet
       {todos.map((t) => (
         <div className={styles.row} key={t.id}>
           <div className={styles.topLine}>
-            {CAN_CHANGE_SCHEDULE && (
-              <button
-                type="button"
-                className={`${styles.checkbox} ${t.done ? styles.checked : ""}`}
-                onClick={() => dispatch({ type: "TOGGLE_TODO", todoId: t.id })}
-                aria-label={`Complete ${t.title}`}
-              >
-                {t.done && <IconCheck width={18} height={18} />}
-              </button>
-            )}
-            <div className={`${styles.title} ${t.done ? styles.done : ""}`}>{t.title}</div>
+            <TodoStatusButton todo={t} className={styles.statusButton} />
+            <div className={`${styles.title} ${t.status === "Done" ? styles.done : ""}`}>
+              {t.title}
+            </div>
             <div className={styles.tags}>
               <span className="pill" style={departmentPillStyle(t.department)}>
                 {t.department}
               </span>
               <span className={priorityPillClass(t.priority)}>{t.priority}</span>
+            </div>
+            <div className={styles.status}>
+              <TodoStatusPill status={t.status} />
             </div>
             {CAN_CHANGE_SCHEDULE && (
               <div className={styles.actionsCol}>
@@ -79,7 +76,7 @@ function TodoGroup({ title, todos, metaFor, dispatch, emptyText, onEdit, onDelet
               </div>
             )}
           </div>
-          <div className={`${styles.meta} ${CAN_CHANGE_SCHEDULE ? styles.metaIndent : ""}`}>
+          <div className={styles.meta}>
             {metaFor(t)} · {shortDate(t.dueDate)}
           </div>
         </div>
@@ -212,7 +209,6 @@ export default function TodoPage() {
               ? personName(state, t.assigneeId)
               : `${personName(state, t.assigneeId)} · requested by ${personName(state, t.createdBy)}`
           }
-          dispatch={dispatch}
           emptyText="Nothing on anyone's list yet."
           onEdit={setEditingTodo}
           onDelete={handleDelete}
@@ -223,7 +219,6 @@ export default function TodoPage() {
             title="Self-assigned"
             todos={selfAssigned}
             metaFor={() => viewingName}
-            dispatch={dispatch}
             emptyText="Nothing self-assigned yet."
             onEdit={setEditingTodo}
             onDelete={handleDelete}
@@ -237,7 +232,6 @@ export default function TodoPage() {
             metaFor={(t) =>
               `Requested by ${personName(state, t.createdBy)} · ${personDepartment(state, t.createdBy)}`
             }
-            dispatch={dispatch}
             emptyText="No requests from teammates yet."
             onEdit={setEditingTodo}
             onDelete={handleDelete}
@@ -249,7 +243,6 @@ export default function TodoPage() {
             title="Assigned to others"
             todos={toOthers}
             metaFor={(t) => `Assigned to ${personName(state, t.assigneeId)}`}
-            dispatch={dispatch}
             emptyText={`Nothing ${viewingName} has handed off yet.`}
             onEdit={setEditingTodo}
             onDelete={handleDelete}

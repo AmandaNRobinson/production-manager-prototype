@@ -9,7 +9,8 @@ import PageHeader from "@/components/PageHeader";
 import Select from "@/components/Select";
 import GuestBanner from "@/components/GuestBanner";
 import StatusBanner from "@/components/StatusBanner";
-import { IconDocument, IconLock, IconCheck } from "@/components/icons";
+import { TodoStatusButton } from "@/components/TodoStatus";
+import { IconDocument, IconLock } from "@/components/icons";
 import {
   CAN_CHANGE_SCHEDULE,
   IS_DEMO_PUBLIC,
@@ -48,7 +49,7 @@ function countdownLabel(days) {
 }
 
 export default function OverviewPage() {
-  const { state, dispatch } = useAppState();
+  const { state } = useAppState();
   const currentPerson = useCurrentPerson();
   const today = useToday();
   const departmentOptions = [
@@ -63,6 +64,14 @@ export default function OverviewPage() {
     departmentOptions
   );
   const [type, setType] = useSessionState("overview:type", "All types", allEventTypes(state));
+
+  // The calendar remembers the last month it showed, so switch it to this date's.
+  const [, setCalendarYear] = useSessionState("calendar:year");
+  const [, setCalendarMonth] = useSessionState("calendar:month");
+  function showInCalendar(date) {
+    setCalendarYear(Number(date.slice(0, 4)));
+    setCalendarMonth(Number(date.slice(5, 7)) - 1);
+  }
 
   const openingNight = new Date(`${state.openingNight}T00:00:00`);
   const openingLabel = openingNight.toLocaleDateString("en-US", { month: "long", day: "numeric" });
@@ -136,21 +145,23 @@ export default function OverviewPage() {
       />
 
       <div className={styles.grid}>
-        <div className="card">
+        <div className={`card ${styles.linkedCard}`}>
           <div className={styles.cardHead}>
             <h2>
               Production documents
               <span className={styles.countBadge}>{documents.length}</span>
             </h2>
             <div className={styles.headActions}>
-              <Select
-                label="Filter by department"
-                small
-                value={department}
-                options={departmentOptions}
-                onChange={setDepartment}
-              />
-              <Link href="/documents" className={styles.viewAll}>
+              <div className={styles.aboveLink}>
+                <Select
+                  label="Filter by department"
+                  small
+                  value={department}
+                  options={departmentOptions}
+                  onChange={setDepartment}
+                />
+              </div>
+              <Link href="/documents" className={`${styles.viewAll} ${styles.cardLink}`}>
                 View all
               </Link>
             </div>
@@ -188,39 +199,34 @@ export default function OverviewPage() {
           )}
         </div>
 
-        <div className="card">
+        <div className={`card ${styles.linkedCard}`}>
           <div className={styles.cardHead}>
             <h2>
               My to-do list
               <span className={styles.countBadge}>{myTodos.length}</span>
             </h2>
             <div className={styles.headActions}>
-              <Select
-                label="Filter by department"
-                small
-                value={department}
-                options={departmentOptions}
-                onChange={setDepartment}
-              />
-              <Link href="/todo" className={styles.viewAll}>
+              <div className={styles.aboveLink}>
+                <Select
+                  label="Filter by department"
+                  small
+                  value={department}
+                  options={departmentOptions}
+                  onChange={setDepartment}
+                />
+              </div>
+              <Link href="/todo" className={`${styles.viewAll} ${styles.cardLink}`}>
                 View all
               </Link>
             </div>
           </div>
           {myTodos.map((todo) => (
             <div className={styles.todoRow} key={todo.id}>
-              {CAN_CHANGE_SCHEDULE && (
-                <button
-                  type="button"
-                  className={`${styles.checkbox} ${todo.done ? styles.checked : ""}`}
-                  onClick={() => dispatch({ type: "TOGGLE_TODO", todoId: todo.id })}
-                  aria-label={`Complete ${todo.title}`}
-                >
-                  {todo.done && <IconCheck width={16} height={16} />}
-                </button>
-              )}
+              <TodoStatusButton todo={todo} className={styles.todoStatus} />
               <div className={styles.todoText}>
-                <div className={`${styles.todoTitle} ${todo.done ? styles.todoDone : ""}`}>
+                <div
+                  className={`${styles.todoTitle} ${todo.status === "Done" ? styles.todoDone : ""}`}
+                >
                   {todo.title}
                 </div>
                 <div className={styles.todoMeta}>
@@ -230,7 +236,7 @@ export default function OverviewPage() {
                         state,
                         todo.createdBy
                       )}`}{" "}
-                  · {shortDate(todo.dueDate)}
+                  · {shortDate(todo.dueDate)} · <strong>{todo.status}</strong>
                 </div>
               </div>
               <div className={styles.tags}>
@@ -278,7 +284,12 @@ export default function OverviewPage() {
         )}
         <div className={styles.eventsWeek}>
           {eventsByDay.map(([date, events]) => (
-            <div className={styles.eventDay} key={date}>
+            <Link
+              href="/calendar"
+              className={styles.eventDay}
+              key={date}
+              onClick={() => showInCalendar(date)}
+            >
               <div className={styles.eventDayLabel}>{dayLabel(date)}</div>
               {events.map((e) => (
                 <div
@@ -299,7 +310,7 @@ export default function OverviewPage() {
                   <div className={styles.eventMeta}>{spaceName(state, e.spaceId)}</div>
                 </div>
               ))}
-            </div>
+            </Link>
           ))}
         </div>
       </div>

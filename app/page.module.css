@@ -42,16 +42,63 @@
   margin-left: 6px;
 }
 
-.docRow {
+/* Documents and to-dos sit above their card's link, to get their own clicks. */
+.docRow,
+.todoRow {
   display: flex;
   align-items: center;
-  gap: 16px;
-  padding: 18px 0;
   border-bottom: 1px solid var(--border);
+  position: relative;
+  z-index: 1;
 }
 
-.docRow:last-child {
+.docRow {
+  gap: 16px;
+  padding: 18px 0;
+}
+
+.todoRow {
+  gap: 12px;
+  padding: 14px 0;
+}
+
+.docRow:last-child,
+.todoRow:last-child {
   border-bottom: none;
+}
+
+/* The highlight. It's wider than the row, so there's room around the text. */
+.docRow::before,
+.todoRow::before {
+  content: "";
+  position: absolute;
+  inset: 0 -12px;
+  z-index: -1;
+  border-radius: var(--radius-sm);
+  transition: background 0.15s ease;
+}
+
+.docRow:hover::before,
+.todoRow:has(.todoStatus:hover)::before {
+  background: var(--hover-bg);
+}
+
+.docRow:focus-visible,
+.todoStatus:focus-visible {
+  outline: none; /* the highlight is outlined instead */
+}
+
+.docRow:focus-visible::before,
+.todoRow:has(.todoStatus:focus-visible)::before {
+  outline: 2px solid var(--primary);
+  outline-offset: -2px;
+}
+
+/* A to-do's status button stretches over its whole row. */
+.todoStatus::after {
+  content: "";
+  position: absolute;
+  inset: 0 -12px;
 }
 
 .docIcon {
@@ -64,6 +111,16 @@
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
+}
+
+/* Their usual color would blend into a highlighted row or card. */
+.docRow:hover .docIcon {
+  background: var(--hover-bg-strong);
+}
+
+.linkedCard:has(.cardLink:hover) .docIcon,
+.linkedCard:has(.cardLink:hover) .countBadge {
+  background: var(--hover-bg);
 }
 
 .docTitle {
@@ -87,35 +144,41 @@
   color: var(--ink-soft);
 }
 
-.todoRow {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 14px 0;
-  border-bottom: 1px solid var(--border);
+/* Cards that lead to another page. Their highlight is fainter than a row's,
+   because it covers so much more. */
+.linkedCard,
+.eventDay {
+  --card-hover-bg: color-mix(in srgb, var(--hover-bg) 35%, var(--surface));
 }
 
-.todoRow:last-child {
-  border-bottom: none;
+/* "View all" stretches over its whole card, behind the rows and filter. */
+.linkedCard {
+  position: relative;
+  transition: background 0.15s ease, box-shadow 0.15s ease;
 }
 
-.checkbox {
-  width: 20px;
-  height: 20px;
-  border-radius: 999px;
-  border: 2px solid var(--border-control);
-  background: none;
-  flex-shrink: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  color: transparent;
+.cardLink::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: var(--radius-md);
 }
 
-.checkbox.checked {
-  background: var(--primary);
-  border-color: var(--primary);
-  color: var(--on-accent);
+.aboveLink {
+  position: relative;
+  z-index: 1;
+}
+
+.grid .linkedCard:has(.cardLink:hover) {
+  background: var(--card-hover-bg);
+}
+
+.cardLink:focus-visible {
+  outline: none; /* the whole card is outlined instead */
+}
+
+.cardLink:focus-visible::after {
+  outline: 2px solid var(--primary);
 }
 
 .todoTitle {
@@ -130,6 +193,10 @@
 .todoMeta {
   font-size: 13px;
   color: var(--ink-soft);
+}
+
+.todoMeta strong {
+  white-space: nowrap; /* keeps "To do" on one line */
 }
 
 .tags {
@@ -171,6 +238,16 @@
   border-radius: var(--radius-md);
   box-shadow: var(--shadow-card);
   padding: 18px;
+  transition: background 0.15s ease, box-shadow 0.15s ease;
+}
+
+.eventDay:hover {
+  background: var(--card-hover-bg);
+  box-shadow: var(--shadow-card-hover);
+}
+
+.eventDay:focus-visible {
+  outline: 2px solid var(--primary);
 }
 
 .eventDayLabel {
@@ -178,6 +255,12 @@
   font-weight: 700;
   color: var(--ink-soft);
   margin-bottom: 14px;
+  transition: color 0.15s ease;
+}
+
+/* Stands out more, to keep its contrast on the highlight. */
+.eventDay:hover .eventDayLabel {
+  color: var(--ink);
 }
 
 .eventItem {
@@ -241,11 +324,8 @@
     min-width: 0;
   }
 
+  /* Lines them up with the title, past the status circle. */
   .tags {
-    margin-left: 0;
-  }
-
-  .checkbox ~ .tags {
-    margin-left: 32px;
+    margin-left: 34px;
   }
 }

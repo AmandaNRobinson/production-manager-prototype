@@ -49,6 +49,12 @@
   gap: 8px;
   padding: 16px 20px;
   border-bottom: 1px solid var(--border);
+  position: relative;
+  transition: background 0.15s ease;
+}
+
+.row:has(.statusButton:hover) {
+  background: var(--hover-bg);
 }
 
 .row:last-child {
@@ -61,23 +67,20 @@
   gap: 14px;
 }
 
-.checkbox {
-  width: 22px;
-  height: 22px;
-  border-radius: 999px;
-  border: 2px solid var(--border-control);
-  background: none;
-  flex-shrink: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  color: transparent;
+/* The status circle's button stretches over its whole row. */
+.statusButton::after {
+  content: "";
+  position: absolute;
+  inset: 0;
 }
 
-.checkbox.checked {
-  background: var(--primary);
-  border-color: var(--primary);
-  color: var(--on-accent);
+.statusButton:focus-visible {
+  outline: none; /* the whole row is outlined instead */
+}
+
+.statusButton:focus-visible::after {
+  outline: 2px solid var(--primary);
+  outline-offset: -2px;
 }
 
 .title {
@@ -92,13 +95,13 @@
 }
 
 .meta {
+  margin-left: 36px; /* lines it up with the title, past the status circle */
   font-size: 13px;
   color: var(--ink-soft);
 }
 
-/* Lines it up with the title, past the checkbox. */
-.metaIndent {
-  margin-left: 36px;
+.status {
+  margin-left: auto;
 }
 
 .tags {
@@ -114,7 +117,10 @@
   padding: 5px 14px;
 }
 
+/* Above the row's button, to get their own clicks. */
 .actionsCol {
+  position: relative;
+  z-index: 1;
   display: flex;
   align-items: center;
   gap: 10px;
@@ -142,4 +148,21 @@
 .empty {
   padding: 24px 20px;
   color: var(--ink-soft);
+}
+
+/* Narrow screens: the labels and status go under the title, so nothing is cut off. */
+@media (max-width: 1000px) {
+  .topLine {
+    flex-wrap: wrap;
+    row-gap: 8px;
+  }
+
+  .title {
+    flex: 1 1 calc(100% - 36px);
+  }
+
+  .tags {
+    flex: 0 1 auto;
+    margin-left: 36px;
+  }
 }
