@@ -1,0 +1,86 @@
+/* The calendar's dropdown (CheckboxFilter), for picking one option. The doubled
+   selectors make these win over the styles they're composed from. */
+.trigger {
+  composes: button from "./CheckboxFilter.module.css";
+}
+
+button.trigger {
+  flex-shrink: 0; /* or a tight row could squeeze the text away */
+  height: auto;
+  max-width: 100%;
+  overflow: hidden;
+  text-align: left;
+}
+
+button.trigger:focus,
+button.trigger[aria-expanded="true"] {
+  outline: 2px solid var(--primary);
+  outline-offset: 1px;
+}
+
+button.trigger:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+.value {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* For the filters inside card headings. */
+button.small {
+  padding: 5px 28px 5px 10px;
+  font-size: 12px;
+  background-position: right 10px center;
+}
+
+/* Select.js sets the position and size. The rest undoes the browser's popover
+   styles, and the text styles of a label or table heading around it. */
+.menu {
+  composes: menu from "./CheckboxFilter.module.css";
+}
+
+.menu[popover] {
+  position: fixed;
+  inset: auto;
+  margin: 0;
+  max-width: calc(100vw - 16px);
+  overflow-y: auto;
+  color: var(--ink);
+  font-weight: 400;
+  text-align: left;
+  user-select: none;
+}
+
+.option {
+  composes: option from "./CheckboxFilter.module.css";
+}
+
+.menu .option:hover {
+  background: none;
+}
+
+/* One highlight, shared by the mouse and the arrow keys. */
+.menu .option[data-active] {
+  background: var(--surface-sunken);
+}
+
+.smallMenu .option {
+  padding: 6px 8px;
+  font-size: 13px;
+}
+
+/* Always takes up space, so the labels line up. */
+.check {
+  display: flex;
+  flex-shrink: 0;
+  width: 12px;
+  color: var(--primary);
+}
+
+.divider {
+  margin: 6px 0;
+  border-top: 1px solid var(--border);
+}

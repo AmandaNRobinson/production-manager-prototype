@@ -4,12 +4,6 @@
   gap: 12px;
 }
 
-.inlineFilter {
-  padding: 5px 28px 5px 10px;
-  font-size: 12px;
-  background-position: right 10px center;
-}
-
 .listCard {
   background: var(--surface);
   border-radius: var(--radius-lg);

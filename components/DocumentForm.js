@@ -13,6 +13,7 @@ import { defaultType } from "@/lib/columnTypes";
 import { useCreateDocument } from "@/lib/useSaveDocument";
 import ColumnTypeFields, { TypeSelect } from "./ColumnTypeFields";
 import { IconXmark } from "./icons";
+import Select from "./Select";
 import formStyles from "./EventForm.module.css";
 import styles from "./DocumentForm.module.css";
 
@@ -132,35 +133,32 @@ export default function DocumentForm({ onClose }) {
         <div className={formStyles.row}>
           <div className={formStyles.field}>
             <label>Department</label>
-            <select value={department} onChange={(e) => setDepartment(e.target.value)}>
-              {departments.map((d) => (
-                <option key={d}>{d}</option>
-              ))}
-            </select>
+            <Select
+              label="Department"
+              value={department}
+              options={departments}
+              onChange={setDepartment}
+            />
           </div>
           <div className={formStyles.field}>
             <label>Kind</label>
-            <select value={kind} onChange={(e) => handleKindChange(e.target.value)}>
-              {Object.keys(KIND_COLUMNS).map((k) => (
-                <option key={k}>{k}</option>
-              ))}
-            </select>
+            <Select
+              label="Kind"
+              value={kind}
+              options={Object.keys(KIND_COLUMNS)}
+              onChange={handleKindChange}
+            />
           </div>
         </div>
 
         <div className={formStyles.field}>
           <label htmlFor="document-permission">Everyone else can</label>
-          <select
+          <Select
             id="document-permission"
             value={publicPermission}
-            onChange={(e) => setPublicPermission(e.target.value)}
-          >
-            {PERMISSION_OPTIONS.map((o) => (
-              <option key={o.value} value={o.value}>
-                {o.label}
-              </option>
-            ))}
-          </select>
+            options={PERMISSION_OPTIONS}
+            onChange={setPublicPermission}
+          />
           <p className={styles.hint}>{alwaysEditText(department)}</p>
         </div>
 
@@ -182,6 +180,7 @@ export default function DocumentForm({ onClose }) {
                     onChange={(e) => updateColumnLabel(i, e.target.value)}
                   />
                   <TypeSelect
+                    className={styles.columnType}
                     column={col}
                     onChange={(patch) => updateColumn(i, patch)}
                   />

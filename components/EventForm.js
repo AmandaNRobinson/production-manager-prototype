@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useAppState, findOverlappingEvent, spaceName, eventDepartments } from "@/lib/state";
 import { getToday } from "@/lib/today";
+import Select from "./Select";
 import styles from "./EventForm.module.css";
 
 const TYPES = ["Rehearsal", "Meeting", "Crew call", "Performance", "Deadline"];
@@ -67,19 +68,16 @@ export default function EventForm({ defaultDate, onClose }) {
         <div className={styles.row}>
           <div className={styles.field}>
             <label>Type</label>
-            <select value={type} onChange={(e) => setType(e.target.value)}>
-              {TYPES.map((t) => (
-                <option key={t}>{t}</option>
-              ))}
-            </select>
+            <Select label="Type" value={type} options={TYPES} onChange={setType} />
           </div>
           <div className={styles.field}>
             <label>Department</label>
-            <select value={department} onChange={(e) => setDepartment(e.target.value)}>
-              {departments.map((d) => (
-                <option key={d}>{d}</option>
-              ))}
-            </select>
+            <Select
+              label="Department"
+              value={department}
+              options={departments}
+              onChange={setDepartment}
+            />
           </div>
         </div>
 
@@ -101,13 +99,12 @@ export default function EventForm({ defaultDate, onClose }) {
 
         <div className={styles.field}>
           <label>Space</label>
-          <select value={spaceId} onChange={(e) => setSpaceId(e.target.value)}>
-            {state.spaces.map((s) => (
-              <option key={s.id} value={s.id}>
-                {s.name}
-              </option>
-            ))}
-          </select>
+          <Select
+            label="Space"
+            value={spaceId}
+            options={state.spaces.map((s) => ({ value: s.id, label: s.name }))}
+            onChange={setSpaceId}
+          />
         </div>
 
         <div className={styles.actions}>

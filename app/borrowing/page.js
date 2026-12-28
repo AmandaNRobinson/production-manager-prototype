@@ -4,6 +4,7 @@ import { useMemo, useState } from "react";
 import Link from "next/link";
 import PageShell from "@/components/PageShell";
 import PageHeader from "@/components/PageHeader";
+import Select from "@/components/Select";
 import DepartmentPill from "@/components/DepartmentPill";
 import {
   useAppState,
@@ -122,28 +123,30 @@ export default function BorrowingPage() {
         <div className={styles.head}>
           <h2>Borrowed items</h2>
           <div className={styles.headActions}>
-            <select value={department} onChange={(e) => setDepartment(e.target.value)}>
-              {departmentOptions.map((d) => (
-                <option key={d}>{d}</option>
-              ))}
-            </select>
-            <select value={source} onChange={(e) => setSource(e.target.value)}>
-              {borrowingSources(state).map((s) => (
-                <option key={s}>{s}</option>
-              ))}
-            </select>
-            <select value={status} onChange={(e) => setStatus(e.target.value)}>
-              {STATUS_FILTERS.map((s) => (
-                <option key={s}>{s}</option>
-              ))}
-            </select>
-            <select value={sortKey} onChange={(e) => setSortKey(e.target.value)}>
-              {SORT_OPTIONS.map((o) => (
-                <option key={o.key} value={o.key}>
-                  Sort by {o.label}
-                </option>
-              ))}
-            </select>
+            <Select
+              label="Filter by department"
+              value={department}
+              options={departmentOptions}
+              onChange={setDepartment}
+            />
+            <Select
+              label="Filter by source"
+              value={source}
+              options={borrowingSources(state)}
+              onChange={setSource}
+            />
+            <Select
+              label="Filter by status"
+              value={status}
+              options={STATUS_FILTERS}
+              onChange={setStatus}
+            />
+            <Select
+              label="Sort by"
+              value={sortKey}
+              options={SORT_OPTIONS.map((o) => ({ value: o.key, label: `Sort by ${o.label}` }))}
+              onChange={setSortKey}
+            />
             <button
               type="button"
               className="btn btn-secondary"

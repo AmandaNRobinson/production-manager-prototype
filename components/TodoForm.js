@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { activePeople, useAppState, useCurrentPerson, allDepartments, personName } from "@/lib/state";
 import { getToday } from "@/lib/today";
+import Select from "./Select";
 import styles from "./EventForm.module.css";
 
 export default function TodoForm({ meeting, defaultAssigneeId, editingTodo, onClose }) {
@@ -11,6 +12,10 @@ export default function TodoForm({ meeting, defaultAssigneeId, editingTodo, onCl
   // Someone who has left can't be given anything new, but can keep this one.
   const assignable = new Set([...activePeople(state).map((p) => p.id), editingTodo?.assigneeId]);
   const people = state.people.filter((p) => assignable.has(p.id));
+  const personOptions = people.map((p) => ({
+    value: p.id,
+    label: personName(state, p.id) + (p.id === currentPerson.id ? " (me)" : ""),
+  }));
   const departments = allDepartments(state).filter((d) => d !== "All departments");
 
   const [title, setTitle] = useState(editingTodo?.title ?? "");
@@ -64,13 +69,12 @@ export default function TodoForm({ meeting, defaultAssigneeId, editingTodo, onCl
 
         <div className={styles.field}>
           <label>Assign to</label>
-          <select value={assigneeId} onChange={(e) => setAssigneeId(e.target.value)}>
-            {people.map((p) => (
-              <option key={p.id} value={p.id}>
-                {personName(state, p.id)} {p.id === currentPerson.id ? "(me)" : ""}
-              </option>
-            ))}
-          </select>
+          <Select
+            label="Assign to"
+            value={assigneeId}
+            options={personOptions}
+            onChange={setAssigneeId}
+          />
         </div>
 
         <div className={styles.row}>
@@ -80,21 +84,23 @@ export default function TodoForm({ meeting, defaultAssigneeId, editingTodo, onCl
           </div>
           <div className={styles.field}>
             <label>Department</label>
-            <select value={department} onChange={(e) => setDepartment(e.target.value)}>
-              {departments.map((d) => (
-                <option key={d}>{d}</option>
-              ))}
-            </select>
+            <Select
+              label="Department"
+              value={department}
+              options={departments}
+              onChange={setDepartment}
+            />
           </div>
         </div>
 
         <div className={styles.field}>
           <label>Priority</label>
-          <select value={priority} onChange={(e) => setPriority(e.target.value)}>
-            <option>High</option>
-            <option>Medium</option>
-            <option>Low</option>
-          </select>
+          <Select
+            label="Priority"
+            value={priority}
+            options={["High", "Medium", "Low"]}
+            onChange={setPriority}
+          />
         </div>
 
         <div className={styles.actions}>

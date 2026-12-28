@@ -264,7 +264,7 @@
   width: 130px;
 }
 
-.newColumnCell select {
+.newColumnCell .newColumnType {
   display: block;
   margin-top: 6px;
   width: 130px;

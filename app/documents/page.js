@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import PageShell from "@/components/PageShell";
 import PageHeader from "@/components/PageHeader";
+import Select from "@/components/Select";
 import DepartmentPill from "@/components/DepartmentPill";
 import DocumentForm from "@/components/DocumentForm";
 import { IconDocument, IconLock, IconPencil, IconTrash } from "@/components/icons";
@@ -74,15 +75,13 @@ export default function DocumentsPage() {
         <div className={styles.listHead}>
           <h2>All documents</h2>
           <div className={styles.headActions}>
-            <select
-              className={styles.inlineFilter}
+            <Select
+              label="Filter by department"
+              small
               value={department}
-              onChange={(e) => setDepartment(e.target.value)}
-            >
-              {departmentOptions.map((d) => (
-                <option key={d}>{d}</option>
-              ))}
-            </select>
+              options={departmentOptions}
+              onChange={setDepartment}
+            />
             <span className={styles.meta}>Shared with the production</span>
           </div>
         </div>

@@ -9,6 +9,7 @@ import DepartmentPill from "@/components/DepartmentPill";
 import LinkPicker from "@/components/LinkPicker";
 import LinkList from "@/components/LinkList";
 import ColumnSettings from "@/components/ColumnSettings";
+import Select from "@/components/Select";
 import { TypeSelect } from "@/components/ColumnTypeFields";
 import {
   IconArrowUp,
@@ -109,36 +110,31 @@ function DropdownField({ column, value, onChange, onCommit, autoFocus }) {
   }
 
   const selected = value.trim();
+  const locked = areOptionsLocked(column);
   // The current value needs an option, even if it was removed from the column.
   const options =
     selected && !column.options.includes(selected) ? [selected, ...column.options] : column.options;
 
   return (
-    <select
+    <Select
       className={styles.entryInput}
+      label={column.label}
       value={selected}
-      aria-label={column.label}
+      options={[
+        { value: "", label: "—" },
+        ...(locked ? [] : [{ value: OTHER, label: "Other…", dividerAfter: true }]),
+        ...options,
+      ]}
       autoFocus={autoFocus || wentBack}
-      onChange={(e) => {
-        if (e.target.value === OTHER) {
+      onChange={(choice) => {
+        if (choice === OTHER) {
           setValueBefore(value);
           return;
         }
-        onChange(e.target.value);
-        onCommit?.(e.target.value);
+        onChange(choice);
+        onCommit?.(choice);
       }}
-    >
-      <option value="">—</option>
-      {!areOptionsLocked(column) && (
-        <>
-          <option value={OTHER}>Other…</option>
-          <hr />
-        </>
-      )}
-      {options.map((o) => (
-        <option key={o}>{o}</option>
-      ))}
-    </select>
+    />
   );
 }
 
@@ -147,21 +143,17 @@ function DropdownField({ column, value, onChange, onCommit, autoFocus }) {
 function PersonField({ column, people, value, onChange, onCommit, autoFocus }) {
   const names = value && !people.includes(value) ? [value, ...people] : people;
   return (
-    <select
+    <Select
       className={styles.entryInput}
+      label={column.label}
       value={value}
-      aria-label={column.label}
+      options={[{ value: "", label: "—" }, ...names]}
       autoFocus={autoFocus}
-      onChange={(e) => {
-        onChange(e.target.value);
-        onCommit?.(e.target.value);
+      onChange={(name) => {
+        onChange(name);
+        onCommit?.(name);
       }}
-    >
-      <option value="">—</option>
-      {names.map((name) => (
-        <option key={name}>{name}</option>
-      ))}
-    </select>
+    />
   );
 }
 
@@ -248,24 +240,21 @@ function DocumentDetails({ doc, onChange }) {
       </label>
       <label className={styles.detailField}>
         Department
-        <select value={doc.department} onChange={(e) => onChange({ department: e.target.value })}>
-          {departments.map((d) => (
-            <option key={d}>{d}</option>
-          ))}
-        </select>
+        <Select
+          label="Department"
+          value={doc.department}
+          options={departments}
+          onChange={(department) => onChange({ department })}
+        />
       </label>
       <label className={styles.detailField}>
         Everyone else can
-        <select
+        <Select
+          label="Everyone else can"
           value={doc.publicPermission}
-          onChange={(e) => onChange({ publicPermission: e.target.value })}
-        >
-          {PERMISSION_OPTIONS.map((o) => (
-            <option key={o.value} value={o.value}>
-              {o.label}
-            </option>
-          ))}
-        </select>
+          options={PERMISSION_OPTIONS}
+          onChange={(publicPermission) => onChange({ publicPermission })}
+        />
       </label>
       <p className={styles.accessHint}>{alwaysEditText(doc.department)}</p>
     </div>
@@ -793,6 +782,7 @@ export default function DocumentDetailPage({ params, searchParams }) {
                       autoFocus
                     />
                     <TypeSelect
+                      className={styles.newColumnType}
                       column={{ type: newColumnType, options: [], label: newColumnLabel }}
                       onChange={({ type }) => setNewColumnType(type)}
                     />

@@ -3,6 +3,7 @@
 import { useMemo, useState } from "react";
 import PageShell from "@/components/PageShell";
 import PageHeader from "@/components/PageHeader";
+import Select from "@/components/Select";
 import TodoForm from "@/components/TodoForm";
 import { IconCheck, IconPencil, IconTrash } from "@/components/icons";
 import {
@@ -129,6 +130,8 @@ export default function TodoPage() {
   }
 
   const viewingAll = viewingPersonId === "all";
+  const personOptions = people.map((p) => ({ value: p.id, label: personName(state, p.id) }));
+  if (isExec(currentPerson)) personOptions.unshift({ value: "all", label: "All people" });
 
   const todos = useMemo(
     () =>
@@ -185,19 +188,18 @@ export default function TodoPage() {
       <div className={styles.toolbar}>
         <h2>{viewingAll ? "All to-dos" : `Assigned to ${viewingName}`}</h2>
         <div className={styles.headActions}>
-          <select value={department} onChange={(e) => setDepartment(e.target.value)}>
-            {allDepartments(state).map((d) => (
-              <option key={d}>{d}</option>
-            ))}
-          </select>
-          <select value={viewingPersonId} onChange={(e) => viewPerson(e.target.value)}>
-            {isExec(currentPerson) && <option value="all">All people</option>}
-            {people.map((p) => (
-              <option key={p.id} value={p.id}>
-                {personName(state, p.id)}
-              </option>
-            ))}
-          </select>
+          <Select
+            label="Filter by department"
+            value={department}
+            options={allDepartments(state)}
+            onChange={setDepartment}
+          />
+          <Select
+            label="Whose to-dos to show"
+            value={viewingPersonId}
+            options={personOptions}
+            onChange={viewPerson}
+          />
         </div>
       </div>
 

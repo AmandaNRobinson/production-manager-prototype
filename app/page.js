@@ -6,6 +6,7 @@ import PageShell from "@/components/PageShell";
 import DepartmentPill from "@/components/DepartmentPill";
 import { NO_DEPARTMENT } from "@/lib/documents";
 import PageHeader from "@/components/PageHeader";
+import Select from "@/components/Select";
 import GuestBanner from "@/components/GuestBanner";
 import StatusBanner from "@/components/StatusBanner";
 import { IconDocument, IconLock, IconCheck } from "@/components/icons";
@@ -142,15 +143,13 @@ export default function OverviewPage() {
               <span className={styles.countBadge}>{documents.length}</span>
             </h2>
             <div className={styles.headActions}>
-              <select
-                className={styles.inlineFilter}
+              <Select
+                label="Filter by department"
+                small
                 value={department}
-                onChange={(e) => setDepartment(e.target.value)}
-              >
-                {departmentOptions.map((d) => (
-                  <option key={d}>{d}</option>
-                ))}
-              </select>
+                options={departmentOptions}
+                onChange={setDepartment}
+              />
               <Link href="/documents" className={styles.viewAll}>
                 View all
               </Link>
@@ -196,15 +195,13 @@ export default function OverviewPage() {
               <span className={styles.countBadge}>{myTodos.length}</span>
             </h2>
             <div className={styles.headActions}>
-              <select
-                className={styles.inlineFilter}
+              <Select
+                label="Filter by department"
+                small
                 value={department}
-                onChange={(e) => setDepartment(e.target.value)}
-              >
-                {departmentOptions.map((d) => (
-                  <option key={d}>{d}</option>
-                ))}
-              </select>
+                options={departmentOptions}
+                onChange={setDepartment}
+              />
               <Link href="/todo" className={styles.viewAll}>
                 View all
               </Link>
@@ -257,24 +254,20 @@ export default function OverviewPage() {
         <div className={styles.cardHead}>
           <h2>Upcoming events</h2>
           <div className={styles.headActions}>
-            <select
-              className={styles.inlineFilter}
+            <Select
+              label="Filter by department"
+              small
               value={department}
-              onChange={(e) => setDepartment(e.target.value)}
-            >
-              {departmentOptions.map((d) => (
-                <option key={d}>{d}</option>
-              ))}
-            </select>
-            <select
-              className={styles.inlineFilter}
+              options={departmentOptions}
+              onChange={setDepartment}
+            />
+            <Select
+              label="Filter by type"
+              small
               value={type}
-              onChange={(e) => setType(e.target.value)}
-            >
-              {allEventTypes(state).map((t) => (
-                <option key={t}>{t}</option>
-              ))}
-            </select>
+              options={allEventTypes(state)}
+              onChange={setType}
+            />
             <Link href="/calendar" className={styles.viewAll}>
               Open calendar
             </Link>

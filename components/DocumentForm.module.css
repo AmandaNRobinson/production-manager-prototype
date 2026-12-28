@@ -22,7 +22,7 @@
   min-width: 0;
 }
 
-.columnRow select {
+.columnRow .columnType {
   flex: 0 0 116px;
 }
 

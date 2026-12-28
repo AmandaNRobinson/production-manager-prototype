@@ -361,6 +361,7 @@ app/
 components/
   Sidebar.js, TopBar.js, PageShell.js, PageHeader.js   Shared page chrome
   EventForm.js, TodoForm.js, DocumentForm.js           Create/edit modals
+  Select.js, CheckboxFilter.js                         Dropdowns for one or several choices
   LinkPicker.js                                        Chooses an item to link
   ColumnSettings.js, ColumnTypeFields.js               Column types and dropdown options
   LinkList.js                                          Lists the links to an item

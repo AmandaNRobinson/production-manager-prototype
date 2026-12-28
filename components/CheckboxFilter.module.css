@@ -2,7 +2,7 @@
   position: relative;
 }
 
-/* Matches the dropdowns on other pages (see `select` in globals.css). */
+/* The button, menu and options are shared with Select.module.css. */
 .button {
   height: 100%;
   border: 1.5px solid var(--border-control);
@@ -14,6 +14,11 @@
   background: var(--surface)
     url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6' fill='none'%3E%3Cpath d='M1 1L5 5L9 1' stroke='%236B6472' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")
     no-repeat right 14px center;
+}
+
+/* The same arrow in the dark --ink-soft, because an image can't use a variable. */
+:root[data-theme="dark"] .button {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6' fill='none'%3E%3Cpath d='M1 1L5 5L9 1' stroke='%23B4B0C1' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
 }
 
 .button:focus-visible,

@@ -10,31 +10,28 @@ import {
   withOption,
 } from "@/lib/columnTypes";
 import { IconXmark } from "./icons";
+import Select from "./Select";
 import styles from "./ColumnTypeFields.module.css";
 
 // The menu of column types. `onChange` gets what changed, like { type: "date" }.
 // `values` are the ones already in the column, which become a new dropdown's options.
-export function TypeSelect({ column, values = [], onChange, id }) {
+export function TypeSelect({ column, values = [], onChange, id, className }) {
   function changeType(type) {
     const startOptions = type === "dropdown" && column.options.length === 0;
     onChange(startOptions ? { type, options: values.reduce(withOption, []) } : { type });
   }
 
   return (
-    <select
+    <Select
       id={id}
+      className={className}
+      label={id ? undefined : `Type of ${column.label || "column"}`}
       value={isCheckbox(column.type) ? "checkbox" : column.type}
-      onChange={(e) => changeType(e.target.value)}
+      options={TYPE_OPTIONS}
+      onChange={changeType}
       disabled={isTypeLocked(column)}
       title={isTypeLocked(column) ? "The Borrowing tracker needs this type" : undefined}
-      aria-label={id ? undefined : `Type of ${column.label || "column"}`}
-    >
-      {TYPE_OPTIONS.map((t) => (
-        <option key={t.value} value={t.value}>
-          {t.label}
-        </option>
-      ))}
-    </select>
+    />
   );
 }
 
