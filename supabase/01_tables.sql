@@ -200,3 +200,87 @@ alter table production_manager.document_row
 
 create index document_row_source_idx
   on production_manager.document_row (source_row_id);
+
+-- To-dos --------------------------------------------------------------------
+-- A to-do has no department of its own. The app works it out from the roles of
+-- the people who assigned it and were assigned it, and assigned departments.
+
+create table production_manager.todo (
+  id bigint generated always as identity primary key,
+  title text,
+  status text not null,
+  priority text,
+  due_date date,
+  created_at timestamptz not null default now(),
+  last_edited timestamptz not null default now(),
+  production_id bigint not null,
+  creator_id bigint not null,
+  -- The role they assigned it as. Blank if it wasn't chosen.
+  creator_role_id bigint,
+  -- Lets the tables below point to both columns, as document does.
+  constraint todo_id_production_id_key unique (id, production_id),
+  constraint todo_production_fkey foreign key (production_id)
+    references production_manager.production (id) on delete cascade,
+  -- No "on delete", so nobody can be deleted while they have to-dos they created.
+  constraint todo_creator_fkey foreign key (creator_id, production_id)
+    references production_manager.production_member (user_id, production_id),
+  -- Has to be a role they hold. If they lose it, only the role goes blank.
+  constraint todo_creator_role_fkey foreign key (creator_id, production_id, creator_role_id)
+    references production_manager."position" (user_id, production_id, role_id)
+    on delete set null (creator_role_id)
+);
+
+create table production_manager.todo_user_assigned_to (
+  todo_id bigint not null,
+  user_id bigint not null,
+  production_id bigint not null,
+  date_assigned timestamptz default now(),
+  -- The role it's for. Blank if it wasn't chosen.
+  assignee_role_id bigint,
+  primary key (todo_id, user_id),
+  constraint todo_user_assigned_to_todo_fkey foreign key (todo_id, production_id)
+    references production_manager.todo (id, production_id) on delete cascade,
+  -- Needed as well as the role, which isn't checked when it's blank.
+  constraint todo_user_assigned_to_member_fkey foreign key (user_id, production_id)
+    references production_manager.production_member (user_id, production_id) on delete cascade,
+  constraint todo_user_assigned_to_role_fkey foreign key (user_id, production_id, assignee_role_id)
+    references production_manager."position" (user_id, production_id, role_id)
+    on delete set null (assignee_role_id)
+);
+
+-- Only for to-dos given to a whole department.
+create table production_manager.todo_department_assigned_to (
+  todo_id bigint not null,
+  department_id bigint not null,
+  production_id bigint not null,
+  -- The lowest rank it's for. Blank means the whole department.
+  rank_id bigint,
+  date_assigned timestamptz not null default now(),
+  primary key (todo_id, department_id),
+  constraint todo_department_assigned_to_todo_fkey foreign key (todo_id, production_id)
+    references production_manager.todo (id, production_id) on delete cascade,
+  constraint todo_department_assigned_to_department_fkey foreign key (production_id, department_id)
+    references production_manager.production_department (production_id, department_id) on delete cascade,
+  constraint todo_department_assigned_to_rank_fkey foreign key (rank_id)
+    references production_manager.rank (id) on delete cascade
+);
+
+create table production_manager.todo_link_to_todo (
+  todo_id bigint not null,
+  linked_todo_id bigint not null,
+  primary key (todo_id, linked_todo_id),
+  constraint todo_link_to_todo_todo_fkey foreign key (todo_id)
+    references production_manager.todo (id) on delete cascade,
+  constraint todo_link_to_todo_linked_todo_fkey foreign key (linked_todo_id)
+    references production_manager.todo (id) on delete cascade
+);
+
+create table production_manager.todo_link_to_document (
+  todo_id bigint not null,
+  linked_document_id bigint not null,
+  primary key (todo_id, linked_document_id),
+  constraint todo_link_to_document_todo_fkey foreign key (todo_id)
+    references production_manager.todo (id) on delete cascade,
+  constraint todo_link_to_document_document_fkey foreign key (linked_document_id)
+    references production_manager.document (id) on delete cascade
+);

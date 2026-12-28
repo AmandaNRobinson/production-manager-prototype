@@ -31,6 +31,21 @@ grant insert, delete on production_manager.document to authenticated;
 grant update (name, document_type, public_permission)
   on production_manager.document to authenticated;
 
+-- To-dos. As with documents, nobody can change who created one.
+grant insert, delete on
+  production_manager.todo,
+  production_manager.todo_user_assigned_to,
+  production_manager.todo_department_assigned_to,
+  production_manager.todo_link_to_todo,
+  production_manager.todo_link_to_document
+to authenticated;
+grant update (title, status, priority, due_date, creator_role_id)
+  on production_manager.todo to authenticated;
+grant update (assignee_role_id)
+  on production_manager.todo_user_assigned_to to authenticated;
+grant update (rank_id)
+  on production_manager.todo_department_assigned_to to authenticated;
+
 -- 3. Helper functions ---------------------------------------------------------
 -- The policies use these. They're in "private", which the API doesn't expose.
 -- "security definer" lets them look things up that the person can't see.
@@ -204,6 +219,72 @@ $$;
 revoke execute on function private.can_edit_document(bigint) from public;
 grant execute on function private.can_edit_document(bigint) to authenticated;
 
+-- Everyone in the production can see its to-dos.
+create or replace function private.can_view_todo(p_todo_id bigint)
+returns boolean
+language sql stable security definer
+set search_path = ''
+as $$
+  select exists (
+    select 1
+    from production_manager.todo t
+    where t.id = p_todo_id and private.is_production_member(t.production_id)
+  )
+$$;
+
+revoke execute on function private.can_view_todo(bigint) from public;
+grant execute on function private.can_view_todo(bigint) to authenticated;
+
+-- The creator, anyone it's assigned to, and Exec can change or delete a to-do.
+create or replace function private.can_edit_todo(p_todo_id bigint)
+returns boolean
+language sql stable security definer
+set search_path = ''
+as $$
+  select exists (
+    select 1
+    from production_manager.todo t
+    join production_manager.production_member m
+      on m.production_id = t.production_id
+     and m.user_id = (select private.current_user_id())
+     and not m.has_left
+    where t.id = p_todo_id
+      and (
+        t.creator_id = m.user_id
+        or exists (
+          select 1
+          from production_manager.todo_user_assigned_to ua
+          where ua.todo_id = t.id and ua.user_id = m.user_id
+        )
+        -- Through one of this person's roles
+        or exists (
+          select 1
+          from production_manager."position" p
+          join production_manager.role r on r.id = p.role_id
+          join production_manager.rank k on k.id = r.rank_id
+          join production_manager.department dep on dep.id = r.department_id
+          where p.user_id = m.user_id
+            and p.production_id = t.production_id
+            and (
+              dep.department_name = 'Exec'
+              -- Assigned to the department, at this rank or above
+              or exists (
+                select 1
+                from production_manager.todo_department_assigned_to da
+                left join production_manager.rank min_rank on min_rank.id = da.rank_id
+                where da.todo_id = t.id
+                  and da.department_id = dep.id
+                  and (da.rank_id is null or k.rank_level >= min_rank.rank_level)
+              )
+            )
+        )
+      )
+  )
+$$;
+
+revoke execute on function private.can_edit_todo(bigint) from public;
+grant execute on function private.can_edit_todo(bigint) to authenticated;
+
 -- 4. Policies: people, departments and roles ----------------------------------
 
 create policy "Members can read productions"
@@ -329,3 +410,69 @@ create policy "Edit cells of documents you can edit"
 on production_manager.document_cell for all to authenticated
 using (private.can_edit_document(document_id))
 with check (private.can_edit_document(document_id));
+
+-- 7. Policies: to-dos ---------------------------------------------------------
+
+create policy "Read to-dos in your productions"
+on production_manager.todo for select to authenticated
+using (private.is_production_member(production_id));
+
+-- The same people who can create documents: anyone with a role, except guests.
+create policy "Create to-dos if you have a role"
+on production_manager.todo for insert to authenticated
+with check (
+  creator_id = (select private.current_user_id())
+  and private.can_create_documents(production_id)
+);
+
+create policy "Edit to-dos you can edit"
+on production_manager.todo for update to authenticated
+using (private.can_edit_todo(id))
+with check (private.can_edit_todo(id));
+
+create policy "Delete to-dos you can edit"
+on production_manager.todo for delete to authenticated
+using (private.can_edit_todo(id));
+
+create policy "Read people assigned to to-dos"
+on production_manager.todo_user_assigned_to for select to authenticated
+using (private.is_production_member(production_id));
+
+create policy "Edit people assigned to to-dos you can edit"
+on production_manager.todo_user_assigned_to for all to authenticated
+using (private.can_edit_todo(todo_id))
+with check (private.can_edit_todo(todo_id));
+
+create policy "Read departments assigned to to-dos"
+on production_manager.todo_department_assigned_to for select to authenticated
+using (private.is_production_member(production_id));
+
+create policy "Edit departments assigned to to-dos you can edit"
+on production_manager.todo_department_assigned_to for all to authenticated
+using (private.can_edit_todo(todo_id))
+with check (private.can_edit_todo(todo_id));
+
+create policy "Read links between to-dos you can view"
+on production_manager.todo_link_to_todo for select to authenticated
+using (private.can_view_todo(todo_id) and private.can_view_todo(linked_todo_id));
+
+create policy "Add links from to-dos you can edit"
+on production_manager.todo_link_to_todo for insert to authenticated
+with check (private.can_edit_todo(todo_id) and private.can_view_todo(linked_todo_id));
+
+create policy "Delete links from to-dos you can edit"
+on production_manager.todo_link_to_todo for delete to authenticated
+using (private.can_edit_todo(todo_id));
+
+-- Links to a private document stay hidden from people who can't open it.
+create policy "Read links to documents you can view"
+on production_manager.todo_link_to_document for select to authenticated
+using (private.can_view_todo(todo_id) and private.can_view_document(linked_document_id));
+
+create policy "Add links to documents you can view"
+on production_manager.todo_link_to_document for insert to authenticated
+with check (private.can_edit_todo(todo_id) and private.can_view_document(linked_document_id));
+
+create policy "Delete document links from to-dos you can edit"
+on production_manager.todo_link_to_document for delete to authenticated
+using (private.can_edit_todo(todo_id));

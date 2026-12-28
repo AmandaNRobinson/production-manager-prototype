@@ -7,6 +7,7 @@ The app has no server of its own. Supabase is the backend: it hosts the database
 | `01_tables.sql` | Creates the tables |
 | `02_access.sql` | Decides who can see and change what (grants, helper functions and policies) |
 | `03_functions.sql` | Adds the functions the app calls, such as `create_document`, and the triggers |
+| `todo_functions.sql` | Adds the functions for to-dos, such as `create_todo`, and their triggers |
 | `seed.sql` | Adds the sample production, people and documents |
 | `04_demo.sql` | For the demo, and optional. Makes guests view-only and gives new accounts a role. Run it after `seed.sql` |
 | `updates/` | Changes for a database that was set up before the files above changed |
@@ -16,7 +17,7 @@ The app has no server of its own. Supabase is the backend: it hosts the database
 
 ## Setting up a new project
 
-1. Run the first four files in that order in the Supabase SQL Editor.
+1. Run the first five files in that order in the Supabase SQL Editor.
 2. In the **Data API** settings, add `production_manager` to **Exposed schemas**. Don't add `private`.
 3. Create a login for each person under **Authentication**, then link it:
 
@@ -28,7 +29,7 @@ The app has no server of its own. Supabase is the backend: it hosts the database
 
 4. Copy `.env.example` to `.env.local` and fill in the project's URL and publishable key.
 
-**Don't run files 01, 02 or `seed.sql` on a database that's already set up.** They'll stop with an "already exists" error. `03_functions.sql` and `check.sql` are safe to run again.
+**Don't run files 01, 02 or `seed.sql` on a database that's already set up.** They'll stop with an "already exists" error. `03_functions.sql`, `todo_functions.sql` and `check.sql` are safe to run again.
 
 ## Updating an existing database
 
@@ -40,6 +41,7 @@ If your database is missing something that `check.sql` lists, look for it here.
 | `updates/people_who_leave.sql` | People can't be marked as having left yet (`production_member.has_left` is missing). Run `03_functions.sql` again after it |
 | `updates/who_can_create.sql` | Guests and people without a role can still create documents (`private.can_create_documents` is missing), or documents need a department. Run `03_functions.sql` again after it |
 | `updates/document_primary_key.sql` | `production_id` is still part of the primary key of `document` (`document_id_production_id_key` is missing) |
+| `updates/todo_access.sql` | The to-do tables exist, but their policies don't (`private.can_edit_todo` is missing). Run `todo_functions.sql` after it |
 
 Update the database before you use the new version of the app, because documents won't load without the new columns.
 
