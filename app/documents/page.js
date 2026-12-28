@@ -14,6 +14,7 @@ import {
   useCurrentPerson,
   canCreateDocuments,
   documentDepartments,
+  inDepartment,
   departmentPillStyle,
   defaultOwnDepartmentFilter,
   privateDocAudience,
@@ -51,9 +52,7 @@ export default function DocumentsPage() {
 
   const documents = useMemo(
     () =>
-      state.documents.filter(
-        (d) => department === "All departments" || d.department === department
-      ),
+      state.documents.filter((d) => inDepartment(d.department, department)),
     [state.documents, department]
   );
 

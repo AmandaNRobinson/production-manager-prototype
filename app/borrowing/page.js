@@ -215,7 +215,7 @@ export default function BorrowingPage() {
                       </td>
                     )}
                     <td>
-                      <DepartmentPill department={r.department} fallback="—" />
+                      <DepartmentPill department={r.department} />
                     </td>
                     <td>{r.source}</td>
                     <td>{r.responsible}</td>
