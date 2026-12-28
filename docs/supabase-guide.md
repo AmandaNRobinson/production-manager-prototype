@@ -101,7 +101,7 @@ Two choices to know about:
 | House inventory | A creator who has left, "Mr. Boddy (deactivated)" |
 | Costume measurements, Audition notes | Private documents |
 | Fitting schedule | View-only for other departments, with links to a private document, so most people see "Private item". Also dates, people and a checkbox with "In progress" |
-| Strike checklist | No department, links to three documents, and access shared with Scenic (a department) and Mrs. White (a person) |
+| Strike checklist | For the full production (no department), links to three documents, and access shared with Scenic (a department) and Mrs. White (a person) |
 
 Between them, they use every column type.
 
@@ -700,7 +700,7 @@ If the browser console says it "Could not find the function", the SQL hasn't bee
 
 - **The database fills in `creator_id`** from the login, so the app never sends it.
 - **Anyone with a role can create one,** except guests, whose `rank_level` is 0. `private.can_create_documents` in `02_access.sql` decides, and the insert policy on `document` uses it. `canCreateDocuments` in `lib/state.js` follows the same rule to hide the "New document" button. This is separate from view or edit access, which belongs to each document.
-- **A document can have no department.** The app sends `null`, and nothing is added to `document_department`. Only the creator and Exec can always edit it. In the menus and filters it's called "No department" (`NO_DEPARTMENT` in `lib/documents.js`).
+- **A document can have no department.** The app sends `null`, and nothing is added to `document_department`. Only the creator and Exec can always edit it. The app calls it "Full production" (`FULL_PRODUCTION` in `lib/documents.js`) and lists it under every department's filter, because it affects everyone. That only changes where it's listed, not who can open it.
 - **Creating takes two requests.** `createDocument` returns the new id, then `loadDocument` loads the document back, because the app needs its columns' ids. If only the second fails, the message says to reload, since trying again would make a duplicate.
 - **Suggested columns save their `field_key`,** even if they're renamed. That's how the app still recognizes "Status" when it's called something else.
 - **Each column saves its `type` and `options`** too. See [Column types](#column-types).
@@ -1383,7 +1383,7 @@ A column someone adds by hand and names "Date returned" has no `field_key`, so t
 **Responsible** is whoever holds the highest-ranking role in the document's department. The app works it out each time, so it stays right when roles change. The code is `highestRanked()` and `responsibleNames()` in `lib/state.js`, using the `rank_level` that `lib/people.js` now loads.
 
 - **A tie shows everyone.** In the sample data, Exec has a Stage Manager and a Producer at the same rank.
-- **If nobody has a role in the department,** or the document has none, it's the document's creator. Props is like this in the sample data.
+- **If nobody has a role in the department,** or the document is for the full production, it's the document's creator. Props is like this in the sample data.
 - **If the creator has left too,** it's whoever has the highest rank in the production. House inventory is like this, because Mr. Boddy made it.
 
 To let someone choose a different person later, add an optional Responsible column with its own `field_key`, and use this default when it's empty.

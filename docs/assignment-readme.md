@@ -301,7 +301,8 @@ hidden at the moment (see the note under [Evaluation tasks](#evaluation-tasks)).
   Assigned by others, and Assigned to others; add, edit, delete, and
   check off to-dos; priority tags (High/Medium/Low); a "Request meeting"
   shortcut that adds a to-do with different copy/labels for the same flow.
-- **Documents** — filterable list by department; create a document by
+- **Documents** — filterable list by department, where documents for the
+  full production appear under every department; create a document by
   picking a kind (Piece list / Build list / Notes), each with its own
   default columns that can be renamed, removed, or added to before
   creation (and more columns later); give each column a type (text, long

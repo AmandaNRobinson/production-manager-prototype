@@ -4,7 +4,6 @@ import { useMemo } from "react";
 import Link from "next/link";
 import PageShell from "@/components/PageShell";
 import DepartmentPill from "@/components/DepartmentPill";
-import { NO_DEPARTMENT } from "@/lib/documents";
 import PageHeader from "@/components/PageHeader";
 import Select from "@/components/Select";
 import GuestBanner from "@/components/GuestBanner";
@@ -17,7 +16,8 @@ import {
   useAppState,
   useCurrentPerson,
   canCreateDocuments,
-  documentDepartments,
+  eventDepartments,
+  inDepartment,
   allEventTypes,
   spaceName,
   departmentPillStyle,
@@ -52,12 +52,7 @@ export default function OverviewPage() {
   const { state } = useAppState();
   const currentPerson = useCurrentPerson();
   const today = useToday();
-  const departmentOptions = [
-    "All departments",
-    "Full production",
-    "Cast",
-    ...documentDepartments(state),
-  ];
+  const departmentOptions = ["All departments", ...eventDepartments(state)];
   const [department, setDepartment] = useSessionState(
     "overview:department",
     "All departments",
@@ -81,9 +76,7 @@ export default function OverviewPage() {
 
   const documents = useMemo(
     () =>
-      state.documents.filter(
-        (d) => department === "All departments" || d.department === department
-      ),
+      state.documents.filter((d) => inDepartment(d.department, department)),
     [state.documents, department]
   );
 
@@ -177,9 +170,7 @@ export default function OverviewPage() {
               <div>
                 <div className={styles.docTitle}>{doc.title}</div>
                 <div className={styles.docMeta}>
-                  <DepartmentPill department={doc.department} />
-                  {doc.department !== NO_DEPARTMENT && " · "}
-                  {doc.entries.length} entries
+                  <DepartmentPill department={doc.department} /> · {doc.entries.length} entries
                   {doc.publicPermission === "none" && (
                     <span
                       className={styles.docLock}
