@@ -54,7 +54,7 @@ import { findChanges } from "@/lib/documentChanges";
 import { useSaveCell } from "@/lib/useSaveCell";
 import { useSaveDocument } from "@/lib/useSaveDocument";
 import { countLinks, loadHiddenLinks } from "@/lib/documents";
-import { linkWarning } from "@/lib/useDelete";
+import { linkWarning, useDelete } from "@/lib/useDelete";
 import { useWarnBeforeLeaving } from "@/lib/useWarnBeforeLeaving";
 import { useSessionState } from "@/lib/useSessionState";
 import styles from "./page.module.css";
@@ -369,6 +369,8 @@ export default function DocumentDetailPage({ params, searchParams }) {
     isSavingAny: isSavingCells,
     saveError: cellError,
   } = useSaveCell();
+  const { deleteDocument, deleteError } = useDelete();
+  const [deleting, setDeleting] = useState(false); // stays true until the list opens
 
   const [sortKey, setSortKey] = useSessionState(
     `document:${id}:sortKey`,
@@ -415,6 +417,14 @@ export default function DocumentDetailPage({ params, searchParams }) {
     return copy;
   }, [doc, sortKey, sortDir, state.documents]);
 
+  // Once the document is deleted, go to the list. "replace" keeps the Back button
+  // from returning here. An effect only runs while this page is open, so it won't
+  // move someone who has already gone somewhere else.
+  const wasDeleted = deleting && !savedDoc;
+  useEffect(() => {
+    if (wasDeleted) router.replace("/documents");
+  }, [wasDeleted, router]);
+
   // A cell, row or column that's still being typed counts as a change too.
   const cellStarted =
     editMode &&
@@ -426,6 +436,14 @@ export default function DocumentDetailPage({ params, searchParams }) {
   const hasChanges =
     editMode && (cellStarted || rowStarted || columnStarted || findChanges(savedDoc, doc) !== null);
   useWarnBeforeLeaving(hasChanges);
+
+  if (wasDeleted) {
+    return (
+      <PageShell page="Documents">
+        <p>Deleting…</p>
+      </PageShell>
+    );
+  }
 
   if (!doc) {
     return (
@@ -452,6 +470,11 @@ export default function DocumentDetailPage({ params, searchParams }) {
   function resetSort() {
     setSortKey(doc.columns[0]?.key);
     setSortDir("asc");
+  }
+
+  async function handleDelete() {
+    setDeleting(true);
+    if (!(await deleteDocument(savedDoc.id, savedDoc.title))) setDeleting(false); // it asks first
   }
 
   function startEditing() {
@@ -657,7 +680,7 @@ export default function DocumentDetailPage({ params, searchParams }) {
 
   const names = (people) => [...new Set(people.map((p) => p.name))];
   const people = names(activePeople(state)); // for the person menus
-  const errorMessage = editMode ? saveError || rowError : cellError;
+  const errorMessage = editMode ? saveError || rowError : deleteError || cellError;
   const settingsColumn = editMode && doc.columns.find((c) => c.key === settingsKey);
 
   return (
@@ -694,21 +717,31 @@ export default function DocumentDetailPage({ params, searchParams }) {
             </div>
           ) : (
             doc.canEdit && (
-              <button
-                type="button"
-                className="btn btn-primary"
-                onClick={startEditing}
-                disabled={isSavingCells} // or the draft could start with an old value
-              >
-                <IconPencil width={14} height={14} /> Edit
-              </button>
+              <div className={styles.editActions}>
+                <button
+                  type="button"
+                  className="btn btn-secondary"
+                  onClick={handleDelete}
+                  disabled={deleting || isSavingCells}
+                >
+                  <IconTrash width={14} height={14} /> {deleting ? "Deleting…" : "Delete"}
+                </button>
+                <button
+                  type="button"
+                  className="btn btn-primary"
+                  onClick={startEditing}
+                  disabled={deleting || isSavingCells} // or the draft could start with an old value
+                >
+                  <IconPencil width={14} height={14} /> Edit
+                </button>
+              </div>
             )
           )
         }
       />
 
-      {/* "inert" stops more edits during a save, or a check for links. */}
-      <div className={styles.tableCard} inert={isSaving || checkingRow}>
+      {/* "inert" stops more edits during a save, a delete, or a check for links. */}
+      <div className={styles.tableCard} inert={isSaving || checkingRow || deleting}>
         {editMode && (
           <DocumentDetails doc={doc} onChange={(patch) => setDraftDoc({ ...doc, ...patch })} />
         )}

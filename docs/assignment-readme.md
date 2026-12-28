@@ -308,7 +308,8 @@ hidden at the moment (see the note under [Evaluation tasks](#evaluation-tasks)).
   creation (and more columns later); give each column a type (text, long
   text, number, date, dropdown, checkbox, or person), including a dropdown's
   options and whether a checkbox can be in progress; choose whether everyone else can
-  edit it, view it, or neither; edit or delete a document; a per-document page that opens
+  edit it, view it, or neither; edit or delete a document, from the list
+  or from its own page; a per-document page that opens
   for viewing (click a column's heading to sort by it, and again to flip the
   order, or **#** to reset it; checkboxes can be clicked here too, and save
   right away), with an **Edit** button (or a click on any other cell, if you

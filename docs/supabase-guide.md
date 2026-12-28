@@ -604,7 +604,7 @@ return data.length > 0;
 - **Always filter a delete.** `.eq("id", documentId)` means "where id equals documentId". Without a filter, a delete applies to every document the person can edit.
 - **A blocked delete isn't an error.** Saving a cell you can't edit gives error `42501`, but a delete just finds nothing to remove. So this returns `false`, and the message says the person may not have permission.
 - **You only delete the parent.** `on delete cascade` removes a document's columns, rows, cells and shares. Those cascades aren't stopped by the policies on the other tables.
-- `useDelete` in `lib/useDelete.js` is the hook.
+- `useDelete` in `lib/useDelete.js` is the hook. The documents list and each document's own page both use it.
 
 To check your cascades, run this. Every row should say `CASCADE`:
 
