@@ -1,9 +1,10 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import PageShell from "@/components/PageShell";
 import PageHeader from "@/components/PageHeader";
 import EventForm from "@/components/EventForm";
+import DayView from "@/components/DayView";
 import CheckboxFilter from "@/components/CheckboxFilter";
 import {
   CAN_CHANGE_SCHEDULE,
@@ -19,6 +20,13 @@ import {
 import { toDateString, useToday } from "@/lib/today";
 import { useSessionState } from "@/lib/useSessionState";
 import styles from "./page.module.css";
+
+// The most items a day has room for, as titles or as the dots on small screens.
+// A day with more only shows the first two and "+3 more". The CSS picks which
+// limit applies, and hides everything after those two.
+const MAX_TITLES = 3;
+const MAX_DOTS = 4;
+const SHOWN_WHEN_SHORTENED = 2;
 
 function pad(n) {
   return String(n).padStart(2, "0");
@@ -52,6 +60,8 @@ export default function CalendarPage() {
     defaultTypeFilter(currentPerson, typeOptions)
   );
   const [showForm, setShowForm] = useState(false);
+  const [openDate, setOpenDate] = useState(null);
+  const openedDay = useRef(null); // the day's button, to go back to after closing
 
   const shownMonth = `${year}-${pad(month + 1)}`;
   const cells = useMemo(() => buildMonthGrid(year, month), [year, month]);
@@ -63,6 +73,9 @@ export default function CalendarPage() {
       if (!types.includes(e.type)) continue;
       if (!map.has(e.date)) map.set(e.date, []);
       map.get(e.date).push(e);
+    }
+    for (const events of map.values()) {
+      events.sort((a, b) => a.start.localeCompare(b.start));
     }
     return map;
   }, [state.events, departments, types]);
@@ -87,6 +100,11 @@ export default function CalendarPage() {
     const d = new Date(year, month + 1, 1);
     setYear(d.getFullYear());
     setMonth(d.getMonth());
+  }
+
+  function closeDay() {
+    setOpenDate(null);
+    openedDay.current?.focus();
   }
 
   const monthLabel = new Date(year, month, 1).toLocaleDateString("en-US", {
@@ -142,33 +160,69 @@ export default function CalendarPage() {
         </div>
 
         <div className={styles.grid}>
-          {cells.map((date) => (
-            <div
-              className={`${styles.day} ${date === today ? styles.dayToday : ""} ${
-                date.slice(0, 7) === shownMonth ? "" : styles.dayOutside
-              }`}
-              key={date}
-            >
-              <div className={styles.dayNumber}>
-                {Number(date.slice(-2))}
-                {date === today && <span className={styles.todayBadge}>Today</span>}
-              </div>
-              {(eventsByDate.get(date) ?? [])
-                .sort((a, b) => a.start.localeCompare(b.start))
-                .map((e) => (
-                  <div className={styles.chip} key={e.id} style={typePillStyle(e.type)}>
-                    {e.start} {e.title}
-                  </div>
+          {cells.map((date) => {
+            const events = eventsByDate.get(date) ?? [];
+            const todos = todosByDate.get(date) ?? [];
+            const count = events.length + todos.length;
+            return (
+              <button
+                type="button"
+                aria-haspopup="dialog"
+                aria-current={date === today ? "date" : undefined}
+                className={`${styles.day} ${date === today ? styles.dayToday : ""} ${
+                  date.slice(0, 7) === shownMonth ? "" : styles.dayOutside
+                } ${count > MAX_TITLES ? styles.tooManyTitles : ""} ${
+                  count > MAX_DOTS ? styles.tooManyDots : ""
+                }`}
+                key={date}
+                onClick={(e) => {
+                  openedDay.current = e.currentTarget;
+                  setOpenDate(date);
+                }}
+              >
+                <span className={styles.dayNumber}>
+                  {Number(date.slice(-2))}
+                  {date === today && <span className={styles.todayBadge}>Today</span>}
+                </span>
+                {events.map((e) => (
+                  <span
+                    className={`${styles.chip} ${styles.event}`}
+                    key={e.id}
+                    style={typePillStyle(e.type)}
+                  >
+                    {e.title}
+                  </span>
                 ))}
-              {(todosByDate.get(date) ?? []).map((t) => (
-                <div className={styles.chip} key={t.id} style={dueDateStyle(t.priority)}>
-                  Due: {t.title}
-                </div>
-              ))}
-            </div>
-          ))}
+                {todos.map((t) => (
+                  <span className={styles.chip} key={t.id} style={dueDateStyle(t.priority)}>
+                    Due: {t.title}
+                  </span>
+                ))}
+                {count > MAX_TITLES && (
+                  <span className={styles.more}>
+                    +{count - SHOWN_WHEN_SHORTENED}
+                    <span className={styles.moreWord}> more</span>
+                  </span>
+                )}
+              </button>
+            );
+          })}
         </div>
+
+        <p className={styles.hint}>
+          Dots are events and rings are to-dos. Choose a day to see its details.
+        </p>
       </div>
+
+      {openDate && (
+        <DayView
+          date={openDate}
+          isToday={openDate === today}
+          events={eventsByDate.get(openDate) ?? []}
+          todos={todosByDate.get(openDate) ?? []}
+          onClose={closeDay}
+        />
+      )}
 
       {showForm && (
         <EventForm

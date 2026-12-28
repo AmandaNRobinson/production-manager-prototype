@@ -25,7 +25,7 @@ import {
   personName,
   privateDocAudience,
 } from "@/lib/state";
-import { shortDate, toDateString, useToday } from "@/lib/today";
+import { shortDate, timeRange, toDateString, useToday } from "@/lib/today";
 import { useSessionState } from "@/lib/useSessionState";
 import styles from "./page.module.css";
 
@@ -292,7 +292,7 @@ export default function OverviewPage() {
                   </span>
                   <strong>{e.title}</strong>
                   <div className={styles.eventMeta}>
-                    {e.start} – {e.end}
+                    {timeRange(e.start, e.end)}
                   </div>
                   <div className={styles.eventMeta}>{spaceName(state, e.spaceId)}</div>
                 </div>

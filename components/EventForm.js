@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useAppState, findOverlappingEvent, spaceName, eventDepartments } from "@/lib/state";
-import { getToday } from "@/lib/today";
+import { getToday, timeRange } from "@/lib/today";
 import Select from "./Select";
 import styles from "./EventForm.module.css";
 
@@ -55,8 +55,8 @@ export default function EventForm({ defaultDate, onClose }) {
 
         {conflict && (
           <div className={styles.warning}>
-            This overlaps <strong>{conflict.title}</strong> ({conflict.start}–{conflict.end}) already
-            booked in {spaceName(state, conflict.spaceId)}.
+            This overlaps <strong>{conflict.title}</strong> (
+            {timeRange(conflict.start, conflict.end)}) already booked in {spaceName(state, conflict.spaceId)}.
           </div>
         )}
 

@@ -3,12 +3,11 @@
   border: 1px solid var(--border);
   border-radius: var(--radius-lg);
   padding: 20px;
-  overflow-x: auto;
+  container-type: inline-size; /* for the compact layout below */
 }
 
-.grid,
-.weekdays {
-  min-width: 640px;
+.hint {
+  display: none; /* only in the compact layout */
 }
 
 .calHead {
@@ -31,7 +30,7 @@
 
 .weekdays {
   display: grid;
-  grid-template-columns: repeat(7, 1fr);
+  grid-template-columns: repeat(7, minmax(0, 1fr)); /* equal, however long the words are */
   gap: 8px;
   margin-bottom: 8px;
 }
@@ -45,7 +44,8 @@
 
 .grid {
   display: grid;
-  grid-template-columns: repeat(7, 1fr);
+  grid-auto-rows: 1fr; /* every week is as tall as the fullest one */
+  grid-template-columns: repeat(7, minmax(0, 1fr)); /* equal, however long the words are */
   gap: 8px;
 }
 
@@ -55,6 +55,14 @@
   border-radius: var(--radius-sm);
   min-height: 110px;
   padding: 8px;
+  /* It's a button, so line its contents up from the top left. */
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: flex-start;
+  text-align: left;
+  color: var(--ink);
+  transition: box-shadow 0.15s ease, border-color 0.15s ease;
 }
 
 .dayNumber {
@@ -97,6 +105,145 @@
   font-size: 11px;
   margin-bottom: 4px;
   font-weight: 600;
+  overflow-wrap: anywhere; /* so long words never stick out */
+}
+
+.more {
+  display: none;
+  padding: 0 2px;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--ink-soft);
+}
+
+/* Days with too many items (see MAX_TITLES and MAX_DOTS in page.js). The day's
+   number is the first child, so the fourth is the third item. */
+@container (width > 640px) {
+  .tooManyTitles .chip:nth-child(n + 4) {
+    display: none;
+  }
+
+  .tooManyTitles .more {
+    display: block;
+  }
+}
+
+@container (width <= 640px) {
+  .tooManyDots .chip:nth-child(n + 4) {
+    display: none;
+  }
+
+  .tooManyDots .more {
+    display: block;
+    width: 100%;
+    padding: 0;
+    font-size: 10px;
+    line-height: 1;
+  }
+
+  .moreWord {
+    display: none;
+  }
+}
+
+/* Days are narrow here, so leave more room for words, and hyphenate long ones.
+   Browsers don't hyphenate capitalized words, so those need to fit. */
+@media (max-width: 1200px) {
+  .grid,
+  .weekdays {
+    gap: 4px;
+  }
+
+  .day {
+    padding: 4px;
+  }
+
+  .chip {
+    padding: 3px;
+    font-size: 10.5px;
+    hyphens: auto;
+  }
+}
+
+/* When there isn't room for titles, the whole month still fits: days shrink, and
+   each item becomes a dot. Events are filled and to-dos are rings. This goes by
+   the calendar's own width, since the sidebar takes up space on some screens. */
+@container (width <= 640px) {
+  .navBtns {
+    flex-wrap: wrap;
+  }
+
+  .navBtns > button {
+    flex: 1;
+    justify-content: center;
+    white-space: nowrap;
+  }
+
+  .day {
+    min-height: 56px;
+    flex-flow: row wrap;
+    align-content: flex-start;
+    gap: 3px;
+  }
+
+  .dayNumber {
+    width: 100%;
+    margin-bottom: 0;
+  }
+
+  .todayBadge {
+    display: none; /* today still has its own color */
+  }
+
+  .chip {
+    width: 8px;
+    height: 8px;
+    padding: 0;
+    margin: 0;
+    border-radius: 999px;
+    overflow: hidden;
+    font-size: 0; /* hides the title, but screen readers still read it */
+  }
+
+  .event {
+    background: currentColor !important; /* over the light tint set in page.js */
+  }
+
+  .hint {
+    display: block;
+    margin: 12px 0 0;
+    font-size: 12px;
+    color: var(--ink-soft);
+  }
+}
+
+@media (max-width: 600px) {
+  .calendarCard {
+    padding: 14px 10px;
+  }
+}
+
+/* One filter per row, so their menus always fit on the screen. */
+@media (max-width: 480px) {
+  .navBtns > div {
+    flex-basis: 100%;
+  }
+
+  .navBtns > div > button {
+    width: 100%;
+    text-align: left;
+  }
+}
+
+/* Last, so these show on today and on the neighboring months' days too. */
+.day:hover {
+  border-color: var(--primary);
+  box-shadow: var(--shadow-card-hover);
+}
+
+.day:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
 }
 
 .dayOutside .chip,

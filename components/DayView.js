@@ -1,0 +1,116 @@
+"use client";
+
+import { useEffect } from "react";
+import {
+  personName,
+  priorityPillStyle,
+  spaceName,
+  typePillStyle,
+  useAppState,
+} from "@/lib/state";
+import { timeRange } from "@/lib/today";
+import DepartmentPill from "./DepartmentPill";
+import { TodoStatusPill } from "./TodoStatus";
+import modal from "./EventForm.module.css";
+import styles from "./DayView.module.css";
+
+// A pop-up with the details of one day on the calendar. `events` and `todos`
+// are the ones the calendar shows that day, so its filters apply here too.
+export default function DayView({ date, isToday, events, todos, onClose }) {
+  const { state } = useAppState();
+
+  useEffect(() => {
+    function handleKeyDown(e) {
+      if (e.key === "Escape") onClose();
+    }
+    document.addEventListener("keydown", handleKeyDown);
+    return () => document.removeEventListener("keydown", handleKeyDown);
+  }, [onClose]);
+
+  const dateLabel = new Date(`${date}T00:00:00`).toLocaleDateString("en-US", {
+    weekday: "long",
+    month: "long",
+    day: "numeric",
+  });
+
+  return (
+    <div className={modal.backdrop} onClick={onClose}>
+      <div
+        className={styles.panel}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="day-view-title"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <div className={styles.heading}>
+          <h2 id="day-view-title">{dateLabel}</h2>
+          {isToday && <span className={styles.todayBadge}>Today</span>}
+        </div>
+
+        {events.length === 0 && todos.length === 0 && (
+          <p className={styles.empty}>No events or to-dos match your filters.</p>
+        )}
+
+        {events.length > 0 && (
+          <section className={styles.section}>
+            <h3>Events</h3>
+            <ul className={styles.list}>
+              {events.map((e) => {
+                const { background, color } = typePillStyle(e.type);
+                return (
+                  <li
+                    className={styles.item}
+                    key={e.id}
+                    style={{ background, borderLeftColor: color }}
+                  >
+                    <div className={styles.time}>{timeRange(e.start, e.end)}</div>
+                    <div className={styles.title}>{e.title}</div>
+                    <div className={styles.detail}>{spaceName(state, e.spaceId)}</div>
+                    <div className={styles.pills}>
+                      <span
+                        className="pill"
+                        style={{ background: color, color: "var(--on-accent)" }}
+                      >
+                        {e.type}
+                      </span>
+                      <DepartmentPill department={e.department} />
+                    </div>
+                  </li>
+                );
+              })}
+            </ul>
+          </section>
+        )}
+
+        {todos.length > 0 && (
+          <section className={styles.section}>
+            <h3>To-dos due</h3>
+            <ul className={styles.list}>
+              {todos.map((t) => (
+                <li className={`${styles.item} ${styles.todo}`} key={t.id}>
+                  <div className={styles.title}>{t.title}</div>
+                  <div className={styles.detail}>
+                    Assigned to {personName(state, t.assigneeId)}
+                  </div>
+                  <div className={styles.pills}>
+                    <span className="pill" style={priorityPillStyle(t.priority)}>
+                      {t.priority} priority
+                    </span>
+                    <DepartmentPill department={t.department} />
+                    <TodoStatusPill status={t.status} />
+                  </div>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
+
+        <div className={modal.actions}>
+          <button type="button" className="btn btn-secondary" onClick={onClose} autoFocus>
+            Close
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}

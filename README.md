@@ -9,7 +9,7 @@ Everyone works from the same information, but pages open on what matters to each
 ## Features
 
 - **Overview:** a countdown to opening night, your to-dos, production documents, and events for the next seven days.
-- **Calendar:** events and to-do due dates by month, with checkbox filters for departments and event types.
+- **Calendar:** events and to-do due dates by month, with checkbox filters for departments and event types. Click a day to see its details, including full event times.
 - **To-do list:** tasks grouped by who assigned them, with due dates and priorities.
 - **Documents:** piece lists, build lists, and notes, as tables you can shape to fit.
   - Columns can hold text, numbers, dates, dropdowns, checkboxes, or people.
