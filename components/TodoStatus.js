@@ -24,9 +24,10 @@ export function TodoStatusButton({ todo, className = "" }) {
   );
 }
 
-export function TodoStatusPill({ status }) {
+// `solid` makes it stand out on a tinted background.
+export function TodoStatusPill({ status, solid = false }) {
   return (
-    <span className={`pill ${styles.pill}`} data-status={status}>
+    <span className={`pill ${styles.pill} ${solid ? styles.solid : ""}`} data-status={status}>
       {status}
     </span>
   );

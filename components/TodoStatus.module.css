@@ -38,3 +38,17 @@
   background: var(--tint-sage);
   color: var(--sage-dark);
 }
+
+/* The same colors the other way around. */
+.pill.solid {
+  background: var(--slate);
+  color: var(--on-accent);
+}
+
+.pill.solid[data-status="In progress"] {
+  background: var(--primary-dark);
+}
+
+.pill.solid[data-status="Done"] {
+  background: var(--sage-dark);
+}

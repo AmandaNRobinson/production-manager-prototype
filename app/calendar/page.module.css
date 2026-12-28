@@ -241,6 +241,12 @@
   box-shadow: var(--shadow-card-hover);
 }
 
+/* Today already has a colored border, so its background changes too. */
+.dayToday:hover {
+  background: color-mix(in srgb, var(--today-accent) 12%, var(--today-bg));
+  border-color: var(--today-accent);
+}
+
 .day:focus-visible {
   outline: 2px solid var(--primary);
   outline-offset: 2px;

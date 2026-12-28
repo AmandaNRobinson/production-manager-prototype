@@ -97,7 +97,7 @@ export default function DayView({ date, isToday, events, todos, onClose }) {
                       {t.priority} priority
                     </span>
                     <DepartmentPill department={t.department} />
-                    <TodoStatusPill status={t.status} />
+                    <TodoStatusPill status={t.status} solid />
                   </div>
                 </li>
               ))}
