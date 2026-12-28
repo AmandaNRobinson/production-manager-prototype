@@ -73,7 +73,7 @@
 }
 
 .linkedRow:hover td {
-  background: var(--surface-sunken);
+  background: var(--hover-bg);
 }
 
 .rowLink::after {
@@ -123,5 +123,5 @@
 
 /* Darker than the rest of the row, which is highlighted too. */
 .linkedRow .editableCell:hover {
-  background: var(--border);
+  background: var(--hover-bg-strong);
 }

@@ -39,7 +39,7 @@
 }
 
 .row:hover {
-  background: var(--surface-sunken);
+  background: var(--hover-bg);
 }
 
 .row:last-child {

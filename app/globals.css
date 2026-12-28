@@ -13,6 +13,9 @@
   --primary: #5b5f97;
   --primary-dark: #474a79;
   --link-hover: #34387a;
+  /* Hovered rows and cells, and a stronger one for things on top of them. */
+  --hover-bg: var(--surface-sunken);
+  --hover-bg-strong: var(--border);
   --coral: #f07167;
   --coral-dark: #be352a;
   --amber: #ffc145;
@@ -81,7 +84,9 @@
   /* The -dark colors are for text, so here they're the lighter ones. */
   --primary: #a9aee0;
   --primary-dark: #c5c8f0;
-  --link-hover: #d3d5f7;
+  --link-hover: #b3b8f5;
+  --hover-bg: #3a3549;
+  --hover-bg-strong: #48425d;
   --coral-dark: #ff9a90;
   --amber-dark: #f0bd62;
   --sage: #8fb8a8;

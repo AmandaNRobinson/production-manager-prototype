@@ -26,7 +26,7 @@
 }
 
 .item:hover {
-  background: var(--surface-sunken);
+  background: var(--hover-bg);
 }
 
 .item:focus-visible {

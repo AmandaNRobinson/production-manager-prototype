@@ -96,7 +96,7 @@
 }
 
 .heading:hover {
-  background: var(--surface-sunken);
+  background: var(--hover-bg);
 }
 
 .headingContent {
@@ -149,7 +149,7 @@
 }
 
 .sortBtn:hover {
-  background: var(--border);
+  background: var(--hover-bg-strong);
 }
 
 .headingTitle:focus-visible,
@@ -306,7 +306,7 @@
 }
 
 .linkBtn:hover {
-  background: var(--border);
+  background: var(--hover-bg-strong);
 }
 
 .linkBtn:focus-visible {
@@ -321,7 +321,7 @@
 }
 
 .addRowBtn:hover {
-  background: var(--border); /* darker than the card, so the row stays visible */
+  background: var(--hover-bg-strong); /* darker than the card, so the row stays visible */
   color: var(--primary);
 }
 
@@ -356,7 +356,7 @@
 }
 
 .cell:hover {
-  background: var(--surface-sunken);
+  background: var(--hover-bg);
 }
 
 /* A highlighted cell's color also fills the gaps under the curved lines of the
@@ -372,7 +372,7 @@
   position: absolute;
   inset: -7px 0 50%;
   z-index: -1;
-  background: var(--surface-sunken);
+  background: var(--hover-bg);
 }
 
 /* A value that comes from another document. The link fills the whole cell, and
@@ -390,7 +390,7 @@
 }
 
 .table tr:has(.linkedCell a:hover, .linkedCell a:focus-visible) .linkedCell {
-  background: var(--surface-sunken);
+  background: var(--hover-bg);
 }
 
 .table tr:has(.linkedCell a:hover, .linkedCell a:focus-visible) .linkedName a {
@@ -432,7 +432,7 @@
 }
 
 .linkCount:hover {
-  background: var(--surface-sunken);
+  background: var(--hover-bg);
 }
 
 .linkCount:focus-visible {
