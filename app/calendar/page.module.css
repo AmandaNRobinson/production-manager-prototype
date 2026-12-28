@@ -50,8 +50,8 @@
 }
 
 .day {
-  background: var(--surface);
-  border: 1.5px solid transparent;
+  background: var(--day-bg);
+  border: 1.5px solid var(--day-border);
   border-radius: var(--radius-sm);
   min-height: 110px;
   padding: 8px;
@@ -68,23 +68,23 @@
 }
 
 .dayToday {
-  background: #e7ebef;
-  border-color: #44525f;
+  background: var(--today-bg);
+  border-color: var(--today-accent);
 }
 
 .dayToday .dayNumber {
-  color: #44525f;
+  color: var(--today-accent);
 }
 
 /* Days of the neighboring months. After .dayToday so the muted look wins. */
 .dayOutside {
-  background: transparent;
-  border-color: #d3c5b2;
+  background: var(--outside-day-bg);
+  border-color: var(--outside-day-border);
 }
 
 .todayBadge {
-  background: #44525f;
-  color: white;
+  background: var(--today-accent);
+  color: var(--on-accent);
   border-radius: 999px;
   padding: 1px 7px;
   font-size: 10px;

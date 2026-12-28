@@ -191,7 +191,7 @@
   border: 1.5px solid var(--border-control);
   border-radius: 5px;
   background: var(--surface);
-  color: white;
+  color: var(--on-accent);
 }
 
 .checked {

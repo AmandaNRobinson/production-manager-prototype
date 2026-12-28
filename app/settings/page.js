@@ -1,15 +1,23 @@
 "use client";
 
+import { useState } from "react";
 import PageShell from "@/components/PageShell";
 import PageHeader from "@/components/PageHeader";
 import { IconLogOut } from "@/components/icons";
 import { useCurrentPerson } from "@/lib/state";
+import { THEMES, chooseTheme, readTheme } from "@/lib/theme";
 import { useLogOut } from "@/lib/useLogOut";
 import styles from "./page.module.css";
 
 export default function SettingsPage() {
   const currentPerson = useCurrentPerson();
   const logOut = useLogOut();
+  const [theme, setTheme] = useState(readTheme);
+
+  function handleTheme(choice) {
+    setTheme(choice);
+    chooseTheme(choice);
+  }
 
   return (
     <PageShell page="My settings">
@@ -38,6 +46,27 @@ export default function SettingsPage() {
         <p className={styles.note}>
           Your roles decide which private documents you can see and what each page shows first.
         </p>
+      </div>
+
+      <div className={`card ${styles.appearance}`}>
+        <h2 id="appearance" style={{ fontSize: 17, marginBottom: 16 }}>Appearance</h2>
+
+        <div role="radiogroup" aria-labelledby="appearance" className={styles.themes}>
+          {THEMES.map(({ value, label }) => (
+            <label key={value} className={styles.theme}>
+              <input
+                type="radio"
+                name="theme"
+                value={value}
+                checked={theme === value}
+                onChange={() => handleTheme(value)}
+              />
+              {label}
+            </label>
+          ))}
+        </div>
+
+        <p className={styles.note}>This is remembered in this browser only.</p>
       </div>
 
       <button type="button" className={`btn btn-secondary ${styles.logOut}`} onClick={logOut}>

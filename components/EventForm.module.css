@@ -1,7 +1,7 @@
 .backdrop {
   position: fixed;
   inset: 0;
-  background: rgba(43, 34, 48, 0.35);
+  background: var(--backdrop);
   display: flex;
   align-items: flex-start;
   justify-content: center;
@@ -47,13 +47,13 @@
 }
 
 .warning {
-  background: #fff1d6;
-  border: 1.5px solid #ffcf7a;
+  background: var(--warning-bg);
+  border: 1.5px solid var(--warning-border);
   border-radius: var(--radius-sm);
   padding: 10px 12px;
   font-size: 13px;
   margin-bottom: 12px;
-  color: #8a5a0c;
+  color: var(--warning-text);
 }
 
 .actions {

@@ -295,7 +295,7 @@ export default function OverviewPage() {
                 >
                   <span
                     className="pill"
-                    style={{ background: typePillStyle(e.type).color, color: "white" }}
+                    style={{ background: typePillStyle(e.type).color, color: "var(--on-accent)" }}
                   >
                     {e.type}
                   </span>

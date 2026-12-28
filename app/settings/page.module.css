@@ -28,6 +28,32 @@
   margin: 20px 0 0;
 }
 
+.appearance {
+  margin-top: 20px;
+}
+
+.themes {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.theme {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 15px;
+  cursor: pointer;
+}
+
+.theme input {
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  accent-color: var(--primary);
+}
+
 .logOut {
   margin-top: 20px;
 }

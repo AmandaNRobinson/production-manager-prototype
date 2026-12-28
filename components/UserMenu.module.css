@@ -10,7 +10,7 @@
   border: none;
   border-radius: 999px;
   background: var(--plum);
-  color: white;
+  color: var(--on-accent);
   display: flex;
   align-items: center;
   justify-content: center;

@@ -1,4 +1,6 @@
 :root {
+  color-scheme: light;
+
   --ink: #270722;
   --ink-soft: #6b6472;
   --bg: #fffffb;
@@ -21,6 +23,39 @@
   --priority-low: #2f6fa8;
   --priority-medium: #af610b;
 
+  /* Text and icons on top of a filled color, like the main buttons. */
+  --on-accent: #ffffff;
+  --slate: #44525f;
+  --pink: #9c3f7d;
+
+  /* Backgrounds for the colored labels. */
+  --tint-coral: #fbe3e1;
+  --tint-amber: #fdedd1;
+  --tint-lavender: #e4e5f1;
+  --tint-sage: #e3ede9;
+  --tint-plum: #f1e3ef;
+  --tint-slate: #e7ebef;
+  --tint-pink: #f8e4f0;
+
+  --error-text: #8f2f27;
+  --warning-bg: #fff1d6;
+  --warning-border: #ffcf7a;
+  --warning-text: #8a5a0c;
+
+  /* Calendar days: filled in this month, outlined in the months around it. */
+  --day-bg: var(--surface);
+  --day-border: transparent;
+  --outside-day-bg: transparent;
+  --outside-day-border: #d3c5b2;
+  --today-bg: var(--tint-slate);
+  --today-accent: var(--slate);
+  /* Outlines of due dates. Their text uses the priority colors. */
+  --due-high: var(--coral-dark);
+  --due-medium: var(--priority-medium);
+  --due-low: var(--priority-low);
+
+  --backdrop: rgba(39, 7, 34, 0.35);
+
   --radius-sm: 8px;
   --radius-md: 12px;
   --radius-lg: 16px;
@@ -29,6 +64,64 @@
   --shadow-card-hover: 0 6px 18px rgba(39, 7, 34, 0.1);
 
   --font-body: "Inter", system-ui, -apple-system, sans-serif;
+}
+
+/* Dark mode. lib/theme.js sets data-theme on <html>. */
+:root[data-theme="dark"] {
+  color-scheme: dark;
+
+  --ink: #f2eff3;
+  --ink-soft: #b4b0c1;
+  --bg: #17141d;
+  --surface: #211d29;
+  --surface-sunken: #2c2837;
+  --border: #3f3b4d;
+  --border-control: #888199;
+
+  /* The -dark colors are for text, so here they're the lighter ones. */
+  --primary: #a9aee0;
+  --primary-dark: #c5c8f0;
+  --link-hover: #d3d5f7;
+  --coral-dark: #ff9a90;
+  --amber-dark: #f0bd62;
+  --sage: #8fb8a8;
+  --sage-dark: #9accb8;
+  --plum: #d3addb;
+  --priority-low: #8abbe8;
+  --priority-medium: #f0a45c;
+
+  --on-accent: #1a1722;
+  --slate: #b3c2d0;
+  --pink: #eba0cf;
+
+  --tint-coral: #472628;
+  --tint-amber: #42321c;
+  --tint-lavender: #30314f;
+  --tint-sage: #243b34;
+  --tint-plum: #402b45;
+  --tint-slate: #2d3843;
+  --tint-pink: #45273d;
+
+  --error-text: #ff9a90;
+  --warning-bg: #42321c;
+  --warning-border: #91620d;
+  --warning-text: #f0bd62;
+
+  /* Lighter than the calendar around them, so this month stands out. */
+  --day-bg: #413c51;
+  --day-border: transparent;
+  --outside-day-bg: transparent;
+  --outside-day-border: var(--day-bg);
+  --today-bg: #484a75;
+  --today-accent: #c5c8f0;
+  --due-high: #e56a60;
+  --due-medium: #cf8238;
+  --due-low: #5e97c9;
+
+  --backdrop: rgba(0, 0, 0, 0.6);
+
+  --shadow-card: 0 2px 10px rgba(0, 0, 0, 0.25);
+  --shadow-card-hover: 0 6px 18px rgba(0, 0, 0, 0.4);
 }
 
 * {
@@ -87,7 +180,7 @@ a {
 
 .btn-primary {
   background: var(--primary);
-  color: white;
+  color: var(--on-accent);
 }
 
 .btn-primary:hover {
@@ -144,6 +237,11 @@ select {
   background-position: right 14px center;
 }
 
+/* The same arrow in the dark --ink-soft, because an image can't use a variable. */
+:root[data-theme="dark"] select {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6' fill='none'%3E%3Cpath d='M1 1L5 5L9 1' stroke='%23B4B0C1' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+}
+
 input:focus,
 select:focus,
 textarea:focus {
@@ -155,10 +253,10 @@ textarea:focus {
 .error-message {
   margin: 0 0 12px;
   padding: 10px 12px;
-  background: #fbe3e1;
+  background: var(--tint-coral);
   border: 1.5px solid var(--coral);
   border-radius: var(--radius-sm);
-  color: #8f2f27;
+  color: var(--error-text);
   font-size: 13px;
 }
 

@@ -77,7 +77,7 @@
 .checkbox.checked {
   background: var(--primary);
   border-color: var(--primary);
-  color: white;
+  color: var(--on-accent);
 }
 
 .title {

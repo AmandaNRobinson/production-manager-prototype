@@ -38,7 +38,7 @@ export default function Captcha({ siteKey, onToken, onError }) {
         if (removed) return;
         widgetId = turnstile.render(box.current, {
           sitekey: siteKey,
-          theme: "light",
+          theme: document.documentElement.dataset.theme,
           size: box.current.offsetWidth < 300 ? "compact" : "flexible", // flexible needs 300px
           callback: (token) => handlers.current.onToken(token),
           "expired-callback": () => handlers.current.onToken(""), // it then gets a new one

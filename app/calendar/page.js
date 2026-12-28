@@ -12,7 +12,7 @@ import {
   allEventTypes,
   eventDepartments,
   typePillStyle,
-  priorityPillStyle,
+  dueDateStyle,
   defaultDepartmentFilter,
   defaultTypeFilter,
 } from "@/lib/state";
@@ -161,7 +161,7 @@ export default function CalendarPage() {
                   </div>
                 ))}
               {(todosByDate.get(date) ?? []).map((t) => (
-                <div className={styles.chip} key={t.id} style={priorityPillStyle(t.priority)}>
+                <div className={styles.chip} key={t.id} style={dueDateStyle(t.priority)}>
                   Due: {t.title}
                 </div>
               ))}

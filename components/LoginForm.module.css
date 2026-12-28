@@ -31,7 +31,7 @@
   height: 32px;
   border-radius: var(--radius-sm);
   background: var(--primary);
-  color: white;
+  color: var(--on-accent);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -74,10 +74,10 @@
 .error {
   margin: 0 0 14px;
   padding: 10px 12px;
-  background: #fbe3e1;
+  background: var(--tint-coral);
   border: 1.5px solid var(--coral);
   border-radius: var(--radius-sm);
-  color: #8f2f27;
+  color: var(--error-text);
   font-size: 13px;
 }
 

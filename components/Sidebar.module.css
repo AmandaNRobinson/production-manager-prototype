@@ -38,7 +38,7 @@
     display: block;
     position: fixed;
     inset: 0;
-    background: rgba(39, 7, 34, 0.35);
+    background: var(--backdrop);
     z-index: 55;
   }
 
@@ -77,7 +77,7 @@
   height: 32px;
   border-radius: var(--radius-sm);
   background: var(--primary);
-  color: white;
+  color: var(--on-accent);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -145,13 +145,13 @@
 
 .navLinkActive {
   background: var(--primary);
-  color: white;
+  color: var(--on-accent);
   font-weight: 600;
 }
 
 .navLinkActive:hover {
   background: var(--primary-dark);
-  color: white;
+  color: var(--on-accent);
 }
 
 .footerNote {

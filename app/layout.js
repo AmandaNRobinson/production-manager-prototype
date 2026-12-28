@@ -3,6 +3,7 @@ import "./globals.css";
 import styles from "./layout.module.css";
 import Sidebar from "@/components/Sidebar";
 import AuthGate from "@/components/AuthGate";
+import { THEME_SCRIPT } from "@/lib/theme";
 
 const calSans = localFont({
   src: "./fonts/CalSans-SemiBold.ttf",
@@ -20,8 +21,10 @@ export const metadata = {
 
 export default function RootLayout({ children }) {
   return (
-    <html lang="en" className={calSans.variable}>
+    // The theme script changes <html> before React starts, which React would warn about.
+    <html lang="en" className={calSans.variable} suppressHydrationWarning>
       <head>
+        <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
         <link
           rel="stylesheet"
           href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap"
