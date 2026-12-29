@@ -4,14 +4,17 @@ import { useMemo, useRef, useState } from "react";
 import PageShell from "@/components/PageShell";
 import PageHeader from "@/components/PageHeader";
 import EventForm from "@/components/EventForm";
+import MeetingForm from "@/components/MeetingForm";
 import DayView from "@/components/DayView";
 import CheckboxFilter from "@/components/CheckboxFilter";
 import {
   CAN_CHANGE_SCHEDULE,
+  CAN_SCHEDULE_MEETINGS,
   useAppState,
   useCurrentPerson,
   allEventTypes,
   eventDepartments,
+  eventTags,
   typePillStyle,
   dueDateStyle,
   defaultDepartmentFilter,
@@ -60,7 +63,7 @@ export default function CalendarPage() {
     "calendar:types",
     defaultTypeFilter(currentPerson, typeOptions)
   );
-  const [showForm, setShowForm] = useState(false);
+  const [form, setForm] = useState(null); // null | "event" | "meeting"
   const [openDate, setOpenDate] = useState(null);
   const openedDay = useRef(null); // the day's button, to go back to after closing
 
@@ -70,7 +73,7 @@ export default function CalendarPage() {
   const eventsByDate = useMemo(() => {
     const map = new Map();
     for (const e of state.events) {
-      if (!departments.includes(e.department)) continue;
+      if (!eventTags(state, e).some((d) => departments.includes(d))) continue;
       if (!types.includes(e.type)) continue;
       if (!map.has(e.date)) map.set(e.date, []);
       map.get(e.date).push(e);
@@ -79,7 +82,7 @@ export default function CalendarPage() {
       events.sort((a, b) => a.start.localeCompare(b.start));
     }
     return map;
-  }, [state.events, departments, types]);
+  }, [state, departments, types]);
 
   const todosByDate = useMemo(() => {
     const map = new Map();
@@ -104,10 +107,17 @@ export default function CalendarPage() {
     setMonth(d.getMonth());
   }
 
+  function showMonthOf(date) {
+    setYear(Number(date.slice(0, 4)));
+    setMonth(Number(date.slice(5, 7)) - 1);
+  }
+
   function closeDay() {
     setOpenDate(null);
     openedDay.current?.focus();
   }
+
+  const formDate = shownMonth === today.slice(0, 7) ? today : `${shownMonth}-01`;
 
   const monthLabel = new Date(year, month, 1).toLocaleDateString("en-US", {
     month: "long",
@@ -120,10 +130,22 @@ export default function CalendarPage() {
         title="Calendar"
         subtitle="Production events and to-do due dates, by month."
         action={
-          CAN_CHANGE_SCHEDULE && (
-            <button className="btn btn-primary" onClick={() => setShowForm(true)}>
-              + Create event
-            </button>
+          (CAN_SCHEDULE_MEETINGS || CAN_CHANGE_SCHEDULE) && (
+            <div style={{ display: "flex", gap: 10 }}>
+              {CAN_SCHEDULE_MEETINGS && (
+                <button
+                  className={`btn ${CAN_CHANGE_SCHEDULE ? "btn-secondary" : "btn-primary"}`}
+                  onClick={() => setForm("meeting")}
+                >
+                  + Schedule meeting
+                </button>
+              )}
+              {CAN_CHANGE_SCHEDULE && (
+                <button className="btn btn-primary" onClick={() => setForm("event")}>
+                  + Create event
+                </button>
+              )}
+            </div>
           )
         }
       />
@@ -226,12 +248,12 @@ export default function CalendarPage() {
         />
       )}
 
-      {showForm && (
-        <EventForm
-          defaultDate={
-            shownMonth === today.slice(0, 7) ? today : `${shownMonth}-01`
-          }
-          onClose={() => setShowForm(false)}
+      {form === "event" && <EventForm defaultDate={formDate} onClose={() => setForm(null)} />}
+      {form === "meeting" && (
+        <MeetingForm
+          defaultDate={formDate}
+          onScheduled={(event) => showMonthOf(event.date)}
+          onClose={() => setForm(null)}
         />
       )}
     </PageShell>

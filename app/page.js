@@ -25,6 +25,7 @@ import {
   personName,
   privateDocAudience,
   isAssignedTo,
+  eventTags,
   todoDepartments,
   todoTags,
 } from "@/lib/state";
@@ -99,7 +100,7 @@ export default function OverviewPage() {
     const windowEnd = toDateString(oneWeekOut);
     const filtered = state.events
       .filter((e) => e.date >= today && e.date <= windowEnd)
-      .filter((e) => department === "All departments" || e.department === department)
+      .filter((e) => department === "All departments" || eventTags(state, e).includes(department))
       .filter((e) => type === "All types" || e.type === type)
       .sort((a, b) => (a.date + a.start).localeCompare(b.date + b.start));
     const groups = new Map();
@@ -108,7 +109,7 @@ export default function OverviewPage() {
       groups.get(e.date).push(e);
     }
     return Array.from(groups.entries());
-  }, [state.events, department, type, today]);
+  }, [state, department, type, today]);
 
   return (
     <PageShell page="Overview">

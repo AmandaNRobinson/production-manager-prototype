@@ -13,7 +13,7 @@ import { getToday } from "@/lib/today";
 import Select from "./Select";
 import styles from "./EventForm.module.css";
 
-export default function TodoForm({ meeting, defaultAssigneeId, editingTodo, onClose }) {
+export default function TodoForm({ editingTodo, onClose }) {
   const { state, dispatch } = useAppState();
   const currentPerson = useCurrentPerson();
   // Someone who has left can't be given anything new, but can keep this one.
@@ -26,9 +26,7 @@ export default function TodoForm({ meeting, defaultAssigneeId, editingTodo, onCl
   const departments = allDepartments(state).filter((d) => d !== "All departments");
 
   const [title, setTitle] = useState(editingTodo?.title ?? "");
-  const [assigneeId, setAssigneeId] = useState(
-    editingTodo?.assigneeId ?? defaultAssigneeId ?? currentPerson.id
-  );
+  const [assigneeId, setAssigneeId] = useState(editingTodo?.assigneeId ?? currentPerson.id);
   const [dueDate, setDueDate] = useState(() => editingTodo?.dueDate ?? getToday());
   const [department, setDepartment] = useState(editingTodo?.department ?? departments[0] ?? "Exec");
   const [priority, setPriority] = useState(editingTodo?.priority ?? "Medium");
@@ -63,14 +61,14 @@ export default function TodoForm({ meeting, defaultAssigneeId, editingTodo, onCl
   return (
     <div className={styles.backdrop} onClick={onClose}>
       <form className={styles.panel} onClick={(e) => e.stopPropagation()} onSubmit={handleSubmit}>
-        <h2>{editingTodo ? "Edit to-do" : meeting ? "Request meeting" : "Add to-do"}</h2>
+        <h2>{editingTodo ? "Edit to-do" : "Add to-do"}</h2>
 
         <div className={styles.field}>
           <label>Title</label>
           <input
             value={title}
             onChange={(e) => setTitle(e.target.value)}
-            placeholder={meeting ? "e.g. Costumes / Lighting meeting" : "e.g. Pick up fabric swatches"}
+            placeholder="e.g. Pick up fabric swatches"
             required
           />
         </div>
@@ -116,7 +114,7 @@ export default function TodoForm({ meeting, defaultAssigneeId, editingTodo, onCl
             Cancel
           </button>
           <button type="submit" className="btn btn-primary">
-            {editingTodo ? "Save changes" : meeting ? "Send request" : "Add to-do"}
+            {editingTodo ? "Save changes" : "Add to-do"}
           </button>
         </div>
       </form>

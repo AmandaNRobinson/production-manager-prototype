@@ -120,7 +120,7 @@ export default function TodoPage() {
     departmentFor(viewingPersonId),
     allDepartments(state)
   );
-  const [form, setForm] = useState(null); // null | "todo" | "meeting"
+  const [showForm, setShowForm] = useState(false);
   const [editingTodo, setEditingTodo] = useState(null);
 
   // The department each person's list starts on.
@@ -177,14 +177,9 @@ export default function TodoPage() {
         subtitle="Personal tasks and requests to and from teammates."
         action={
           CAN_CHANGE_SCHEDULE && (
-            <div style={{ display: "flex", gap: 10 }}>
-              <button className="btn btn-secondary" onClick={() => setForm("meeting")}>
-                + Request meeting
-              </button>
-              <button className="btn btn-primary" onClick={() => setForm("todo")}>
-                + Add to-do
-              </button>
-            </div>
+            <button className="btn btn-primary" onClick={() => setShowForm(true)}>
+              + Add to-do
+            </button>
           )
         }
       />
@@ -261,7 +256,7 @@ export default function TodoPage() {
         </>
       )}
 
-      {form && <TodoForm meeting={form === "meeting"} onClose={() => setForm(null)} />}
+      {showForm && <TodoForm onClose={() => setShowForm(false)} />}
       {editingTodo && (
         <TodoForm editingTodo={editingTodo} onClose={() => setEditingTodo(null)} />
       )}

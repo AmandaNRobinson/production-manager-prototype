@@ -3,13 +3,14 @@
 import { useState } from "react";
 import PageShell from "@/components/PageShell";
 import PageHeader from "@/components/PageHeader";
-import TodoForm from "@/components/TodoForm";
-import { activePeople, CAN_CHANGE_SCHEDULE, useAppState } from "@/lib/state";
+import MeetingForm from "@/components/MeetingForm";
+import { activePeople, CAN_SCHEDULE_MEETINGS, useAppState, useCurrentPerson } from "@/lib/state";
 import styles from "./page.module.css";
 
 export default function TeamPage() {
   const { state } = useAppState();
-  const [requestFor, setRequestFor] = useState(null);
+  const currentPerson = useCurrentPerson();
+  const [meetingWith, setMeetingWith] = useState(null); // a person's id
 
   return (
     <PageShell page="Team & roles">
@@ -34,10 +35,10 @@ export default function TeamPage() {
                   </div>
                 ))}
               </div>
-              {CAN_CHANGE_SCHEDULE && (
+              {CAN_SCHEDULE_MEETINGS && p.id !== currentPerson.id && (
                 <div>
-                  <button className="btn btn-secondary" onClick={() => setRequestFor(p.id)}>
-                    Request meeting
+                  <button className="btn btn-secondary" onClick={() => setMeetingWith(p.id)}>
+                    Schedule meeting
                   </button>
                 </div>
               )}
@@ -46,8 +47,8 @@ export default function TeamPage() {
         ))}
       </div>
 
-      {requestFor && (
-        <TodoForm meeting defaultAssigneeId={requestFor} onClose={() => setRequestFor(null)} />
+      {meetingWith && (
+        <MeetingForm defaultPersonId={meetingWith} onClose={() => setMeetingWith(null)} />
       )}
     </PageShell>
   );

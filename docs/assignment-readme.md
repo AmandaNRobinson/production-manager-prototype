@@ -32,8 +32,8 @@ any of it is real software.
 
 > **Turn the to-do and event buttons on first.** They're hidden at the moment,
 > because to-dos and events aren't saved to the database yet. Scheduling an
-> event, marking a to-do done, and requesting a meeting all need them. To bring
-> them back, change `CAN_CHANGE_SCHEDULE` to `true` near the top of
+> event and marking a to-do done both need them. (Scheduling a meeting with
+> someone doesn't.) To bring them back, change `CAN_CHANGE_SCHEDULE` to `true` near the top of
 > `lib/state.js`. The live site needs to be deployed again to pick up the change.
 
 Each role group below assumes you've logged in as one of that role's sample
@@ -106,17 +106,17 @@ White** (Lighting Designer).
 Suggested starting person: **Professor Plum** (Costume Coordinator) or **Colonel
 Mustard** (Scenic Coordinator).
 
-**1. Add a meeting request to another user's to-do list**
+**1. Schedule a meeting with another person**
 
 Either path works:
-- Open **Team & roles**, find the person, and click **Request meeting**
-  on their card ("Assign to" is pre-filled to them).
-- Open **To-do list** and click **+ Request meeting**, then pick the
-  person yourself in **Assign to**.
+- Open **Team & roles**, find the person, and click **Schedule meeting**
+  on their card ("Meet with" is pre-filled to them).
+- Open **Calendar** and click **+ Schedule meeting**, then pick the
+  person yourself in **Meet with**.
 
-Either way, fill in a Title, Due date, and Priority, then click **Send
-request**. It shows up under your own **Assigned to others**. (To-dos aren't
-saved yet, so logging in as the other person won't show it.)
+Either way, choose a date, time, and space, then click **Schedule meeting**.
+It shows up on your own **Calendar**. (Meetings aren't saved yet, so it's lost
+on a reload, and logging in as the other person won't show it.)
 
 **2. Review a piece list and change how it's sorted**
 1. Open **Documents**, then open a Piece list document (e.g. "Costume
@@ -271,10 +271,9 @@ few things intentionally don't work the way a real app would:
   Status's options are fixed too.
 - **No form validation beyond basic required fields.** There's no duplicate
   checking, character limits, or server-side validation anywhere.
-- **"Request meeting" just adds a to-do.** It doesn't create a real calendar
-  event or send any kind of notification — it's the same underlying to-do
-  flow with different copy, to simulate "someone else put a task on your
-  list."
+- **Meetings are only on your own calendar.** "Schedule meeting" adds a
+  calendar event, but it isn't saved, the other person isn't notified, and
+  nothing checks whether they're free.
 - **Responsiveness is desktop-first.** The sidebar collapses behind a
   hamburger menu below 900px, but the page layouts themselves are tuned for
   typical laptop widths; some tables and multi-column rows may still need
@@ -282,7 +281,7 @@ few things intentionally don't work the way a real app would:
 
 ## Features
 
-The buttons for changing to-dos and events, including meeting requests, are
+The buttons for changing to-dos and creating events, except for meetings, are
 hidden at the moment (see the note under [Evaluation tasks](#evaluation-tasks)).
 
 - **Overview** — role-personalized dashboard: opening-night countdown
@@ -291,16 +290,15 @@ hidden at the moment (see the note under [Evaluation tasks](#evaluation-tasks)).
   more or view the full page.
 - **Calendar** — month grid with Previous/Next navigation, filter by
   department and event type, create events (title, type, department,
-  date, start/end time, space), a live room-conflict warning when a new
-  event overlaps another one in the same space (with a "Create anyway"
+  date, start/end time, space), schedule a meeting with one
+  person, a live room-conflict warning when a new event overlaps another one in the same space (with a "Create anyway"
   override), a "Today" indicator, and due to-dos shown as chips on their
   due date. Days from the neighboring months fill out the first and last
   week, outlined and with their chips in faded colors.
 - **To-do list** — filter by department and by person (plus an
   "All people" option for Exec); tasks group into Self-assigned,
   Assigned by others, and Assigned to others; add, edit, delete, and
-  check off to-dos; priority tags (High/Medium/Low); a "Request meeting"
-  shortcut that adds a to-do with different copy/labels for the same flow.
+  check off to-dos; priority tags (High/Medium/Low).
 - **Documents** — filterable list by department, where documents for the
   full production appear under every department; create a document by
   picking a kind (Piece list / Build list / Notes), each with its own
@@ -324,8 +322,8 @@ hidden at the moment (see the note under [Evaluation tasks](#evaluation-tasks)).
   and Status set as each other's secondary sort; an inline-editable "Date
   returned" cell; click anywhere else in a row to open the item's document.
 - **Team & roles** — the production roster with each person's roles
-  and a "Request meeting" button that opens the to-do form pre-addressed
-  to them.
+  and a "Schedule meeting" button that opens the meeting form with them
+  already chosen.
 - **Accounts** — log in with an email or username. Every page's default
   filters, to-do groupings, and document visibility match the signed-in
   person's roles, and someone with several roles gets the access of all of
@@ -362,7 +360,7 @@ app/
 
 components/
   Sidebar.js, TopBar.js, PageShell.js, PageHeader.js   Shared page chrome
-  EventForm.js, TodoForm.js, DocumentForm.js           Create/edit modals
+  EventForm.js, MeetingForm.js, TodoForm.js, DocumentForm.js   Create/edit modals
   Select.js, CheckboxFilter.js                         Dropdowns for one or several choices
   LinkPicker.js                                        Chooses an item to link
   ColumnSettings.js, ColumnTypeFields.js               Column types and dropdown options

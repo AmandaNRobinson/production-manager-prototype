@@ -3,6 +3,8 @@
 import { useEffect } from "react";
 import {
   assigneeNames,
+  eventPeople,
+  eventTags,
   priorityPillStyle,
   spaceName,
   todoTags,
@@ -69,6 +71,9 @@ export default function DayView({ date, isToday, events, todos, onClose }) {
                     <div className={styles.time}>{timeRange(e.start, e.end)}</div>
                     <div className={styles.title}>{e.title}</div>
                     <div className={styles.detail}>{spaceName(state, e.spaceId)}</div>
+                    {e.personIds && (
+                      <div className={styles.detail}>{eventPeople(state, e)}</div>
+                    )}
                     <div className={styles.pills}>
                       <span
                         className="pill"
@@ -76,7 +81,9 @@ export default function DayView({ date, isToday, events, todos, onClose }) {
                       >
                         {e.type}
                       </span>
-                      <DepartmentPill department={e.department} />
+                      {eventTags(state, e).map((d) => (
+                        <DepartmentPill key={d} department={d} />
+                      ))}
                     </div>
                   </li>
                 );

@@ -1456,7 +1456,7 @@ Test in the running app, not the SQL Editor, which skips your access rules. Ever
 - [ ] Signed out, no page shows any data.
 - [ ] Mrs. Peacock, Mrs. White and Miss Scarlet each see exactly what the table in section 9 says, including when they open a private document's address directly.
 - [ ] Someone with view-only access to a document can't change anything in it. They can still make their own documents, because that depends on their role.
-- [ ] Every save survives a reload, and a failed save shows an error. (To-dos and events aren't saved, so `CAN_CHANGE_SCHEDULE` in `lib/state.js` hides the buttons for changing them. Keep it `false` until they're in Supabase.)
+- [ ] Every save survives a reload, and a failed save shows an error. (To-dos and events aren't saved, so `CAN_CHANGE_SCHEDULE` in `lib/state.js` hides the buttons for changing them. Keep it `false` until they're in Supabase. Meetings are the exception: `CAN_SCHEDULE_MEETINGS` shows their buttons, though they aren't saved either.)
 - [ ] After logging out and in as someone else, nothing from the first person remains.
 - [ ] Every table has RLS on (the query in section 2).
 - [ ] Every `security definer` function checks who is calling, and `public` can't run any function it shouldn't.
