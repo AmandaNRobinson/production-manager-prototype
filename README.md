@@ -10,7 +10,7 @@ Everyone works from the same information, but pages open on what matters to each
 
 - **Overview:** a countdown to opening night, your to-dos, production documents, and events for the next seven days.
 - **Calendar:** events and to-do due dates by month, with checkbox filters for departments and event types. Click a day to see its details, including full event times.
-- **To-do list:** tasks grouped by who assigned them, with due dates and priorities.
+- **To-do list:** tasks grouped by who assigned them, with due dates, priorities, and departments. A to-do can be for several people or a whole department.
 - **Documents:** piece lists, build lists, and notes, as tables you can shape to fit.
   - Columns can hold text, numbers, dates, dropdowns, checkboxes, or people.
   - Rows can link to an item in another document and stay up to date with it.
@@ -22,10 +22,11 @@ Each page remembers its filters and sorting until you log out or close the tab.
 
 ## Current status
 
-This is a working prototype. Logins, people, roles, and documents are stored in a database. These parts aren't finished:
+This is a working prototype. Logins, people, roles, documents, and to-dos are stored in a database. These parts aren't finished:
 
-- **Events and to-dos are samples.** You can click a to-do to change its status, but otherwise only view them. They aren't saved to the database yet, so the buttons for adding, changing and requesting meetings are hidden. To try them, set `CAN_CHANGE_SCHEDULE` to `true` in `lib/state.js`. Changes are lost when you reload the page.
-- **Changes don't appear live.** You need to reload to see what someone else changed in a document.
+- **To-dos are view-only.** They're loaded from the database, but adding, editing, deleting, and changing their status isn't connected yet, so those controls are hidden or turned off.
+- **Events are samples.** They aren't saved to the database yet, so the buttons for changing them are hidden. To try them, set `CAN_CHANGE_SCHEDULE` to `true` in `lib/state.js`. Changes are lost when you reload the page. This also shows the to-do and meeting request buttons, but don't use those yet: their form doesn't work with saved to-dos.
+- **Changes don't appear live.** You need to reload to see what someone else changed.
 - **The notification bell doesn't do anything yet.**
 - **There's one production.** The app is set up for a sample production of *Antigone*, with a sample schedule built around the current month. Its first week can start at the end of the month before.
 - **The demo is invite-only.** Accounts are created by hand in Supabase. Guest visits and a sign-up form are built but hidden. [Section 12 of the Supabase guide](docs/supabase-guide.md#12-opening-a-public-demo) explains how to open them, using `IS_DEMO_PUBLIC` in `lib/state.js`.
@@ -66,7 +67,7 @@ The app is built with [Next.js](https://nextjs.org) (App Router) and React, in p
 |---|---|
 | `app/` | The pages, one folder each, plus global styles and fonts |
 | `components/` | The sidebar, forms, login, and other shared pieces |
-| `lib/` | Shared state, sample events and to-dos, and the code that loads and saves data |
+| `lib/` | Shared state, sample events, and the code that loads and saves data |
 | `supabase/` | SQL for the tables, access rules, functions, and sample data |
 | `docs/` | Guides and project history |
 
