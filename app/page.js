@@ -24,6 +24,9 @@ import {
   typePillStyle,
   personName,
   privateDocAudience,
+  isAssignedTo,
+  todoDepartments,
+  todoTags,
 } from "@/lib/state";
 import { shortDate, timeRange, toDateString, useToday } from "@/lib/today";
 import { useSessionState } from "@/lib/useSessionState";
@@ -82,10 +85,12 @@ export default function OverviewPage() {
   const myTodos = useMemo(
     () =>
       state.todos
-        .filter((t) => t.assigneeId === currentPerson.id)
-        .filter((t) => department === "All departments" || t.department === department)
+        .filter((t) => isAssignedTo(state, t, currentPerson.id))
+        .filter(
+          (t) => department === "All departments" || todoDepartments(state, t).includes(department)
+        )
         .sort((a, b) => a.dueDate.localeCompare(b.dueDate)),
-    [state.todos, currentPerson.id, department]
+    [state, currentPerson.id, department]
   );
 
   const eventsByDay = useMemo(() => {
@@ -221,15 +226,15 @@ export default function OverviewPage() {
                 </div>
                 <div className={styles.todoMeta}>
                   <strong>{todo.status}</strong> · {shortDate(todo.dueDate)} ·{" "}
-                  {todo.createdBy === todo.assigneeId
+                  {todo.createdBy === currentPerson.id
                     ? currentPerson.name
                     : `Requested by ${personName(state, todo.createdBy)}`}
                 </div>
               </div>
               <div className={styles.tags}>
-                <span className="pill" style={departmentPillStyle(todo.department)}>
-                  {todo.department}
-                </span>
+                {todoTags(state, todo, currentPerson.id).map((d) => (
+                  <DepartmentPill key={d} department={d} />
+                ))}
                 <span className={priorityPillClass(todo.priority)}>{todo.priority}</span>
               </div>
             </div>

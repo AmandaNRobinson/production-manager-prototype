@@ -112,3 +112,13 @@ begin
        for each row execute function private.touch_todo()', t);
   end loop;
 end $$;
+
+
+create or replace function production_manager.can_edit(production_manager.todo)
+returns boolean
+language sql stable security invoker
+set search_path = ''
+as $$ select private.can_edit_todo($1.id) $$;
+
+revoke execute on function production_manager.can_edit(production_manager.todo) from public;
+grant execute on function production_manager.can_edit(production_manager.todo) to authenticated;

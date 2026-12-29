@@ -16,12 +16,17 @@ import {
   allDepartments,
   personName,
   personDepartment,
-  departmentPillStyle,
   defaultOwnDepartmentFilter,
+  isSelfAssigned,
+  isAssignedTo,
+  todoDepartments,
+  todoTags,
+  assigneeNames,
 } from "@/lib/state";
 import { shortDate } from "@/lib/today";
 import { useSessionState } from "@/lib/useSessionState";
 import styles from "./page.module.css";
+import DepartmentPill from "@/components/DepartmentPill";
 
 function priorityPillClass(priority) {
   if (priority === "High") return "pill pill-high";
@@ -29,7 +34,9 @@ function priorityPillClass(priority) {
   return "pill pill-low";
 }
 
-function TodoGroup({ title, todos, metaFor, emptyText, onEdit, onDelete }) {
+function TodoGroup({ title, todos, metaFor, emptyText, onEdit, onDelete, viewerId }) {
+  const { state } = useAppState();
+
   return (
     <div className={styles.listCard}>
       <div className={styles.listHead}>
@@ -47,9 +54,9 @@ function TodoGroup({ title, todos, metaFor, emptyText, onEdit, onDelete }) {
               {t.title}
             </div>
             <div className={styles.tags}>
-              <span className="pill" style={departmentPillStyle(t.department)}>
-                {t.department}
-              </span>
+              {todoTags(state, t, viewerId).map((d) => (
+                <DepartmentPill key={d} department={d} />
+              ))}
               <span className={priorityPillClass(t.priority)}>{t.priority}</span>
             </div>
             <div className={styles.status}>
@@ -135,23 +142,23 @@ export default function TodoPage() {
       state.todos
         .filter(
           (t) =>
-            viewingAll || t.assigneeId === viewingPersonId || t.createdBy === viewingPersonId
+            viewingAll || t.createdBy === viewingPersonId || isAssignedTo(state, t, viewingPersonId)
         )
-        .filter((t) => department === "All departments" || t.department === department)
+        .filter((t) => department === "All departments" || todoDepartments(state, t).includes(department))
         .sort((a, b) => a.dueDate.localeCompare(b.dueDate)),
-    [state.todos, viewingPersonId, viewingAll, department]
+    [state, viewingPersonId, viewingAll, department]
   );
 
   const selfAssigned = useMemo(
-    () => todos.filter((t) => t.createdBy === t.assigneeId),
+    () => todos.filter(isSelfAssigned),
     [todos]
   );
   const fromOthers = useMemo(
-    () => todos.filter((t) => t.assigneeId === viewingPersonId && t.createdBy !== t.assigneeId),
-    [todos, viewingPersonId]
+    () => todos.filter((t) => t.createdBy !== viewingPersonId && isAssignedTo(state, t, viewingPersonId)),
+    [state, todos, viewingPersonId]
   );
   const toOthers = useMemo(
-    () => todos.filter((t) => t.createdBy === viewingPersonId && t.assigneeId !== viewingPersonId),
+    () => todos.filter((t) => t.createdBy === viewingPersonId && !isSelfAssigned(t)),
     [todos, viewingPersonId]
   );
 
@@ -205,13 +212,14 @@ export default function TodoPage() {
           title="All to-dos"
           todos={todos}
           metaFor={(t) =>
-            t.createdBy === t.assigneeId
-              ? personName(state, t.assigneeId)
-              : `${personName(state, t.assigneeId)} · requested by ${personName(state, t.createdBy)}`
+            isSelfAssigned(t)
+              ? assigneeNames(state, t)
+              : `${assigneeNames(state, t)} · requested by ${personName(state, t.createdBy)}`
           }
           emptyText="Nothing on anyone's list yet."
           onEdit={setEditingTodo}
           onDelete={handleDelete}
+          viewerId={viewingPersonId}
         />
       ) : (
         <>
@@ -222,6 +230,7 @@ export default function TodoPage() {
             emptyText="Nothing self-assigned yet."
             onEdit={setEditingTodo}
             onDelete={handleDelete}
+            viewerId={viewingPersonId}
           />
 
           <div className={styles.groupGap} />
@@ -235,6 +244,7 @@ export default function TodoPage() {
             emptyText="No requests from teammates yet."
             onEdit={setEditingTodo}
             onDelete={handleDelete}
+            viewerId={viewingPersonId}
           />
 
           <div className={styles.groupGap} />
@@ -242,10 +252,11 @@ export default function TodoPage() {
           <TodoGroup
             title="Assigned to others"
             todos={toOthers}
-            metaFor={(t) => `Assigned to ${personName(state, t.assigneeId)}`}
+            metaFor={(t) => `Assigned to ${assigneeNames(state, t)}`}
             emptyText={`Nothing ${viewingName} has handed off yet.`}
             onEdit={setEditingTodo}
             onDelete={handleDelete}
+            viewerId={viewingPersonId}
           />
         </>
       )}

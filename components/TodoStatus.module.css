@@ -12,6 +12,10 @@
   color: var(--on-accent);
 }
 
+.circle:disabled {
+  cursor: default;
+}
+
 .circle[data-status="In progress"] {
   border-color: var(--primary);
   background: linear-gradient(90deg, var(--primary) 50%, transparent 50%);

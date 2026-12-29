@@ -81,7 +81,7 @@
 }
 
 .docRow:hover::before,
-.todoRow:has(.todoStatus:hover)::before {
+.todoRow:has(.todoStatus:enabled:hover)::before {
   background: var(--hover-bg);
 }
 

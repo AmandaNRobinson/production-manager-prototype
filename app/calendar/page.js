@@ -16,6 +16,7 @@ import {
   dueDateStyle,
   defaultDepartmentFilter,
   defaultTypeFilter,
+  todoDepartments,
 } from "@/lib/state";
 import { toDateString, useToday } from "@/lib/today";
 import { useSessionState } from "@/lib/useSessionState";
@@ -84,12 +85,13 @@ export default function CalendarPage() {
     const map = new Map();
     if (!types.includes("To-dos")) return map;
     for (const t of state.todos) {
-      if (!departments.includes(t.department)) continue;
+      if (!t.dueDate) continue; // nowhere to show it
+      if (!todoDepartments(state, t).some((d) => departments.includes(d))) continue;
       if (!map.has(t.dueDate)) map.set(t.dueDate, []);
       map.get(t.dueDate).push(t);
     }
     return map;
-  }, [state.todos, departments, types]);
+  }, [state, departments, types]);
 
   function goPrev() {
     const d = new Date(year, month - 1, 1);

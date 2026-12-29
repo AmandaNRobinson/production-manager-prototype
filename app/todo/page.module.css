@@ -53,7 +53,7 @@
   transition: background 0.15s ease;
 }
 
-.row:has(.statusButton:hover) {
+.row:has(.statusButton:enabled:hover) {
   background: var(--hover-bg);
 }
 

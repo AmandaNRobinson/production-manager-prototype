@@ -2,11 +2,13 @@
 
 import { useEffect } from "react";
 import {
-  personName,
+  assigneeNames,
   priorityPillStyle,
   spaceName,
+  todoTags,
   typePillStyle,
   useAppState,
+  useCurrentPerson,
 } from "@/lib/state";
 import { timeRange } from "@/lib/today";
 import DepartmentPill from "./DepartmentPill";
@@ -18,6 +20,7 @@ import styles from "./DayView.module.css";
 // are the ones the calendar shows that day, so its filters apply here too.
 export default function DayView({ date, isToday, events, todos, onClose }) {
   const { state } = useAppState();
+  const currentPerson = useCurrentPerson();
 
   useEffect(() => {
     function handleKeyDown(e) {
@@ -90,13 +93,15 @@ export default function DayView({ date, isToday, events, todos, onClose }) {
                 <li className={`${styles.item} ${styles.todo}`} key={t.id}>
                   <div className={styles.title}>{t.title}</div>
                   <div className={styles.detail}>
-                    Assigned to {personName(state, t.assigneeId)}
+                    Assigned to {assigneeNames(state, t)}
                   </div>
                   <div className={styles.pills}>
                     <span className="pill" style={priorityPillStyle(t.priority)}>
                       {t.priority} priority
                     </span>
-                    <DepartmentPill department={t.department} />
+                    {todoTags(state, t, currentPerson.id).map((d) => (
+                      <DepartmentPill key={d} department={d} />
+                    ))}
                     <TodoStatusPill status={t.status} solid />
                   </div>
                 </li>

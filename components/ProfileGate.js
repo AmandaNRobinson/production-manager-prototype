@@ -5,6 +5,7 @@ import { loadDepartments, loadDocuments } from "@/lib/documents";
 import { loadPeople } from "@/lib/people";
 import { AppStateProvider } from "@/lib/state";
 import { supabase } from "@/lib/supabase";
+import { loadTodos } from "@/lib/todos";
 import styles from "./LoginForm.module.css";
 
 // Everything the app needs from Supabase before it can show a page.
@@ -12,14 +13,18 @@ async function loadProfile(userId, isGuest) {
   const { people, currentPerson } = await loadPeople(userId);
   if (!currentPerson) return { people, currentPerson };
 
-  const [documents, departments] = await Promise.all([
+  const [documents, departments, todos] = await Promise.all([
     loadDocuments(currentPerson.productionId),
     loadDepartments(currentPerson.productionId),
+    loadTodos(currentPerson.productionId),
   ]);
   // The database refuses anything a guest tries to change (see 04_demo.sql in
   // the guide), so treat every document as view-only to hide the edit buttons.
-  if (isGuest) for (const doc of documents) doc.canEdit = false;
-  return { people, currentPerson, documents, departments };
+  if (isGuest) {
+    for (const doc of documents) doc.canEdit = false;
+    for (const todo of todos) todo.canEdit = false;
+  }
+  return { people, currentPerson, documents, departments, todos };
 }
 
 // Runs after login. Finds out which person this account belongs to and loads
@@ -76,6 +81,7 @@ export default function ProfileGate({ userId, isGuest, children }) {
       currentPersonId={profile.currentPerson.id}
       documents={profile.documents}
       departments={profile.departments}
+      todos={profile.todos}
     >
       {children}
     </AppStateProvider>
