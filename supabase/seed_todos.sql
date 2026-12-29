@@ -12,7 +12,7 @@ with sample (title, assignee, due_day, priority, creator) as (values
   ('Submit set drawings',         'mustard', -18, 'High',   'green'),
   ('Send measurement sheet',      'plum',    -17, 'Medium', 'peacock'),
   ('Finish light plot draft',     'white',   -13, 'High',   'white'),
-  ('Approve props budget',        'green',   -11, 'Medium', 'mustard'),
+  ('Approve scenic budget',        'green',   -11, 'Medium', 'mustard'),
   ('Finalize costume renderings', 'peacock', -10, 'High',   'peacock'),
   ('Confirm co-op pickup',        'green',    -9, 'High',   'mustard'),
   ('Review lighting plot',        'scarlet',  -8, 'Medium', 'white'),
