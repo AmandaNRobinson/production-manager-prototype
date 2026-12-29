@@ -20,7 +20,7 @@ Build admins first, because only admins can add productions.
 | `components/ProfileGate.js` | There's nothing to choose between |
 | `PageHeader.js`, `Sidebar.js`, `TopBar.js` in `components/` | The name is always "Antigone" |
 | `OPENING_NIGHT_DAY` and `sampleDate()` in `lib/state.js` | The sample schedule is placed in the current month |
-| Events and to-dos in `lib/state.js` | Every production has the same samples. Save these to Supabase first, or they'll look wrong in a new production |
+| Events in `lib/state.js` | Every production has the same samples. Save these to Supabase first, or they'll look wrong in a new production |
 
 ---
 

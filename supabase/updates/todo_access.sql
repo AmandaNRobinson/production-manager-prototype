@@ -29,6 +29,11 @@ alter table production_manager.todo drop constraint if exists todo_id_production
 alter table production_manager.todo
   add constraint todo_id_production_id_key unique (id, production_id);
 
+-- The same choices as TODO_STATUSES in lib/state.js.
+alter table production_manager.todo drop constraint if exists todo_status_check;
+alter table production_manager.todo
+  add constraint todo_status_check check (status in ('To do', 'In progress', 'Done'));
+
 -- It numbered itself, so you couldn't choose which to-do to link.
 alter table production_manager.todo_link_to_document
   alter column todo_id drop identity if exists;

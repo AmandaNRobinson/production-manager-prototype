@@ -140,7 +140,11 @@
   flex-shrink: 0;
 }
 
-.iconBtn:hover {
+.iconBtn:disabled {
+  opacity: 0.5;
+}
+
+.iconBtn:enabled:hover {
   border-color: var(--primary);
   color: var(--primary);
 }
@@ -151,7 +155,7 @@
 }
 
 /* Narrow screens: the labels and status go under the title, so nothing is cut off. */
-@media (max-width: 1000px) {
+@media (max-width: 1130px) {
   .topLine {
     flex-wrap: wrap;
     row-gap: 8px;

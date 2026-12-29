@@ -8,7 +8,9 @@ import TodoForm from "@/components/TodoForm";
 import { TodoStatusButton, TodoStatusPill } from "@/components/TodoStatus";
 import { IconPencil, IconTrash } from "@/components/icons";
 import {
-  CAN_CHANGE_SCHEDULE,
+  CAN_CHANGE_TODOS,
+  byDueDate,
+  canCreateTodos,
   useAppState,
   useCurrentPerson,
   isExec,
@@ -23,8 +25,9 @@ import {
   todoTags,
   assigneeNames,
 } from "@/lib/state";
-import { shortDate } from "@/lib/today";
+import { dueDateLabel } from "@/lib/today";
 import { useSessionState } from "@/lib/useSessionState";
+import { useChangeTodo } from "@/lib/useTodos";
 import styles from "./page.module.css";
 import DepartmentPill from "@/components/DepartmentPill";
 
@@ -34,8 +37,9 @@ function priorityPillClass(priority) {
   return "pill pill-low";
 }
 
-function TodoGroup({ title, todos, metaFor, emptyText, onEdit, onDelete, viewerId }) {
+function TodoGroup({ title, todos, metaFor, emptyText, onEdit, changes, viewerId }) {
   const { state } = useAppState();
+  const { changeStatus, deleteTodo, isChanging } = changes; // from useChangeTodo
 
   return (
     <div className={styles.listCard}>
@@ -49,7 +53,12 @@ function TodoGroup({ title, todos, metaFor, emptyText, onEdit, onDelete, viewerI
       {todos.map((t) => (
         <div className={styles.row} key={t.id}>
           <div className={styles.topLine}>
-            <TodoStatusButton todo={t} className={styles.statusButton} />
+            <TodoStatusButton
+              todo={t}
+              onChange={changeStatus}
+              saving={isChanging(t.id)}
+              className={styles.statusButton}
+            />
             <div className={`${styles.title} ${t.status === "Done" ? styles.done : ""}`}>
               {t.title}
             </div>
@@ -62,7 +71,7 @@ function TodoGroup({ title, todos, metaFor, emptyText, onEdit, onDelete, viewerI
             <div className={styles.status}>
               <TodoStatusPill status={t.status} />
             </div>
-            {CAN_CHANGE_SCHEDULE && (
+            {CAN_CHANGE_TODOS && t.canEdit && (
               <div className={styles.actionsCol}>
                 <button
                   type="button"
@@ -75,7 +84,8 @@ function TodoGroup({ title, todos, metaFor, emptyText, onEdit, onDelete, viewerI
                 <button
                   type="button"
                   className={styles.iconBtn}
-                  onClick={() => onDelete(t)}
+                  onClick={() => deleteTodo(t)}
+                  disabled={isChanging(t.id)}
                   aria-label={`Delete ${t.title}`}
                 >
                   <IconTrash width={15} height={15} />
@@ -84,7 +94,7 @@ function TodoGroup({ title, todos, metaFor, emptyText, onEdit, onDelete, viewerI
             )}
           </div>
           <div className={styles.meta}>
-            {metaFor(t)} · {shortDate(t.dueDate)}
+            {metaFor(t)} · {dueDateLabel(t.dueDate)}
           </div>
         </div>
       ))}
@@ -96,8 +106,7 @@ function TodoGroup({ title, todos, metaFor, emptyText, onEdit, onDelete, viewerI
 function defaultViewingPersonId(currentPerson, people) {
   // Everyone listed, Exec included, starts out seeing their own list first; the
   // "All people" option (offered to Exec) is an explicit switch, not a
-  // default. Guests and new accounts aren't listed, so they start on Miss
-  // Scarlet's.
+  // default. Guests aren't listed, so they start on Miss Scarlet's.
   const person =
     people.find((p) => p.id === currentPerson.id) ??
     people.find((p) => p.userName === "scarlet") ??
@@ -106,7 +115,7 @@ function defaultViewingPersonId(currentPerson, people) {
 }
 
 export default function TodoPage() {
-  const { state, dispatch } = useAppState();
+  const { state } = useAppState();
   const currentPerson = useCurrentPerson();
   const people = todoPeople(state);
   const peopleIds = people.map((p) => p.id);
@@ -122,6 +131,7 @@ export default function TodoPage() {
   );
   const [showForm, setShowForm] = useState(false);
   const [editingTodo, setEditingTodo] = useState(null);
+  const changes = useChangeTodo();
 
   // The department each person's list starts on.
   function departmentFor(personId) {
@@ -145,7 +155,7 @@ export default function TodoPage() {
             viewingAll || t.createdBy === viewingPersonId || isAssignedTo(state, t, viewingPersonId)
         )
         .filter((t) => department === "All departments" || todoDepartments(state, t).includes(department))
-        .sort((a, b) => a.dueDate.localeCompare(b.dueDate)),
+        .sort(byDueDate),
     [state, viewingPersonId, viewingAll, department]
   );
 
@@ -164,19 +174,13 @@ export default function TodoPage() {
 
   const viewingName = viewingAll ? "everyone" : personName(state, viewingPersonId);
 
-  function handleDelete(t) {
-    if (window.confirm(`Delete "${t.title}"?`)) {
-      dispatch({ type: "DELETE_TODO", todoId: t.id });
-    }
-  }
-
   return (
     <PageShell page="To-do list">
       <PageHeader
         title="To-do list"
         subtitle="Personal tasks and requests to and from teammates."
         action={
-          CAN_CHANGE_SCHEDULE && (
+          canCreateTodos(currentPerson) && (
             <button className="btn btn-primary" onClick={() => setShowForm(true)}>
               + Add to-do
             </button>
@@ -202,6 +206,12 @@ export default function TodoPage() {
         </div>
       </div>
 
+      {changes.todoError && (
+        <p className="error-message" role="alert">
+          {changes.todoError}
+        </p>
+      )}
+
       {viewingAll ? (
         <TodoGroup
           title="All to-dos"
@@ -213,7 +223,7 @@ export default function TodoPage() {
           }
           emptyText="Nothing on anyone's list yet."
           onEdit={setEditingTodo}
-          onDelete={handleDelete}
+          changes={changes}
           viewerId={viewingPersonId}
         />
       ) : (
@@ -224,7 +234,7 @@ export default function TodoPage() {
             metaFor={() => viewingName}
             emptyText="Nothing self-assigned yet."
             onEdit={setEditingTodo}
-            onDelete={handleDelete}
+            changes={changes}
             viewerId={viewingPersonId}
           />
 
@@ -238,7 +248,7 @@ export default function TodoPage() {
             }
             emptyText="No requests from teammates yet."
             onEdit={setEditingTodo}
-            onDelete={handleDelete}
+            changes={changes}
             viewerId={viewingPersonId}
           />
 
@@ -250,7 +260,7 @@ export default function TodoPage() {
             metaFor={(t) => `Assigned to ${assigneeNames(state, t)}`}
             emptyText={`Nothing ${viewingName} has handed off yet.`}
             onEdit={setEditingTodo}
-            onDelete={handleDelete}
+            changes={changes}
             viewerId={viewingPersonId}
           />
         </>

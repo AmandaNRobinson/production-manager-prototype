@@ -30,11 +30,12 @@ any of it is real software.
 
 ## Evaluation tasks
 
-> **Turn the to-do and event buttons on first.** They're hidden at the moment,
-> because to-dos and events aren't saved to the database yet. Scheduling an
-> event and marking a to-do done both need them. (Scheduling a meeting with
-> someone doesn't.) To bring them back, change `CAN_CHANGE_SCHEDULE` to `true` near the top of
-> `lib/state.js`. The live site needs to be deployed again to pick up the change.
+> **Turn the event buttons on first.** They're hidden at the moment, because
+> events aren't saved to the database yet, and scheduling an event needs them.
+> To bring them back, change `CAN_CHANGE_SCHEDULE` to `true` near the top of
+> `lib/state.js`. Scheduling a meeting with someone has its own setting there,
+> `CAN_SCHEDULE_MEETINGS`. The live site needs to be deployed again to pick up
+> either change.
 
 Each role group below assumes you've logged in as one of that role's sample
 people first. Their accounts have to be created in Supabase and linked to
@@ -243,10 +244,11 @@ spec I wrote up front. Roughly:
 This is a prototype for a moderated usability study, not a real product. A
 few things intentionally don't work the way a real app would:
 
-- **Events and to-dos aren't saved.** They're sample data in memory (React
-  state), so changes to them reset on a full page reload or a log out. Login,
-  people, roles, and documents come from Supabase, and the database decides who
-  can see and change each document. Every change to a document is saved there.
+- **Events aren't saved.** They're sample data in memory (React state), so
+  changes to them reset on a full page reload or a log out. Login, people,
+  roles, documents, and to-dos come from Supabase, and the database decides who
+  can see and change each one. Every change to a document or to-do is saved
+  there.
 - **Notifications are decorative.** The bell icon in the top bar doesn't open
   a real notification list.
 - **No real-time sync or multi-user testing.** Everything runs in one
@@ -281,8 +283,7 @@ few things intentionally don't work the way a real app would:
 
 ## Features
 
-The buttons for changing to-dos and creating events, except for meetings, are
-hidden at the moment (see the note under [Evaluation tasks](#evaluation-tasks)).
+The buttons for creating events are hidden at the moment (see the note under [Evaluation tasks](#evaluation-tasks)).
 
 - **Overview** — role-personalized dashboard: opening-night countdown
   banner, a filtered preview of Documents and of "My to-do list," and
@@ -374,7 +375,8 @@ lib/
   supabase.js          The shared Supabase connection
   people.js            Loads people and their roles from Supabase
   documents.js         Loads and saves documents in Supabase
-  useSaveCell.js, useDelete.js, useSaveDocument.js
+  todos.js             Loads and saves to-dos in Supabase
+  useSaveCell.js, useDelete.js, useSaveDocument.js, useTodos.js
                        Hooks that save a change, then update the page
   documentChanges.js   Works out what changed while editing a document
   columnTypes.js       What each column type accepts, and how it sorts

@@ -12,10 +12,12 @@ import { TodoStatusButton } from "@/components/TodoStatus";
 import { IconDocument, IconLock } from "@/components/icons";
 import {
   CAN_CHANGE_SCHEDULE,
+  byDueDate,
   IS_DEMO_PUBLIC,
   useAppState,
   useCurrentPerson,
   canCreateDocuments,
+  canCreateTodos,
   eventDepartments,
   inDepartment,
   allEventTypes,
@@ -29,8 +31,9 @@ import {
   todoDepartments,
   todoTags,
 } from "@/lib/state";
-import { shortDate, timeRange, toDateString, useToday } from "@/lib/today";
+import { dueDateLabel, timeRange, toDateString, useToday } from "@/lib/today";
 import { useSessionState } from "@/lib/useSessionState";
+import { useChangeTodo } from "@/lib/useTodos";
 import styles from "./page.module.css";
 
 function priorityPillClass(priority) {
@@ -55,6 +58,7 @@ export default function OverviewPage() {
   const { state } = useAppState();
   const currentPerson = useCurrentPerson();
   const today = useToday();
+  const { changeStatus, isChanging, todoError } = useChangeTodo();
   const departmentOptions = ["All departments", ...eventDepartments(state)];
   const [department, setDepartment] = useSessionState(
     "overview:department",
@@ -90,7 +94,7 @@ export default function OverviewPage() {
         .filter(
           (t) => department === "All departments" || todoDepartments(state, t).includes(department)
         )
-        .sort((a, b) => a.dueDate.localeCompare(b.dueDate)),
+        .sort(byDueDate),
     [state, currentPerson.id, department]
   );
 
@@ -216,9 +220,19 @@ export default function OverviewPage() {
               </Link>
             </div>
           </div>
+          {todoError && (
+            <p className="error-message" role="alert">
+              {todoError}
+            </p>
+          )}
           {myTodos.map((todo) => (
             <div className={styles.todoRow} key={todo.id}>
-              <TodoStatusButton todo={todo} className={styles.todoStatus} />
+              <TodoStatusButton
+                todo={todo}
+                onChange={changeStatus}
+                saving={isChanging(todo.id)}
+                className={styles.todoStatus}
+              />
               <div className={styles.todoText}>
                 <div
                   className={`${styles.todoTitle} ${todo.status === "Done" ? styles.todoDone : ""}`}
@@ -226,7 +240,7 @@ export default function OverviewPage() {
                   {todo.title}
                 </div>
                 <div className={styles.todoMeta}>
-                  <strong>{todo.status}</strong> · {shortDate(todo.dueDate)} ·{" "}
+                  <strong>{todo.status}</strong> · {dueDateLabel(todo.dueDate)} ·{" "}
                   {todo.createdBy === currentPerson.id
                     ? currentPerson.name
                     : `Requested by ${personName(state, todo.createdBy)}`}
@@ -241,7 +255,7 @@ export default function OverviewPage() {
             </div>
           ))}
           {myTodos.length === 0 && <p className={styles.docMeta}>Nothing due — enjoy it.</p>}
-          {CAN_CHANGE_SCHEDULE && (
+          {canCreateTodos(currentPerson) && (
             <Link href="/todo" className={styles.newLink}>
               + Add a to-do
             </Link>

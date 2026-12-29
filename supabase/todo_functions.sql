@@ -7,7 +7,7 @@
 -- p_people is who it's assigned to, and the role it's for (optional):
 --   [{"user_id": 4, "role_id": 7}, {"user_id": 5}]
 -- p_departments is for assigning whole departments. rank_id is the lowest rank
--- it's for, and leaving it oCaut means everyone:
+-- it's for, and leaving it out means everyone:
 --   [{"name": "Costumes"}, {"name": "Scenic", "rank_id": 2}]
 create or replace function production_manager.create_todo(
   p_production_id bigint,
@@ -66,6 +66,99 @@ revoke execute on function
 from public;
 grant execute on function
   production_manager.create_todo(bigint, text, text, text, date, bigint, jsonb, jsonb)
+to authenticated;
+
+-- Saves everything on the to-do form, or nothing if any part fails. It takes the
+-- same details as create_todo, and the people and departments replace the ones
+-- the to-do had. The status isn't included, because it's changed on its own.
+create or replace function production_manager.update_todo(
+  p_todo_id bigint,
+  p_title text,
+  p_priority text,
+  p_due_date date,
+  p_creator_role_id bigint default null,
+  p_people jsonb default '[]',
+  p_departments jsonb default '[]'
+)
+returns void
+language plpgsql
+security invoker
+set search_path = ''
+as $$
+declare
+  v_production_id bigint;
+  v_item jsonb;
+begin
+  -- The policies would block the changes anyway, but some of them silently.
+  if private.can_edit_todo(p_todo_id) is not true then
+    raise exception 'You can''t edit this to-do' using errcode = '42501';
+  end if;
+
+  update production_manager.todo
+  set title = p_title,
+      priority = p_priority,
+      due_date = p_due_date,
+      creator_role_id = p_creator_role_id
+  where id = p_todo_id
+  returning production_id into v_production_id;
+
+  -- Add the new people and departments before removing the old ones. Someone may
+  -- only be able to edit this because it's assigned to them.
+  insert into production_manager.todo_user_assigned_to as a
+    (production_id, todo_id, user_id, assignee_role_id)
+  select
+    v_production_id, p_todo_id,
+    (p.value ->> 'user_id')::bigint, (p.value ->> 'role_id')::bigint
+  from jsonb_array_elements(p_people) as p
+  on conflict (todo_id, user_id)
+    do update set assignee_role_id = excluded.assignee_role_id
+    where a.assignee_role_id is distinct from excluded.assignee_role_id;
+
+  for v_item in select value from jsonb_array_elements(p_departments) loop
+    -- Checked first, because nothing is inserted if it's already assigned.
+    if not exists (
+      select 1
+      from production_manager.production_department pd
+      join production_manager.department d on d.id = pd.department_id
+      where pd.production_id = v_production_id and d.department_name = v_item ->> 'name'
+    ) then
+      raise exception 'No department called % in this production', v_item ->> 'name';
+    end if;
+
+    insert into production_manager.todo_department_assigned_to as a
+      (production_id, todo_id, department_id, rank_id)
+    select v_production_id, p_todo_id, pd.department_id, (v_item ->> 'rank_id')::bigint
+    from production_manager.production_department pd
+    join production_manager.department d on d.id = pd.department_id
+    where pd.production_id = v_production_id and d.department_name = v_item ->> 'name'
+    on conflict (todo_id, department_id)
+      do update set rank_id = excluded.rank_id
+      where a.rank_id is distinct from excluded.rank_id;
+  end loop;
+
+  -- One statement, so both parts are checked against the access they had before.
+  with removed_people as (
+    delete from production_manager.todo_user_assigned_to
+    where todo_id = p_todo_id
+      and user_id not in (
+        select (value ->> 'user_id')::bigint from jsonb_array_elements(p_people)
+      )
+  )
+  delete from production_manager.todo_department_assigned_to
+  where todo_id = p_todo_id
+    and department_id not in (
+      select d.id
+      from production_manager.department d
+      join jsonb_array_elements(p_departments) as p on p.value ->> 'name' = d.department_name
+    );
+end;
+$$;
+
+revoke execute on function
+  production_manager.update_todo(bigint, text, text, date, bigint, jsonb, jsonb)
+from public;
+grant execute on function
+  production_manager.update_todo(bigint, text, text, date, bigint, jsonb, jsonb)
 to authenticated;
 
 -- Triggers: the database runs these by itself -------------------------------

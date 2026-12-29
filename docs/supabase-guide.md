@@ -463,7 +463,6 @@ const { data, error } = await supabase.from("production_member").select(`
 - **`ProfileGate` waits before showing the app,** so pages can rely on having a person. It also handles a failed load, and an account that isn't linked to anyone.
 - **`key={session.user.id}`** rebuilds everything when a different account logs in, so nothing is left over from the last person.
 - **Ids are turned into strings,** because ids in page addresses and form menus are always strings.
-- **The sample to-dos still live in `lib/state.js`** and say `"p-peacock"`. `withRealIds()` matches those to people by `user_name`. You can delete it once that data comes from the database.
 
 **Left out:** the Team page used to show a short bio. Your `user` table has no column for one, so it now shows each person's roles and departments.
 
@@ -528,7 +527,7 @@ The main job is turning cells into entries. A cell only knows its `column_id`, s
 
 ## 8. Saving changes
 
-> **Done in the app.** Every document change now saves. Your database needs `can_edit_document`, the write policies and grants, and the three functions in this section: `create_document`, `save_document` and `can_edit`. Use the examples as patterns for events and to-dos, which are still only in memory.
+> **Done in the app.** Every document change now saves. Your database needs `can_edit_document`, the write policies and grants, and the three functions in this section: `create_document`, `save_document` and `can_edit`. To-dos follow the same patterns: see `supabase/todo_functions.sql`, `lib/todos.js` and `lib/useTodos.js`. Use the examples as patterns for events, which are still only in memory.
 
 These are the document actions in the `lib/state.js` reducer and the tables they affect:
 
@@ -1401,7 +1400,7 @@ Either way:
 
 - **They lose access,** even to documents they created. Clearing `has_left`, or linking them to a login again, gives it back.
 - **They're still the creator.** The document page says "Created by Mrs. Peacock (deactivated)".
-- **They leave the Team page, the "Assign to" menu and the to-do filter.** Exec can still see to-dos they were given under "All people". For the demo, the filter only lists the default production members (`TODO_MEMBERS` in `lib/state.js`).
+- **They leave the Team page, the "Assign to" menu and the to-do filter.** Exec can still see to-dos they were given under "All people". For the demo, the filter only lists the default production members (`TODO_MEMBERS` in `lib/state.js`) and whoever is logged in.
 - **Someone current is responsible for borrowed items,** using the rules under [Tracker values](#tracker-values).
 
 If someone has documents, the database refuses to delete them, because the foreign key from `document` to its creator no longer has `on delete cascade`.
@@ -1456,7 +1455,7 @@ Test in the running app, not the SQL Editor, which skips your access rules. Ever
 - [ ] Signed out, no page shows any data.
 - [ ] Mrs. Peacock, Mrs. White and Miss Scarlet each see exactly what the table in section 9 says, including when they open a private document's address directly.
 - [ ] Someone with view-only access to a document can't change anything in it. They can still make their own documents, because that depends on their role.
-- [ ] Every save survives a reload, and a failed save shows an error. (To-dos and events aren't saved, so `CAN_CHANGE_SCHEDULE` in `lib/state.js` hides the buttons for changing them. Keep it `false` until they're in Supabase. Meetings are the exception: `CAN_SCHEDULE_MEETINGS` shows their buttons, though they aren't saved either.)
+- [ ] Every save survives a reload, and a failed save shows an error. (Events aren't saved, so `CAN_CHANGE_SCHEDULE` in `lib/state.js` hides the button for creating them. Keep it `false` until they're in Supabase. Meetings are the exception: `CAN_SCHEDULE_MEETINGS` shows their buttons, though they aren't saved either.)
 - [ ] After logging out and in as someone else, nothing from the first person remains.
 - [ ] Every table has RLS on (the query in section 2).
 - [ ] Every `security definer` function checks who is calling, and `public` can't run any function it shouldn't.

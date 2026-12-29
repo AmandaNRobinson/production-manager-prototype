@@ -7,7 +7,7 @@ The app has no server of its own. Supabase is the backend: it hosts the database
 | `01_tables.sql` | Creates the tables |
 | `02_access.sql` | Decides who can see and change what (grants, helper functions and policies) |
 | `03_functions.sql` | Adds the functions the app calls, such as `create_document`, and the triggers |
-| `todo_functions.sql` | Adds the functions for to-dos, such as `create_todo`, and their triggers |
+| `todo_functions.sql` | Adds the functions for to-dos, such as `create_todo` and `update_todo`, and their triggers |
 | `seed.sql` | Adds the sample production, people and documents |
 | `seed_todos.sql` | Adds the sample to-dos. Run it after `seed.sql` |
 | `04_demo.sql` | For the demo, and optional. Makes guests view-only and gives new accounts a role. Run it after `seed.sql` |
@@ -43,6 +43,7 @@ If your database is missing something that `check.sql` lists, look for it here.
 | `updates/who_can_create.sql` | Guests and people without a role can still create documents (`private.can_create_documents` is missing), or documents need a department. Run `03_functions.sql` again after it |
 | `updates/document_primary_key.sql` | `production_id` is still part of the primary key of `document` (`document_id_production_id_key` is missing) |
 | `updates/todo_access.sql` | The to-do tables exist, but their policies don't (`private.can_edit_todo` is missing). Run `todo_functions.sql` after it |
+| `todo_functions.sql` | To-dos can't be edited yet (`production_manager.update_todo` is missing) |
 
 Update the database before you use the new version of the app, because documents won't load without the new columns.
 
@@ -50,7 +51,7 @@ Update the database before you use the new version of the app, because documents
 
 Nothing here updates Supabase automatically. When you change the database, change the matching file too, then run `check.sql` to make sure they agree.
 
-The code that calls this backend is in `lib/`: `supabase.js` connects to it, and `documents.js` and `people.js` send the requests. [The guide](../docs/supabase-guide.md) explains why the SQL works the way it does.
+The code that calls this backend is in `lib/`: `supabase.js` connects to it, and `documents.js`, `todos.js` and `people.js` send the requests. [The guide](../docs/supabase-guide.md) explains why the SQL works the way it does.
 
 ## When someone leaves
 

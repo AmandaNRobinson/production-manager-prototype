@@ -1,0 +1,26 @@
+.assigned {
+  list-style: none;
+  margin: 0 0 6px;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.assigned li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 28px;
+}
+
+.name {
+  flex: 1;
+  min-width: 0;
+  font-size: 14px;
+}
+
+.role {
+  flex: 0 1 180px;
+  min-width: 0;
+}

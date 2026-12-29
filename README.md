@@ -24,8 +24,7 @@ Each page remembers its filters and sorting until you log out or close the tab.
 
 This is a working prototype. Logins, people, roles, documents, and to-dos are stored in a database. These parts aren't finished:
 
-- **To-dos are view-only.** They're loaded from the database, but adding, editing, deleting, and changing their status isn't connected yet, so those controls are hidden or turned off.
-- **Events are samples.** They aren't saved to the database yet, so the button for creating them is hidden. To try it, set `CAN_CHANGE_SCHEDULE` to `true` in `lib/state.js`. Changes are lost when you reload the page. This also shows the to-do buttons, but don't use those yet: their form doesn't work with saved to-dos.
+- **Events are samples.** They aren't saved to the database yet, so the button for creating them is hidden. To try it, set `CAN_CHANGE_SCHEDULE` to `true` in `lib/state.js`. Changes are lost when you reload the page.
 - **Meetings aren't saved either.** You can schedule one, but it's lost when you reload, and the other person doesn't see it or get notified. To hide the buttons, set `CAN_SCHEDULE_MEETINGS` to `false` in `lib/state.js`.
 - **Changes don't appear live.** You need to reload to see what someone else changed.
 - **The notification bell doesn't do anything yet.**
