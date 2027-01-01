@@ -72,6 +72,12 @@
   --at-risk-bg: #ffdc94;
   --at-risk-text: #5c3d00;
   --at-risk-edge: #e9a21b;
+  /* The message with an Undo button, after a to-do is marked done. */
+  --toast-bg: #3a2140;
+  --toast-text: #fffffb;
+  --toast-border: transparent;
+  --toast-action: #ffcf7a;
+  --toast-hover: rgba(255, 255, 255, 0.12);
 
   --backdrop: rgba(39, 7, 34, 0.35);
 
@@ -148,6 +154,11 @@
   --at-risk-bg: #5c4213;
   --at-risk-text: #ffd683;
   --at-risk-edge: #d99a2b;
+  --toast-bg: #48425d;
+  --toast-text: #f2eff3;
+  --toast-border: #6a6384;
+  --toast-action: #c5c8f0;
+  --toast-hover: rgba(255, 255, 255, 0.1);
 
   --backdrop: rgba(0, 0, 0, 0.6);
 

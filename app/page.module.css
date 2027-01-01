@@ -222,11 +222,6 @@
   font-weight: 600;
 }
 
-.todoDone {
-  text-decoration: line-through;
-  color: var(--ink-soft);
-}
-
 /* Always one line, so every to-do is the same height. If it's too long, the end
    is cut off, which is why who requested it comes last. */
 .todoMeta {

@@ -10,6 +10,7 @@ import GuestBanner from "@/components/GuestBanner";
 import StatusBanner from "@/components/StatusBanner";
 import { TodoDueCounts, TodoDueDate } from "@/components/TodoDue";
 import { TodoStatusButton } from "@/components/TodoStatus";
+import TodoUndo from "@/components/TodoUndo";
 import { IconDocument, IconLock } from "@/components/icons";
 import type { ShowStage } from "@/lib/state";
 import {
@@ -71,7 +72,8 @@ export default function OverviewPage() {
   const { state } = useAppState();
   const currentPerson = useCurrentPerson();
   const today = useToday();
-  const { changeStatus, isChanging, todoError } = useChangeTodo();
+  const changes = useChangeTodo();
+  const { changeStatus, isChanging, todoError } = changes;
   const departmentOptions = ["All departments", ...eventDepartments(state)];
   const [department, setDepartment] = usePreference(
     "overview:department",
@@ -106,7 +108,7 @@ export default function OverviewPage() {
   const myTodos = useMemo(
     () =>
       state.todos
-        .filter((t) => isAssignedTo(state, t, currentPerson.id))
+        .filter((t) => t.status !== "Done" && isAssignedTo(state, t, currentPerson.id))
         .filter(
           (t) => department === "All departments" || todoDepartments(state, t).includes(department)
         )
@@ -249,11 +251,7 @@ export default function OverviewPage() {
                 className={styles.todoStatus}
               />
               <div className={styles.todoText}>
-                <div
-                  className={`${styles.todoTitle} ${todo.status === "Done" ? styles.todoDone : ""}`}
-                >
-                  {todo.title}
-                </div>
+                <div className={styles.todoTitle}>{todo.title}</div>
                 <div className={styles.todoMeta}>
                   <strong>{todo.status}</strong> · <TodoDueDate todo={todo} today={today} /> ·{" "}
                   {todo.createdBy === currentPerson.id
@@ -339,6 +337,8 @@ export default function OverviewPage() {
           ))}
         </div>
       </div>
+
+      <TodoUndo changes={changes} />
     </PageShell>
   );
 }
