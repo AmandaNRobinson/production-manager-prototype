@@ -53,6 +53,8 @@
   --outside-day-border: #d3c5b2;
   --today-bg: var(--tint-slate);
   --today-accent: var(--slate);
+  /* Flashes behind a to-do that was opened from the calendar. */
+  --flash-bg: var(--tint-amber);
   /* Outlines of due dates. Their text uses the priority colors. */
   --due-high: var(--coral-dark);
   --due-medium: var(--priority-medium);
@@ -121,6 +123,7 @@
   --outside-day-border: var(--day-bg);
   --today-bg: #383a60;
   --today-accent: #c5c8f0;
+  --flash-bg: var(--today-bg);
   --due-high: #e56a60;
   --due-medium: #cf8238;
   --due-low: #5e97c9;
