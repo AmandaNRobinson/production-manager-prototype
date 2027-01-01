@@ -14,16 +14,20 @@
   margin-bottom: 12px;
 }
 
-.headActions {
+/* On the right, even when they don't fit beside the title. */
+.filters {
   display: flex;
   align-items: center;
+  justify-content: flex-end;
   flex-wrap: wrap;
-  gap: 10px;
+  gap: 8px;
+  margin-left: auto;
 }
 
 .hint {
   font-size: 13px;
   color: var(--ink-soft);
+  margin-bottom: 10px;
 }
 
 /* Keeps the table inside the card: it scrolls sideways when space is tight. */

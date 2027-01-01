@@ -75,8 +75,6 @@
   padding: 10px 14px;
   background: var(--surface);
   border-bottom: 2px solid var(--border);
-  cursor: pointer;
-  user-select: none;
 }
 
 .table td {
@@ -95,65 +93,6 @@
   border-bottom: none;
 }
 
-.heading:hover {
-  background: var(--hover-bg);
-}
-
-.headingContent {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-}
-
-.headingTitle {
-  padding: 0;
-  border: none;
-  background: none;
-  color: inherit;
-  font: inherit;
-  text-align: left;
-}
-
-/* Hidden until it's needed, but it keeps its space so nothing moves. */
-.sortBtn {
-  display: flex;
-  flex-shrink: 0;
-  padding: 5px;
-  border: none;
-  border-radius: 6px;
-  background: none;
-  color: var(--ink-soft);
-  opacity: 0;
-  transition: opacity 0.15s ease;
-}
-
-.heading:hover .sortBtn,
-.heading:focus-within .sortBtn {
-  opacity: 1;
-}
-
-/* Touch screens can't hover, so the arrows always show faintly. */
-@media (hover: none) {
-  .sortBtn {
-    opacity: 0.45;
-  }
-}
-
-.heading .sorted {
-  opacity: 1;
-  color: var(--primary-dark);
-}
-
-.descending svg {
-  transform: rotate(180deg);
-}
-
-.sortBtn:hover {
-  background: var(--hover-bg-strong);
-}
-
-.headingTitle:focus-visible,
-.sortBtn:focus-visible,
 .checkboxBtn:focus-visible {
   outline: 2px solid var(--primary);
   outline-offset: 1px;
@@ -250,10 +189,6 @@
 }
 
 /* The pluses at the end of the columns and rows. */
-.table th.addColumnCell {
-  cursor: default;
-}
-
 .addActions {
   display: flex;
   align-items: center;

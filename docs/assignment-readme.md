@@ -64,9 +64,11 @@ the same space**
 
 **2. Review the Borrowing tracker to see where a department got its items**
 1. Open **Borrowing tracker** in the sidebar.
-2. Filter by **Department** to the department in question, or set
-   **Sort by Department** (Department and Status are each other's
-   secondary sort, so rows stay grouped by status within each department).
+2. Filter by **Department** to the department in question, or click the
+   **Department** column heading to sort by it (Department and Status are
+   each other's secondary sort, so rows stay grouped by status within each
+   department). Click the heading again to flip the order, or click **#**
+   to reset it.
 3. Read the **Source** column on each row — that's where the item came
    from (Costume stock, Props Co-op, Scene Shop, Theatre stock).
 4. Optionally also filter by **Source** or **Status** to narrow further.
@@ -319,7 +321,8 @@ The buttons for creating events are hidden at the moment (see the note under [Ev
   each. **Save** saves all of it at once, and **Cancel** discards it.
 - **Borrowing tracker** — a live, read-only view computed from every
   document's entries with status Confirmed, In hand, or Returned; filter
-  by department, source, and status; sort by any column, with Department
+  by department, source, and status; click a column's heading to sort by it,
+  and again to flip the order, or **#** to reset it, with Department
   and Status set as each other's secondary sort; an inline-editable "Date
   returned" cell; click anywhere else in a row to open the item's document.
 - **Team & roles** — the production roster with each person's roles
@@ -363,6 +366,7 @@ components/
   Sidebar.js, TopBar.js, PageShell.js, PageHeader.js   Shared page chrome
   EventForm.js, MeetingForm.js, TodoForm.js, DocumentForm.js   Create/edit modals
   Select.js, CheckboxFilter.js                         Dropdowns for one or several choices
+  SortableHeading.js                                   Table headings that sort when clicked
   LinkPicker.js                                        Chooses an item to link
   ColumnSettings.js, ColumnTypeFields.js               Column types and dropdown options
   LinkList.js                                          Lists the links to an item

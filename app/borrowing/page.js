@@ -5,6 +5,7 @@ import Link from "next/link";
 import PageShell from "@/components/PageShell";
 import PageHeader from "@/components/PageHeader";
 import Select from "@/components/Select";
+import SortableHeading, { ResetSortHeading } from "@/components/SortableHeading";
 import DepartmentPill from "@/components/DepartmentPill";
 import {
   useAppState,
@@ -18,7 +19,7 @@ import { useSaveCell } from "@/lib/useSaveCell";
 import { usePreference } from "@/lib/usePreference";
 import styles from "./page.module.css";
 
-const SORT_OPTIONS = [
+const COLUMNS = [
   { key: "item", label: "Item" },
   { key: "quantity", label: "Quantity" },
   { key: "department", label: "Department" },
@@ -28,7 +29,7 @@ const SORT_OPTIONS = [
   { key: "status", label: "Status" },
   { key: "returnedOn", label: "Date returned" },
 ];
-const SORT_KEYS = SORT_OPTIONS.map((o) => o.key);
+const SORT_KEYS = COLUMNS.map((c) => c.key);
 const STATUS_FILTERS = ["All statuses", ...STATUS_OPTIONS];
 
 // Department and status are each other's secondary sort, so picking one
@@ -95,6 +96,18 @@ export default function BorrowingPage() {
   // the edit without leaving the page.
   const isEditing = editingId !== null || editingQtyId !== null;
 
+  // Sorts by a column, or flips the direction if it's already sorted by it.
+  function sortBy(key) {
+    setSortDir(key === sortKey && sortDir === "asc" ? "desc" : "asc");
+    setSortKey(key);
+  }
+
+  // Back to how the page first opens: by department.
+  function resetSort() {
+    setSortKey(undefined);
+    setSortDir(undefined);
+  }
+
   function startEdit(row) {
     setEditingId(row.id);
     setDraftDate(row.returnedOn ?? "");
@@ -122,41 +135,34 @@ export default function BorrowingPage() {
       <div className={styles.tableCard}>
         <div className={styles.head}>
           <h2>Borrowed items</h2>
-          <div className={styles.headActions}>
+          <div className={styles.filters}>
             <Select
               label="Filter by department"
+              small
               value={department}
               options={departmentOptions}
               onChange={setDepartment}
             />
             <Select
               label="Filter by source"
+              small
               value={source}
               options={borrowingSources(state)}
               onChange={setSource}
             />
             <Select
               label="Filter by status"
+              small
               value={status}
               options={STATUS_FILTERS}
               onChange={setStatus}
             />
-            <Select
-              label="Sort by"
-              value={sortKey}
-              options={SORT_OPTIONS.map((o) => ({ value: o.key, label: `Sort by ${o.label}` }))}
-              onChange={setSortKey}
-            />
-            <button
-              type="button"
-              className="btn btn-secondary"
-              onClick={() => setSortDir(sortDir === "asc" ? "desc" : "asc")}
-            >
-              {sortDir === "asc" ? "Ascending" : "Descending"}
-            </button>
-            <span className={styles.hint}>Filters work together. Click a row to open its document.</span>
           </div>
         </div>
+        <p className={styles.hint}>
+          Filters work together. Click a column heading to sort by it, and again to flip the order.
+          Click # to reset the sorting. Click a row to open its document.
+        </p>
 
         {saveError && (
           <p className="error-message" role="alert">
@@ -171,19 +177,21 @@ export default function BorrowingPage() {
             <table className={`${styles.table} ${isEditing ? styles.editing : ""}`}>
               <thead>
                 <tr>
-                  <th>Item</th>
-                  <th>Quantity</th>
-                  <th>Department</th>
-                  <th>Source</th>
-                  <th>Responsible</th>
-                  <th>Return by</th>
-                  <th>Status</th>
-                  <th>Date returned</th>
+                  <ResetSortHeading onReset={resetSort} />
+                  {COLUMNS.map((c) => (
+                    <SortableHeading
+                      key={c.key}
+                      label={c.label}
+                      sorted={c.key === sortKey ? sortDir : null}
+                      onSort={() => sortBy(c.key)}
+                    />
+                  ))}
                 </tr>
               </thead>
               <tbody>
-                {rows.map((r) => (
+                {rows.map((r, i) => (
                   <tr key={r.id} className={styles.linkedRow}>
+                    <td>{i + 1}</td>
                     <td>
                       {/* This link covers the whole row, except cells that can be edited. */}
                       <Link

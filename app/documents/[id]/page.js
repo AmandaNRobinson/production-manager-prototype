@@ -10,9 +10,9 @@ import LinkPicker from "@/components/LinkPicker";
 import LinkList from "@/components/LinkList";
 import ColumnSettings from "@/components/ColumnSettings";
 import Select from "@/components/Select";
+import SortableHeading, { ResetSortHeading } from "@/components/SortableHeading";
 import { TypeSelect } from "@/components/ColumnTypeFields";
 import {
-  IconArrowUp,
   IconCheck,
   IconLink,
   IconLock,
@@ -278,45 +278,6 @@ function CellValue({ column, value }) {
     <span className="pill" style={statusPillStyle(value)}>
       {value}
     </span>
-  );
-}
-
-// A column's title, with an arrow for sorting. Clicking the rest of the heading
-// opens the column's settings while editing, and sorts otherwise. `sorted` is
-// "asc", "desc" or null.
-function ColumnHeading({ column, sorted, onSort, onOpenSettings }) {
-  const next = sorted === "asc" ? "descending" : "ascending";
-  return (
-    <th
-      className={styles.heading}
-      aria-sort={sorted ? (sorted === "asc" ? "ascending" : "descending") : undefined}
-      onClick={onOpenSettings ?? onSort}
-    >
-      <div className={styles.headingContent}>
-        {/* Its clicks are handled by the heading. It's a button for the keyboard. */}
-        <button
-          type="button"
-          className={styles.headingTitle}
-          title={onOpenSettings ? "Change column type" : undefined}
-        >
-          {column.label}
-        </button>
-        <button
-          type="button"
-          className={`${styles.sortBtn} ${sorted ? styles.sorted : ""} ${
-            sorted === "desc" ? styles.descending : ""
-          }`}
-          onClick={(e) => {
-            e.stopPropagation(); // or the heading would handle it too
-            onSort();
-          }}
-          aria-label={`Sort by ${column.label}, ${next}`}
-          title={`Sort ${next}`}
-        >
-          <IconArrowUp width={11} height={11} aria-hidden="true" />
-        </button>
-      </div>
-    </th>
   );
 }
 
@@ -782,21 +743,11 @@ export default function DocumentDetailPage({ params, searchParams }) {
           <table className={styles.table}>
             <thead>
               <tr>
-                <th className={styles.heading} onClick={resetSort}>
-                  {/* Its clicks are handled by the heading, like a column's title. */}
-                  <button
-                    type="button"
-                    className={styles.headingTitle}
-                    aria-label="Reset sorting"
-                    title="Reset sorting"
-                  >
-                    #
-                  </button>
-                </th>
+                <ResetSortHeading onReset={resetSort} />
                 {doc.columns.map((c) => (
-                  <ColumnHeading
+                  <SortableHeading
                     key={c.key}
-                    column={c}
+                    label={c.label}
                     sorted={c.key === sortKey ? sortDir : null}
                     onSort={() => sortBy(c.key)}
                     onOpenSettings={editMode ? () => setSettingsKey(c.key) : undefined}
