@@ -1,5 +1,5 @@
-/* Looks like the calendar's other dropdowns (CheckboxFilter). The doubled
-   selectors make these win over the styles they're composed from. */
+/* On hover, it looks like the calendar's other dropdowns (CheckboxFilter). The
+   doubled selectors make these win over the styles they're composed from. */
 .wrapper {
   position: relative;
 }
@@ -12,6 +12,21 @@ button.trigger {
   font-size: 20px;
   font-weight: inherit; /* it's still the calendar's heading */
   padding: 5px 34px 5px 12px;
+  background-color: var(--month-bg);
+}
+
+/* Until it's hovered, focused or open, it's only highlighted. */
+button.trigger:not(:hover, :focus-visible, [aria-expanded="true"]) {
+  border-color: transparent;
+}
+
+/* Touch screens can't hover, so they always show the arrow. */
+@media (hover: hover) {
+  button.trigger:not(:hover, :focus-visible, [aria-expanded="true"]) {
+    background-size: 0; /* hides the arrow */
+    padding-right: 12px;
+    margin-right: 22px; /* the arrow's space, so nothing moves when it appears */
+  }
 }
 
 .menu {

@@ -7,8 +7,9 @@
   --surface: #ffffff;
   --surface-sunken: #f6eee4;
   --border: #e8ddce;
-  /* Darker outline for things people click or type in (3:1 contrast). */
-  --border-control: #8f816d;
+  /* Darker outline for things people click or type in (3:1 contrast with
+     the white inside them). */
+  --border-control: #ab8d78;
 
   --primary: #5b5f97;
   --primary-dark: #474a79;
@@ -53,6 +54,8 @@
   --outside-day-border: #d3c5b2;
   --today-bg: var(--tint-slate);
   --today-accent: var(--slate);
+  /* Behind the month's name. */
+  --month-bg: #fefdfa;
   /* Flashes behind a to-do that was opened from the calendar. */
   --flash-bg: var(--tint-amber);
   /* Outlines of due dates. Their text uses the priority colors. */
@@ -123,6 +126,7 @@
   --outside-day-border: var(--day-bg);
   --today-bg: #383a60;
   --today-accent: #c5c8f0;
+  --month-bg: #2a283e;
   --flash-bg: var(--today-bg);
   --due-high: #e56a60;
   --due-medium: #cf8238;
