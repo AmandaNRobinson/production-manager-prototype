@@ -11,7 +11,7 @@ Everyone works from the same information, but pages open on what matters to each
 - **Overview:** a countdown to opening night, your to-dos, production documents, and events for the next seven days.
 - **Calendar:** events and to-do due dates by month, with checkbox filters for departments and event types. Click the month to jump to another one, or a day to see its details, including full event times. Create events here, and edit or delete the ones you created, were given edit access to, or any if you're in Exec. You can also schedule a meeting with someone, here or from Team & roles.
 - **Time zone:** events start out in the production's time zone, US Eastern. Choose another in My settings, or match your device.
-- **To-do list:** tasks grouped by who assigned them, with due dates, priorities, and departments. A to-do can be for several people or a whole department. Unfinished ones are marked when they're overdue, or at risk of it: due within three days if nobody has started, or by tomorrow if they're in progress. Sort them by due date or by priority.
+- **To-do list:** tasks grouped by who assigned them, with due dates, priorities, and departments. A to-do can be for several people or a whole department. You can see the ones you created or were assigned, and Exec can see everyone's. Unfinished ones are marked when they're overdue, or at risk of it: due within three days if nobody has started, or by tomorrow if they're in progress. Sort them by due date or by priority.
 - **Documents:** piece lists, build lists, and notes, as tables you can shape to fit.
   - Columns can hold text, numbers, dates, dropdowns, checkboxes, or people.
   - Rows can link to an item in another document and stay up to date with it.

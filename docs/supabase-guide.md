@@ -1402,7 +1402,7 @@ Either way:
 
 - **They lose access,** even to documents they created. Clearing `has_left`, or linking them to a login again, gives it back.
 - **They're still the creator.** The document page says "Created by Mrs. Peacock (deactivated)".
-- **They leave the Team page, the "Assign to" menu and the to-do filter.** Exec can still see to-dos they were given under "All people". For the demo, the filter only lists the default production members (`TODO_MEMBERS` in `lib/state.tsx`) and whoever is logged in.
+- **They leave the Team page, the "Assign to" menu and the to-do filter, which only Exec has.** Exec can still see to-dos they were given under "All people". For the demo, the filter only lists the default production members (`TODO_MEMBERS` in `lib/state.tsx`) and whoever is logged in.
 - **Someone current is responsible for borrowed items,** using the rules under [Tracker values](#tracker-values).
 
 If someone has documents, the database refuses to delete them, because the foreign key from `document` to its creator no longer has `on delete cascade`.
