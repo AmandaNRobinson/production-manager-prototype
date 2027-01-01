@@ -226,8 +226,8 @@ export default function CalendarPage() {
                     style={typePillStyle(e.type)}
                   >
                     {e.title}{" "}
-                    <span className={styles.chipDetail}>{timeRange(e.start, e.end)}</span>{" "}
-                    {e.location && <span className={styles.chipDetail}>{e.location}</span>}
+                    {e.location && <span className={styles.chipDetail}>{e.location}</span>}{" "}
+                    <span className={styles.chipDetail}>{timeRange(e.start, e.end)}</span>
                   </span>
                 ))}
                 {todos.map((t) => (

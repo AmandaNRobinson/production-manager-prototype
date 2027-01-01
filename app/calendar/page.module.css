@@ -120,7 +120,7 @@
   overflow-wrap: anywhere; /* so long words never stick out */
 }
 
-/* An event's times and location, below the title. They have no font size of their
+/* An event's location and times, below the title. They have no font size of their
    own, so they hide along with the title when the chip becomes a dot. */
 .chipDetail {
   display: block;
