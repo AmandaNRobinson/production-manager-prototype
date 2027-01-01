@@ -40,8 +40,9 @@ const TODO_HEIGHT = 24;
 const MORE_HEIGHT = 13;
 const GAP = 4;
 const MIN_PART_WIDTH = 4; // of an event on the time bar
-// The time bar's height with one, two, or three or more rows of overlapping events.
-const BAR_HEIGHTS = [6, 9, 11];
+// The time bar's height with one, two, three, or four rows of overlapping events.
+const BAR_HEIGHTS = [6, 9, 11, 11];
+const MAX_ROWS = BAR_HEIGHTS.length;
 
 // On small screens, items are dots. A day with more than four only shows the
 // first two and "+3". The CSS picks which limit applies.
@@ -66,32 +67,51 @@ function countThatFit(eventCount, todoCount) {
   return shown;
 }
 
-// The parts of a day's time bar, which runs from midnight to midnight: one for
-// each event, in percent. An event that ends the next day runs to the right edge.
-// Events that overlap split the bar into rows, and `rows` is how many there are
-// at that time. `events` must be in order of their start times.
+// The parts of a day's time bar, which runs from midnight to midnight, in percent.
+// An event that ends the next day runs to the right edge. Events that overlap split
+// the bar into rows, and `rows` is how many there are at that time. Each event gets
+// its own part, until every row is taken. Then it joins the one in the last row.
+// `events` must be in order of their start times.
 function barParts(events) {
   const percent = (time) => ((time.slice(0, 2) * 60 + Number(time.slice(3))) / 1440) * 100;
   const parts = [];
   let group = []; // parts that overlap, directly or through another one
   let rowEnds = []; // when each of the group's rows is free again
-  for (const { id, type, start, end } of events) {
+  for (const event of events) {
+    const { id, start, end } = event;
     const from = percent(start);
     const to = !end ? from : end <= start ? 100 : percent(end);
+    // Without an end, it still takes up a moment, so two at once get two rows.
+    const busyUntil = Math.max(to, from + 0.01);
     if (rowEnds.every((rowEnd) => rowEnd <= from)) {
       group = [];
       rowEnds = [];
     }
     const free = rowEnds.findIndex((rowEnd) => rowEnd <= from);
+    if (free === -1 && rowEnds.length === MAX_ROWS) {
+      const last = group.findLast((part) => part.row === MAX_ROWS - 1);
+      last.events.push(event);
+      if (to > last.from + last.length) {
+        last.length = to - last.from;
+        last.end = end || start;
+      }
+      rowEnds[last.row] = Math.max(rowEnds[last.row], busyUntil);
+      continue;
+    }
     const row = free === -1 ? rowEnds.length : free;
-    // Without an end, it still takes up a moment, so two at once get two rows.
-    rowEnds[row] = Math.max(to, from + 0.01);
-    const part = { id, type, from, length: to - from, row };
+    rowEnds[row] = busyUntil;
+    const part = { id, events: [event], start, end, from, length: to - from, row };
     group.push(part);
     for (const other of group) other.rows = rowEnds.length;
     parts.push(part);
   }
   return parts;
+}
+
+// An event's color, or a neutral one for a part with more than one type of event.
+function partColor({ events }) {
+  const isMixed = events.some((e) => e.type !== events[0].type);
+  return isMixed ? "var(--ink-soft)" : typePillStyle(events[0].type).color;
 }
 
 // The part of a time bar that the mouse is on, or undefined. Parts can be tiny, so
@@ -288,8 +308,8 @@ export default function CalendarPage() {
             const shown = countThatFit(events.length, todos.length);
             const parts = barParts(events);
             const barRows = Math.max(1, ...parts.map((part) => part.rows));
-            const hoveredIndex = events.findIndex((e) => e.id === hovered?.id);
-            const hoveredEvent = events[hoveredIndex];
+            const hoveredPart = parts.find((part) => part.id === hovered?.id);
+            const isHovered = (event) => Boolean(hoveredPart?.events.includes(event));
             return (
               <button
                 type="button"
@@ -313,7 +333,7 @@ export default function CalendarPage() {
                   <span
                     className={`${styles.chip} ${styles.event} ${
                       i < shown ? "" : styles.noRoom
-                    } ${i === hoveredIndex ? styles.highlighted : ""}`}
+                    } ${isHovered(e) ? styles.highlighted : ""}`}
                     key={e.id}
                     style={typePillStyle(e.type)}
                   >
@@ -369,7 +389,7 @@ export default function CalendarPage() {
                 {count > shown && (
                   <span
                     className={`${styles.moreTitles} ${
-                      hoveredIndex >= shown ? styles.moreHighlighted : ""
+                      events.slice(shown).some(isHovered) ? styles.moreHighlighted : ""
                     }`}
                   >
                     +{count - shown} more
@@ -381,7 +401,7 @@ export default function CalendarPage() {
                 {events.length > 0 && (
                   <span
                     className={styles.timeBar}
-                    style={{ height: BAR_HEIGHTS[Math.min(barRows, 3) - 1] }}
+                    style={{ height: BAR_HEIGHTS[barRows - 1] }}
                     aria-hidden="true"
                     onMouseMove={(e) => {
                       const bar = e.currentTarget;
@@ -397,7 +417,7 @@ export default function CalendarPage() {
                     {parts.map((part) => (
                       <span
                         className={`${styles.timeBarPart} ${
-                          hoveredEvent && part.id !== hovered.id ? styles.timeBarPartFaded : ""
+                          hoveredPart && part !== hoveredPart ? styles.timeBarPartFaded : ""
                         }`}
                         key={part.id}
                         style={{
@@ -407,13 +427,13 @@ export default function CalendarPage() {
                           // Rows have 1px between them.
                           top: `calc((100% + 1px) / ${part.rows} * ${part.row})`,
                           height: `calc((100% + 1px) / ${part.rows} - 1px)`,
-                          background: typePillStyle(part.type).color,
+                          background: partColor(part),
                         }}
                       />
                     ))}
                   </span>
                 )}
-                {hoveredEvent && (
+                {hoveredPart && (
                   <span
                     className={`${styles.tooltip} ${
                       { 0: styles.tooltipFirstColumn, 6: styles.tooltipLastColumn }[cell % 7] ?? ""
@@ -421,8 +441,11 @@ export default function CalendarPage() {
                     style={{ "--x": `${hovered.x}px` }}
                     aria-hidden="true" // the event's own text already has all of this
                   >
-                    <strong>{timeRange(hoveredEvent.start, hoveredEvent.end)}</strong>
-                    <span>{hoveredEvent.title}</span>
+                    <strong>{timeRange(hoveredPart.start, hoveredPart.end)}</strong>
+                    <span>{hoveredPart.events[0].title}</span>
+                    {hoveredPart.events.length > 1 && (
+                      <span>+{hoveredPart.events.length - 1} more</span>
+                    )}
                   </span>
                 )}
               </button>
