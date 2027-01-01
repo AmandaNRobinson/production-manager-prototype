@@ -46,6 +46,21 @@ grant update (assignee_role_id)
 grant update (rank_id)
   on production_manager.todo_department_assigned_to to authenticated;
 
+-- Events. As with documents, nobody can change who created one.
+grant insert, delete on
+  production_manager.event,
+  production_manager.event_department,
+  production_manager.event_user_assigned_to,
+  production_manager.event_department_assigned_to,
+  production_manager.event_user_share
+to authenticated;
+grant update (title, start_time, end_time, location, event_type)
+  on production_manager.event to authenticated;
+grant update (rank_id)
+  on production_manager.event_department_assigned_to to authenticated;
+grant update (permission)
+  on production_manager.event_user_share to authenticated;
+
 -- 3. Helper functions ---------------------------------------------------------
 -- The policies use these. They're in "private", which the API doesn't expose.
 -- "security definer" lets them look things up that the person can't see.
@@ -285,6 +300,57 @@ $$;
 revoke execute on function private.can_edit_todo(bigint) from public;
 grant execute on function private.can_edit_todo(bigint) to authenticated;
 
+-- The creator and Exec can choose who else edits an event.
+create or replace function private.can_manage_event(p_event_id bigint)
+returns boolean
+language sql stable security definer
+set search_path = ''
+as $$
+  select exists (
+    select 1
+    from production_manager.event e
+    join production_manager.production_member m
+      on m.production_id = e.production_id
+     and m.user_id = (select private.current_user_id())
+     and not m.has_left
+    where e.id = p_event_id
+      and (
+        e.creator_id = m.user_id
+        or exists (
+          select 1
+          from production_manager."position" p
+          join production_manager.role r on r.id = p.role_id
+          join production_manager.department dep on dep.id = r.department_id
+          where p.user_id = m.user_id
+            and p.production_id = e.production_id
+            and dep.department_name = 'Exec'
+        )
+      )
+  )
+$$;
+
+revoke execute on function private.can_manage_event(bigint) from public;
+grant execute on function private.can_manage_event(bigint) to authenticated;
+
+-- They can also change or delete it, and so can anyone they share it with.
+create or replace function private.can_edit_event(p_event_id bigint)
+returns boolean
+language sql stable security definer
+set search_path = ''
+as $$
+  select private.can_manage_event(p_event_id) or exists (
+    select 1
+    from production_manager.event_user_share us
+    where us.event_id = p_event_id
+      and us.user_id = (select private.current_user_id())
+      and us.permission = 'edit'
+      and private.is_production_member(us.production_id)
+  )
+$$;
+
+revoke execute on function private.can_edit_event(bigint) from public;
+grant execute on function private.can_edit_event(bigint) to authenticated;
+
 -- 4. Policies: people, departments and roles ----------------------------------
 
 create policy "Members can read productions"
@@ -476,3 +542,62 @@ with check (private.can_edit_todo(todo_id) and private.can_view_document(linked_
 create policy "Delete document links from to-dos you can edit"
 on production_manager.todo_link_to_document for delete to authenticated
 using (private.can_edit_todo(todo_id));
+
+-- 8. Policies: events ---------------------------------------------------------
+
+create policy "Read events in your productions"
+on production_manager.event for select to authenticated
+using (private.is_production_member(production_id));
+
+-- The same people who can create documents: anyone with a role, except guests.
+create policy "Create events if you have a role"
+on production_manager.event for insert to authenticated
+with check (
+  creator_id = (select private.current_user_id())
+  and private.can_create_documents(production_id)
+);
+
+create policy "Edit events you can edit"
+on production_manager.event for update to authenticated
+using (private.can_edit_event(id))
+with check (private.can_edit_event(id));
+
+create policy "Delete events you can edit"
+on production_manager.event for delete to authenticated
+using (private.can_edit_event(id));
+
+create policy "Read departments of events"
+on production_manager.event_department for select to authenticated
+using (private.is_production_member(production_id));
+
+create policy "Edit departments of events you can edit"
+on production_manager.event_department for all to authenticated
+using (private.can_edit_event(event_id))
+with check (private.can_edit_event(event_id));
+
+create policy "Read people invited to events"
+on production_manager.event_user_assigned_to for select to authenticated
+using (private.is_production_member(production_id));
+
+create policy "Edit people invited to events you can edit"
+on production_manager.event_user_assigned_to for all to authenticated
+using (private.can_edit_event(event_id))
+with check (private.can_edit_event(event_id));
+
+create policy "Read departments invited to events"
+on production_manager.event_department_assigned_to for select to authenticated
+using (private.is_production_member(production_id));
+
+create policy "Edit departments invited to events you can edit"
+on production_manager.event_department_assigned_to for all to authenticated
+using (private.can_edit_event(event_id))
+with check (private.can_edit_event(event_id));
+
+create policy "Read who can edit events"
+on production_manager.event_user_share for select to authenticated
+using (private.is_production_member(production_id));
+
+create policy "Choose who can edit events you manage"
+on production_manager.event_user_share for all to authenticated
+using (private.can_manage_event(event_id))
+with check (private.can_manage_event(event_id));

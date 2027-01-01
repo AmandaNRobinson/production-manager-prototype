@@ -8,8 +8,10 @@ The app has no server of its own. Supabase is the backend: it hosts the database
 | `02_access.sql` | Decides who can see and change what (grants, helper functions and policies) |
 | `03_functions.sql` | Adds the functions the app calls, such as `create_document`, and the triggers |
 | `todo_functions.sql` | Adds the functions for to-dos, such as `create_todo` and `update_todo`, and their triggers |
+| `event_functions.sql` | Adds the functions for events: `create_event`, `update_event`, and the ones that say who can edit |
 | `seed.sql` | Adds the sample production, people and documents |
 | `seed_todos.sql` | Adds the sample to-dos. Run it after `seed.sql` |
+| `seed_events.sql` | Adds the sample events and the Cast department. Run it after `seed.sql` |
 | `04_demo.sql` | For the demo, and optional. Makes guests view-only and gives new accounts a role. Run it after `seed.sql` |
 | `updates/` | Changes for a database that was set up before the files above changed |
 | `reset_documents.sql` | For the demo. **Deletes every document in Antigone**, then adds the samples again |
@@ -18,7 +20,7 @@ The app has no server of its own. Supabase is the backend: it hosts the database
 
 ## Setting up a new project
 
-1. Run the first six files in that order in the Supabase SQL Editor.
+1. Run the first eight files in that order in the Supabase SQL Editor.
 2. In the **Data API** settings, add `production_manager` to **Exposed schemas**. Don't add `private`.
 3. Create a login for each person under **Authentication**, then link it:
 
@@ -30,7 +32,7 @@ The app has no server of its own. Supabase is the backend: it hosts the database
 
 4. Copy `.env.example` to `.env.local` and fill in the project's URL and publishable key.
 
-**Don't run files 01, 02 or `seed.sql` on a database that's already set up.** They'll stop with an "already exists" error. `03_functions.sql`, `todo_functions.sql`, `seed_todos.sql` and `check.sql` are safe to run again.
+**Don't run files 01, 02 or `seed.sql` on a database that's already set up.** They'll stop with an "already exists" error. `03_functions.sql`, `todo_functions.sql`, `event_functions.sql`, `seed_todos.sql`, `seed_events.sql` and `check.sql` are safe to run again.
 
 ## Updating an existing database
 
@@ -44,14 +46,16 @@ If your database is missing something that `check.sql` lists, look for it here.
 | `updates/document_primary_key.sql` | `production_id` is still part of the primary key of `document` (`document_id_production_id_key` is missing) |
 | `updates/todo_access.sql` | The to-do tables exist, but their policies don't (`private.can_edit_todo` is missing). Run `todo_functions.sql` after it |
 | `todo_functions.sql` | To-dos can't be edited yet (`production_manager.update_todo` is missing) |
+| `updates/todo_dates.sql` | The sample to-dos are due in an earlier month than the sample events, which start at the end of December 2026 |
+| `updates/event_access.sql` | The event tables exist, but their policies don't (`private.can_edit_event` is missing). Run `event_functions.sql` after it, then `seed_events.sql` if you want the samples |
 
-Update the database before you use the new version of the app, because documents won't load without the new columns.
+Update the database before you use the new version of the app, because it won't load without the new tables, columns and functions.
 
 ## Making changes
 
 Nothing here updates Supabase automatically. When you change the database, change the matching file too, then run `check.sql` to make sure they agree.
 
-The code that calls this backend is in `lib/`: `supabase.js` connects to it, and `documents.js`, `todos.js` and `people.js` send the requests. [The guide](../docs/supabase-guide.md) explains why the SQL works the way it does.
+The code that calls this backend is in `lib/`: `supabase.js` connects to it, and `documents.js`, `todos.js`, `events.js` and `people.js` send the requests. [The guide](../docs/supabase-guide.md) explains why the SQL works the way it does.
 
 ## When someone leaves
 

@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useMemo, useRef, useState } from "react";
 import PageShell from "@/components/PageShell";
 import PageHeader from "@/components/PageHeader";
@@ -8,8 +9,8 @@ import MeetingForm from "@/components/MeetingForm";
 import DayView from "@/components/DayView";
 import CheckboxFilter from "@/components/CheckboxFilter";
 import {
-  CAN_CHANGE_SCHEDULE,
-  CAN_SCHEDULE_MEETINGS,
+  canCreateEvents,
+  canScheduleMeetings,
   useAppState,
   useCurrentPerson,
   allEventTypes,
@@ -21,7 +22,8 @@ import {
   defaultTypeFilter,
   todoDepartments,
 } from "@/lib/state";
-import { toDateString, useToday } from "@/lib/today";
+import { timeRange, toDateString, useToday } from "@/lib/today";
+import { timeZoneName } from "@/lib/timeZone";
 import { useSessionState } from "@/lib/useSessionState";
 import styles from "./page.module.css";
 
@@ -64,6 +66,7 @@ export default function CalendarPage() {
     defaultTypeFilter(currentPerson, typeOptions)
   );
   const [form, setForm] = useState(null); // null | "event" | "meeting"
+  const [editingEvent, setEditingEvent] = useState(null);
   const [openDate, setOpenDate] = useState(null);
   const openedDay = useRef(null); // the day's button, to go back to after closing
 
@@ -73,7 +76,7 @@ export default function CalendarPage() {
   const eventsByDate = useMemo(() => {
     const map = new Map();
     for (const e of state.events) {
-      if (!eventTags(state, e).some((d) => departments.includes(d))) continue;
+      if (!eventTags(e).some((d) => departments.includes(d))) continue;
       if (!types.includes(e.type)) continue;
       if (!map.has(e.date)) map.set(e.date, []);
       map.get(e.date).push(e);
@@ -112,11 +115,19 @@ export default function CalendarPage() {
     setMonth(Number(date.slice(5, 7)) - 1);
   }
 
+  // Saving can move an event to another day, so follow it there.
+  function showEdited(date) {
+    showMonthOf(date);
+    setOpenDate(date);
+  }
+
   function closeDay() {
     setOpenDate(null);
     openedDay.current?.focus();
   }
 
+  const mayCreate = canCreateEvents(currentPerson);
+  const mayMeet = canScheduleMeetings(currentPerson);
   const formDate = shownMonth === today.slice(0, 7) ? today : `${shownMonth}-01`;
 
   const monthLabel = new Date(year, month, 1).toLocaleDateString("en-US", {
@@ -130,17 +141,17 @@ export default function CalendarPage() {
         title="Calendar"
         subtitle="Production events and to-do due dates, by month."
         action={
-          (CAN_SCHEDULE_MEETINGS || CAN_CHANGE_SCHEDULE) && (
+          (mayMeet || mayCreate) && (
             <div style={{ display: "flex", gap: 10 }}>
-              {CAN_SCHEDULE_MEETINGS && (
+              {mayMeet && (
                 <button
-                  className={`btn ${CAN_CHANGE_SCHEDULE ? "btn-secondary" : "btn-primary"}`}
+                  className={`btn ${mayCreate ? "btn-secondary" : "btn-primary"}`}
                   onClick={() => setForm("meeting")}
                 >
                   + Schedule meeting
                 </button>
               )}
-              {CAN_CHANGE_SCHEDULE && (
+              {mayCreate && (
                 <button className="btn btn-primary" onClick={() => setForm("event")}>
                   + Create event
                 </button>
@@ -214,7 +225,9 @@ export default function CalendarPage() {
                     key={e.id}
                     style={typePillStyle(e.type)}
                   >
-                    {e.title}
+                    {e.title}{" "}
+                    <span className={styles.chipDetail}>{timeRange(e.start, e.end)}</span>{" "}
+                    {e.location && <span className={styles.chipDetail}>{e.location}</span>}
                   </span>
                 ))}
                 {todos.map((t) => (
@@ -236,19 +249,33 @@ export default function CalendarPage() {
         <p className={styles.hint}>
           Dots are events and rings are to-dos. Choose a day to see its details.
         </p>
+        <p className={styles.zone}>
+          Times are in {timeZoneName(state.timeZone)}.{" "}
+          <Link href="/settings#time-zone">Change time zone</Link>
+        </p>
       </div>
 
-      {openDate && (
+      {openDate && !editingEvent && (
         <DayView
           date={openDate}
           isToday={openDate === today}
           events={eventsByDate.get(openDate) ?? []}
           todos={todosByDate.get(openDate) ?? []}
+          onEdit={setEditingEvent}
           onClose={closeDay}
         />
       )}
 
-      {form === "event" && <EventForm defaultDate={formDate} onClose={() => setForm(null)} />}
+      {editingEvent && (
+        <EventForm
+          editingEvent={editingEvent}
+          onSaved={showEdited}
+          onClose={() => setEditingEvent(null)}
+        />
+      )}
+      {form === "event" && (
+        <EventForm defaultDate={formDate} onSaved={showMonthOf} onClose={() => setForm(null)} />
+      )}
       {form === "meeting" && (
         <MeetingForm
           defaultDate={formDate}

@@ -46,6 +46,27 @@
   flex: 1;
 }
 
+.more {
+  margin-bottom: 12px;
+}
+
+.more summary {
+  cursor: pointer;
+  font-size: 14px;
+  font-weight: 600;
+  margin-bottom: 10px;
+}
+
+.hint {
+  margin: 0;
+  font-size: 13px;
+  color: var(--ink-soft);
+}
+
+.zone {
+  margin-bottom: 12px;
+}
+
 .warning {
   background: var(--warning-bg);
   border: 1.5px solid var(--warning-border);

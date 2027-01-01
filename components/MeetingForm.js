@@ -4,23 +4,26 @@ import Link from "next/link";
 import { useState } from "react";
 import {
   activePeople,
+  eventLocations,
   findOverlappingEvent,
   personName,
-  spaceName,
   useAppState,
   useCurrentPerson,
 } from "@/lib/state";
 import { getToday, shortDate, timeRange } from "@/lib/today";
 import { useSessionState } from "@/lib/useSessionState";
+import { isBadEnd, timeZoneName } from "@/lib/timeZone";
+import { useSaveEvent } from "@/lib/useEvents";
 import Select from "./Select";
 import styles from "./EventForm.module.css";
 
 // Schedules a meeting between the current person and someone else. It's an event
-// with `personIds` instead of a department. `onScheduled` gets the new event. Without
-// it, the confirmation links to the calendar.
+// that they're both invited to, under both of their departments. `onScheduled` gets
+// its details. Without it, the confirmation links to the calendar.
 export default function MeetingForm({ defaultPersonId, defaultDate, onScheduled, onClose }) {
-  const { state, dispatch } = useAppState();
+  const { state } = useAppState();
   const currentPerson = useCurrentPerson();
+  const { saveEvent, isSaving, saveError } = useSaveEvent();
   const [, setCalendarYear] = useSessionState("calendar:year");
   const [, setCalendarMonth] = useSessionState("calendar:month");
 
@@ -29,8 +32,9 @@ export default function MeetingForm({ defaultPersonId, defaultDate, onScheduled,
   const [date, setDate] = useState(() => defaultDate || getToday());
   const [start, setStart] = useState("10:00");
   const [end, setEnd] = useState("11:00");
-  const [spaceId, setSpaceId] = useState(state.spaces[0]?.id ?? "");
-  const [error, setError] = useState("");
+  const locations = eventLocations(state);
+  const [location, setLocation] = useState(locations[0]);
+  const [formError, setFormError] = useState("");
   const [conflict, setConflict] = useState(null);
   const [scheduled, setScheduled] = useState(null);
 
@@ -46,27 +50,28 @@ export default function MeetingForm({ defaultPersonId, defaultDate, onScheduled,
   function change(setter) {
     return (value) => {
       setter(value);
-      setError("");
+      setFormError("");
       setConflict(null);
     };
   }
 
-  function schedule(ignoreConflict) {
-    if (!personId) return setError("Choose who to meet with.");
-    if (end <= start) return setError("The end time has to be after the start time.");
+  async function schedule(ignoreConflict) {
+    if (!personId) return setFormError("Choose who to meet with.");
+    if (isBadEnd(start, end)) return setFormError("The end time has to be after the start time.");
+    const person = state.people.find((p) => p.id === personId);
     const event = {
-      id: `e-${Date.now()}`,
       title: title.trim() || defaultTitle,
       type: "Meeting",
       personIds: [currentPerson.id, personId],
+      departments: [...new Set([...currentPerson.departments, ...person.departments])],
       date,
       start,
       end,
-      spaceId,
+      location,
     };
     const overlap = !ignoreConflict && findOverlappingEvent(state, event);
     if (overlap) return setConflict(overlap);
-    dispatch({ type: "ADD_EVENT", event });
+    if (!(await saveEvent(undefined, event))) return; // keep the form open
     setScheduled(event);
     onScheduled?.(event);
   }
@@ -97,11 +102,13 @@ export default function MeetingForm({ defaultPersonId, defaultDate, onScheduled,
             <strong>{scheduled.title}</strong>
             <br />
             {shortDate(scheduled.date)}, {timeRange(scheduled.start, scheduled.end)} ·{" "}
-            {spaceName(state, scheduled.spaceId)}
+            {scheduled.location}
+            <br />
+            {timeZoneName(state.timeZone)}
           </p>
           <p className={styles.note}>
-            This is a prototype: the meeting disappears when you reload, and{" "}
-            {personName(state, personId)} isn&rsquo;t notified.
+            Everyone in the production can see it on the calendar. {personName(state, personId)}{" "}
+            isn&rsquo;t notified, so let them know.
           </p>
           <div className={styles.actions}>
             {!onScheduled && (
@@ -118,8 +125,10 @@ export default function MeetingForm({ defaultPersonId, defaultDate, onScheduled,
     );
   }
 
+  const error = formError || saveError;
+
   return (
-    <div className={styles.backdrop} onClick={onClose}>
+    <div className={styles.backdrop} onClick={isSaving ? undefined : onClose}>
       <form className={styles.panel} onClick={(e) => e.stopPropagation()} onSubmit={handleSubmit}>
         <h2>Schedule meeting</h2>
 
@@ -132,7 +141,7 @@ export default function MeetingForm({ defaultPersonId, defaultDate, onScheduled,
           <div className={styles.warning} role="alert">
             This overlaps <strong>{conflict.title}</strong> (
             {timeRange(conflict.start, conflict.end)}) already booked in{" "}
-            {spaceName(state, conflict.spaceId)}.
+            {conflict.location}.
           </div>
         )}
 
@@ -190,22 +199,27 @@ export default function MeetingForm({ defaultPersonId, defaultDate, onScheduled,
           </div>
         </div>
 
+        <p className={`${styles.hint} ${styles.zone}`}>
+          Times are in {timeZoneName(state.timeZone)}.
+          {end && end < start && " This ends the next day."}
+        </p>
+
         <div className={styles.field}>
-          <label htmlFor="meeting-space">Space</label>
+          <label htmlFor="meeting-location">Location</label>
           <Select
-            id="meeting-space"
-            value={spaceId}
-            options={state.spaces.map((s) => ({ value: s.id, label: s.name }))}
-            onChange={change(setSpaceId)}
+            id="meeting-location"
+            value={location}
+            options={locations}
+            onChange={change(setLocation)}
           />
         </div>
 
         <div className={styles.actions}>
-          <button type="button" className="btn btn-secondary" onClick={onClose}>
+          <button type="button" className="btn btn-secondary" onClick={onClose} disabled={isSaving}>
             Cancel
           </button>
-          <button type="submit" className="btn btn-primary">
-            {conflict ? "Schedule anyway" : "Schedule meeting"}
+          <button type="submit" className="btn btn-primary" disabled={isSaving}>
+            {isSaving ? "Saving…" : conflict ? "Schedule anyway" : "Schedule meeting"}
           </button>
         </div>
       </form>

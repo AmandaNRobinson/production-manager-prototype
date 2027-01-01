@@ -4,7 +4,7 @@ import { useState } from "react";
 import PageShell from "@/components/PageShell";
 import PageHeader from "@/components/PageHeader";
 import MeetingForm from "@/components/MeetingForm";
-import { activePeople, CAN_SCHEDULE_MEETINGS, useAppState, useCurrentPerson } from "@/lib/state";
+import { activePeople, canScheduleMeetings, useAppState, useCurrentPerson } from "@/lib/state";
 import styles from "./page.module.css";
 
 export default function TeamPage() {
@@ -35,7 +35,7 @@ export default function TeamPage() {
                   </div>
                 ))}
               </div>
-              {CAN_SCHEDULE_MEETINGS && p.id !== currentPerson.id && (
+              {canScheduleMeetings(currentPerson) && p.id !== currentPerson.id && (
                 <div>
                   <button className="btn btn-secondary" onClick={() => setMeetingWith(p.id)}>
                     Schedule meeting

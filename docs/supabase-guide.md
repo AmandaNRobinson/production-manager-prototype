@@ -527,7 +527,7 @@ The main job is turning cells into entries. A cell only knows its `column_id`, s
 
 ## 8. Saving changes
 
-> **Done in the app.** Every document change now saves. Your database needs `can_edit_document`, the write policies and grants, and the three functions in this section: `create_document`, `save_document` and `can_edit`. To-dos follow the same patterns: see `supabase/todo_functions.sql`, `lib/todos.js` and `lib/useTodos.js`. Use the examples as patterns for events, which are still only in memory.
+> **Done in the app.** Every document change now saves. Your database needs `can_edit_document`, the write policies and grants, and the three functions in this section: `create_document`, `save_document` and `can_edit`. To-dos and events follow the same patterns: see `supabase/todo_functions.sql`, `lib/todos.js` and `lib/useTodos.js`, or `supabase/event_functions.sql`, `lib/events.js` and `lib/useEvents.js`.
 
 These are the document actions in the `lib/state.js` reducer and the tables they affect:
 
@@ -1455,7 +1455,7 @@ Test in the running app, not the SQL Editor, which skips your access rules. Ever
 - [ ] Signed out, no page shows any data.
 - [ ] Mrs. Peacock, Mrs. White and Miss Scarlet each see exactly what the table in section 9 says, including when they open a private document's address directly.
 - [ ] Someone with view-only access to a document can't change anything in it. They can still make their own documents, because that depends on their role.
-- [ ] Every save survives a reload, and a failed save shows an error. (Events aren't saved, so `CAN_CHANGE_SCHEDULE` in `lib/state.js` hides the button for creating them. Keep it `false` until they're in Supabase. Meetings are the exception: `CAN_SCHEDULE_MEETINGS` shows their buttons, though they aren't saved either.)
+- [ ] Every save survives a reload, and a failed save shows an error. (Events and meetings are saved too. To hide their buttons, set `CAN_CHANGE_SCHEDULE` and `CAN_SCHEDULE_MEETINGS` in `lib/state.js` to `false`.)
 - [ ] After logging out and in as someone else, nothing from the first person remains.
 - [ ] Every table has RLS on (the query in section 2).
 - [ ] Every `security definer` function checks who is calling, and `public` can't run any function it shouldn't.

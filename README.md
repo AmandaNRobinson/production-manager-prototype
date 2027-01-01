@@ -9,7 +9,8 @@ Everyone works from the same information, but pages open on what matters to each
 ## Features
 
 - **Overview:** a countdown to opening night, your to-dos, production documents, and events for the next seven days.
-- **Calendar:** events and to-do due dates by month, with checkbox filters for departments and event types. Click a day to see its details, including full event times. You can also schedule a meeting with someone, here or from Team & roles.
+- **Calendar:** events and to-do due dates by month, with checkbox filters for departments and event types. Click a day to see its details, including full event times. Create events here, and edit or delete the ones you created, were given edit access to, or any if you're in Exec. You can also schedule a meeting with someone, here or from Team & roles.
+- **Time zone:** events start out in the production's time zone, US Eastern. Choose another in My settings, or match your device.
 - **To-do list:** tasks grouped by who assigned them, with due dates, priorities, and departments. A to-do can be for several people or a whole department.
 - **Documents:** piece lists, build lists, and notes, as tables you can shape to fit.
   - Columns can hold text, numbers, dates, dropdowns, checkboxes, or people.
@@ -22,13 +23,12 @@ Each page remembers its filters and sorting until you log out or close the tab.
 
 ## Current status
 
-This is a working prototype. Logins, people, roles, documents, and to-dos are stored in a database. These parts aren't finished:
+This is a working prototype. Logins, people, roles, documents, to-dos, and events are stored in a database. These parts aren't finished:
 
-- **Events are samples.** They aren't saved to the database yet, so the button for creating them is hidden. To try it, set `CAN_CHANGE_SCHEDULE` to `true` in `lib/state.js`. Changes are lost when you reload the page.
-- **Meetings aren't saved either.** You can schedule one, but it's lost when you reload, and the other person doesn't see it or get notified. To hide the buttons, set `CAN_SCHEDULE_MEETINGS` to `false` in `lib/state.js`.
+- **Nobody is notified.** Inviting someone to an event or scheduling a meeting with them saves it to the calendar, but they have to look there to find out.
 - **Changes don't appear live.** You need to reload to see what someone else changed.
 - **The notification bell doesn't do anything yet.**
-- **There's one production.** The app is set up for a sample production of *Antigone*, with a sample schedule built around the current month. Its first week can start at the end of the month before.
+- **There's one production.** The app is set up for a sample production of *Antigone*, with a sample schedule that runs from December 29, 2026 to January 25, 2027. To move it, change the strike date in `supabase/seed_events.sql` and `supabase/seed_todos.sql` before you run them.
 - **The demo is invite-only.** Accounts are created by hand in Supabase. Guest visits and a sign-up form are built but hidden. [Section 12 of the Supabase guide](docs/supabase-guide.md#12-opening-a-public-demo) explains how to open them, using `IS_DEMO_PUBLIC` in `lib/state.js`.
 
 ## Getting started
@@ -67,7 +67,7 @@ The app is built with [Next.js](https://nextjs.org) (App Router) and React, in p
 |---|---|
 | `app/` | The pages, one folder each, plus global styles and fonts |
 | `components/` | The sidebar, forms, login, and other shared pieces |
-| `lib/` | Shared state, sample events, and the code that loads and saves data |
+| `lib/` | Shared state, and the code that loads and saves data |
 | `supabase/` | SQL for the tables, access rules, functions, and sample data |
 | `docs/` | Guides and project history |
 

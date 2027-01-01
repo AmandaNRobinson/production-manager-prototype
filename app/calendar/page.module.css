@@ -10,6 +10,18 @@
   display: none; /* only in the compact layout */
 }
 
+.zone {
+  margin: 12px 0 0;
+  font-size: 13px;
+  color: var(--ink-soft);
+}
+
+.zone a {
+  color: var(--primary);
+  font-weight: 600;
+  text-decoration: underline;
+}
+
 .calHead {
   display: flex;
   align-items: center;
@@ -106,6 +118,13 @@
   margin-bottom: 4px;
   font-weight: 600;
   overflow-wrap: anywhere; /* so long words never stick out */
+}
+
+/* An event's times and location, below the title. They have no font size of their
+   own, so they hide along with the title when the chip becomes a dot. */
+.chipDetail {
+  display: block;
+  font-weight: 500;
 }
 
 .more {

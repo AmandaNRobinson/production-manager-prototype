@@ -286,3 +286,81 @@ create table production_manager.todo_link_to_document (
   constraint todo_link_to_document_document_fkey foreign key (linked_document_id)
     references production_manager.document (id) on delete cascade
 );
+
+-- Events ----------------------------------------------------------------------
+
+create table production_manager.event (
+  id bigint generated always as identity primary key,
+  production_id bigint not null,
+  creator_id bigint not null,
+  title text not null,
+  start_time timestamptz not null,
+  end_time timestamptz,
+  location text,
+  event_type text,
+  -- Lets the tables below point to both columns, as document does.
+  constraint event_id_production_id_key unique (id, production_id),
+  constraint event_production_fkey foreign key (production_id)
+    references production_manager.production (id) on delete cascade,
+  -- No "on delete", so nobody can be deleted while they have events they created.
+  constraint event_creator_fkey foreign key (creator_id, production_id)
+    references production_manager.production_member (user_id, production_id)
+);
+
+-- The departments an event belongs to. None means the full production.
+create table production_manager.event_department (
+  event_id bigint not null,
+  department_id bigint not null,
+  production_id bigint not null,
+  primary key (event_id, department_id),
+  constraint event_department_event_fkey foreign key (event_id, production_id)
+    references production_manager.event (id, production_id) on delete cascade,
+  constraint event_department_department_fkey foreign key (production_id, department_id)
+    references production_manager.production_department (production_id, department_id) on delete cascade
+);
+
+-- The people invited to an event.
+create table production_manager.event_user_assigned_to (
+  event_id bigint not null,
+  user_id bigint not null,
+  production_id bigint not null,
+  date_assigned timestamptz not null default now(),
+  primary key (event_id, user_id),
+  constraint event_user_assigned_to_event_fkey foreign key (event_id, production_id)
+    references production_manager.event (id, production_id) on delete cascade,
+  constraint event_user_assigned_to_member_fkey foreign key (user_id, production_id)
+    references production_manager.production_member (user_id, production_id) on delete cascade
+);
+
+-- Only for inviting whole departments.
+create table production_manager.event_department_assigned_to (
+  event_id bigint not null,
+  department_id bigint not null,
+  production_id bigint not null,
+  -- The lowest rank it's for. Blank means the whole department.
+  rank_id bigint,
+  date_assigned timestamptz not null default now(),
+  primary key (event_id, department_id),
+  constraint event_department_assigned_to_event_fkey foreign key (event_id, production_id)
+    references production_manager.event (id, production_id) on delete cascade,
+  constraint event_department_assigned_to_department_fkey foreign key (production_id, department_id)
+    references production_manager.production_department (production_id, department_id) on delete cascade,
+  constraint event_department_assigned_to_rank_fkey foreign key (rank_id)
+    references production_manager.rank (id) on delete cascade
+);
+
+-- Who can edit an event besides its creator and Exec. Being invited to one
+-- doesn't let someone edit it. Everyone can see every event, so "view" adds
+-- nothing yet.
+create table production_manager.event_user_share (
+  production_id bigint not null,
+  event_id bigint not null,
+  user_id bigint not null,
+  permission text not null default 'view' constraint event_user_share_permission_check
+    check (permission in ('view', 'edit')),
+  primary key (production_id, event_id, user_id),
+  constraint event_user_share_event_fkey foreign key (event_id, production_id)
+    references production_manager.event (id, production_id) on delete cascade,
+  constraint event_user_share_member_fkey foreign key (user_id, production_id)
+    references production_manager.production_member (user_id, production_id) on delete cascade
+);

@@ -2,11 +2,11 @@
 -- seed.sql and todo_functions.sql. It works on a database that's already set up,
 -- and running it twice is safe: it skips any title Antigone already has.
 --
--- Due dates are counted from strike, the last Monday of the month you run this
--- in: 0 is strike, and -4 is the Thursday before. They don't move after that.
+-- Due dates are counted from strike, the date below: 0 is strike, and -4 is
+-- opening night. It's the same date as in seed_events.sql, so change both together.
 
 with sample (title, assignee, due_day, priority, creator) as (values
-  ('Post cast list',              'scarlet', -25, 'High',   'scarlet'),
+  ('Post cast list',              'scarlet', -24, 'High',   'scarlet'),
   ('Order lumber',                'mustard', -23, 'Medium', 'green'),
   ('Post rehearsal schedule',     'scarlet', -20, 'High',   'scarlet'),
   ('Submit set drawings',         'mustard', -18, 'High',   'green'),
@@ -47,11 +47,8 @@ person as (
     limit 1
   ) held on true
 ),
-month_end as (
-  select (date_trunc('month', current_date) + interval '1 month - 1 day')::date as last_day
-),
 strike as (
-  select last_day - (extract(isodow from last_day)::int - 1) as strike_date from month_end
+  select date '2027-01-25' as strike_date
 ),
 new_todo as (
   insert into production_manager.todo

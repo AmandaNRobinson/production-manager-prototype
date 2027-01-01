@@ -11,27 +11,28 @@ import StatusBanner from "@/components/StatusBanner";
 import { TodoStatusButton } from "@/components/TodoStatus";
 import { IconDocument, IconLock } from "@/components/icons";
 import {
-  CAN_CHANGE_SCHEDULE,
   byDueDate,
   IS_DEMO_PUBLIC,
   useAppState,
   useCurrentPerson,
   canCreateDocuments,
+  canCreateEvents,
   canCreateTodos,
   eventDepartments,
   inDepartment,
   allEventTypes,
-  spaceName,
   departmentPillStyle,
   typePillStyle,
   personName,
   privateDocAudience,
   isAssignedTo,
   eventTags,
+  openingNight,
   todoDepartments,
   todoTags,
 } from "@/lib/state";
 import { dueDateLabel, timeRange, toDateString, useToday } from "@/lib/today";
+import { timeZoneName } from "@/lib/timeZone";
 import { useSessionState } from "@/lib/useSessionState";
 import { useChangeTodo } from "@/lib/useTodos";
 import styles from "./page.module.css";
@@ -75,10 +76,11 @@ export default function OverviewPage() {
     setCalendarMonth(Number(date.slice(5, 7)) - 1);
   }
 
-  const openingNight = new Date(`${state.openingNight}T00:00:00`);
-  const openingLabel = openingNight.toLocaleDateString("en-US", { month: "long", day: "numeric" });
+  const openingDate = openingNight(state); // undefined if no performance is scheduled
+  const opening = new Date(`${openingDate}T00:00:00`);
+  const openingLabel = opening.toLocaleDateString("en-US", { month: "long", day: "numeric" });
   const daysToOpening = Math.round(
-    (openingNight - new Date(`${today}T00:00:00`)) / 86400000
+    (opening - new Date(`${today}T00:00:00`)) / 86400000
   );
 
   const documents = useMemo(
@@ -104,7 +106,7 @@ export default function OverviewPage() {
     const windowEnd = toDateString(oneWeekOut);
     const filtered = state.events
       .filter((e) => e.date >= today && e.date <= windowEnd)
-      .filter((e) => department === "All departments" || eventTags(state, e).includes(department))
+      .filter((e) => department === "All departments" || eventTags(e).includes(department))
       .filter((e) => type === "All types" || e.type === type)
       .sort((a, b) => (a.date + a.start).localeCompare(b.date + b.start));
     const groups = new Map();
@@ -121,7 +123,7 @@ export default function OverviewPage() {
         title={`Good afternoon, ${currentPerson.name}.`}
         subtitle="Production documents, your to-dos, and events for the next 7 days."
         action={
-          CAN_CHANGE_SCHEDULE && (
+          canCreateEvents(currentPerson) && (
             <Link href="/calendar" className="btn btn-primary">
               + Create event
             </Link>
@@ -131,20 +133,22 @@ export default function OverviewPage() {
 
       {IS_DEMO_PUBLIC && currentPerson.isGuest && <GuestBanner />}
 
-      <StatusBanner
-        message={
-          daysToOpening >= 0 ? (
-            <>
-              <strong>We&rsquo;re in rehearsal.</strong> Opening night is {openingLabel}.
-            </>
-          ) : (
-            <>
-              <strong>The show has opened.</strong> Opening night was {openingLabel}.
-            </>
-          )
-        }
-        countdown={countdownLabel(daysToOpening)}
-      />
+      {openingDate && (
+        <StatusBanner
+          message={
+            daysToOpening >= 0 ? (
+              <>
+                <strong>We&rsquo;re in rehearsal.</strong> Opening night is {openingLabel}.
+              </>
+            ) : (
+              <>
+                <strong>The show has opened.</strong> Opening night was {openingLabel}.
+              </>
+            )
+          }
+          countdown={countdownLabel(daysToOpening)}
+        />
+      )}
 
       <div className={styles.grid}>
         <div className={`card ${styles.linkedCard}`}>
@@ -286,6 +290,9 @@ export default function OverviewPage() {
             </Link>
           </div>
         </div>
+        {eventsByDay.length > 0 && (
+          <p className={styles.docMeta}>Times are in {timeZoneName(state.timeZone)}.</p>
+        )}
         {eventsByDay.length === 0 && (
           <p className={styles.docMeta}>No events in the next 7 days.</p>
         )}
@@ -314,7 +321,7 @@ export default function OverviewPage() {
                   <div className={styles.eventMeta}>
                     {timeRange(e.start, e.end)}
                   </div>
-                  <div className={styles.eventMeta}>{spaceName(state, e.spaceId)}</div>
+                  <div className={styles.eventMeta}>{e.location}</div>
                 </div>
               ))}
             </Link>

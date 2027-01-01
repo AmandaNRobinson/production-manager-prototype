@@ -54,6 +54,35 @@
   padding: 12px 16px;
 }
 
+.itemActions {
+  float: right;
+  display: flex;
+  gap: 6px;
+  margin-left: 10px;
+}
+
+.iconBtn {
+  width: 30px;
+  height: 30px;
+  border-radius: var(--radius-sm);
+  border: 1.5px solid var(--border-control);
+  background: var(--surface);
+  color: var(--ink-soft);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.iconBtn:disabled {
+  opacity: 0.5;
+}
+
+.iconBtn:enabled:hover {
+  border-color: var(--primary);
+  color: var(--primary);
+}
+
 .todo {
   background: var(--surface-sunken);
   border-left-color: var(--border-control);

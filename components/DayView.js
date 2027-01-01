@@ -3,26 +3,30 @@
 import { useEffect } from "react";
 import {
   assigneeNames,
-  eventPeople,
+  CAN_CHANGE_SCHEDULE,
   eventTags,
+  inviteeNames,
   priorityPillStyle,
-  spaceName,
   todoTags,
   typePillStyle,
   useAppState,
   useCurrentPerson,
 } from "@/lib/state";
 import { timeRange } from "@/lib/today";
+import { useDeleteEvent } from "@/lib/useEvents";
 import DepartmentPill from "./DepartmentPill";
+import { IconPencil, IconTrash } from "./icons";
 import { TodoStatusPill } from "./TodoStatus";
 import modal from "./EventForm.module.css";
 import styles from "./DayView.module.css";
 
 // A pop-up with the details of one day on the calendar. `events` and `todos`
 // are the ones the calendar shows that day, so its filters apply here too.
-export default function DayView({ date, isToday, events, todos, onClose }) {
+// `onEdit` gets the event to change.
+export default function DayView({ date, isToday, events, todos, onEdit, onClose }) {
   const { state } = useAppState();
   const currentPerson = useCurrentPerson();
+  const { deleteEvent, isDeleting, deleteError } = useDeleteEvent();
 
   useEffect(() => {
     function handleKeyDown(e) {
@@ -52,6 +56,12 @@ export default function DayView({ date, isToday, events, todos, onClose }) {
           {isToday && <span className={styles.todayBadge}>Today</span>}
         </div>
 
+        {deleteError && (
+          <p className="error-message" role="alert">
+            {deleteError}
+          </p>
+        )}
+
         {events.length === 0 && todos.length === 0 && (
           <p className={styles.empty}>No events or to-dos match your filters.</p>
         )}
@@ -68,11 +78,33 @@ export default function DayView({ date, isToday, events, todos, onClose }) {
                     key={e.id}
                     style={{ background, borderLeftColor: color }}
                   >
+                    {CAN_CHANGE_SCHEDULE && e.canEdit && (
+                      <div className={styles.itemActions}>
+                        <button
+                          type="button"
+                          className={styles.iconBtn}
+                          onClick={() => onEdit(e)}
+                          disabled={isDeleting(e.id)}
+                          aria-label={`Edit ${e.title}`}
+                        >
+                          <IconPencil width={15} height={15} />
+                        </button>
+                        <button
+                          type="button"
+                          className={styles.iconBtn}
+                          onClick={() => deleteEvent(e)}
+                          disabled={isDeleting(e.id)}
+                          aria-label={`Delete ${e.title}`}
+                        >
+                          <IconTrash width={15} height={15} />
+                        </button>
+                      </div>
+                    )}
                     <div className={styles.time}>{timeRange(e.start, e.end)}</div>
                     <div className={styles.title}>{e.title}</div>
-                    <div className={styles.detail}>{spaceName(state, e.spaceId)}</div>
-                    {e.personIds && (
-                      <div className={styles.detail}>{eventPeople(state, e)}</div>
+                    {e.location && <div className={styles.detail}>{e.location}</div>}
+                    {inviteeNames(state, e) && (
+                      <div className={styles.detail}>Invited: {inviteeNames(state, e)}</div>
                     )}
                     <div className={styles.pills}>
                       <span
@@ -81,7 +113,7 @@ export default function DayView({ date, isToday, events, todos, onClose }) {
                       >
                         {e.type}
                       </span>
-                      {eventTags(state, e).map((d) => (
+                      {eventTags(e).map((d) => (
                         <DepartmentPill key={d} department={d} />
                       ))}
                     </div>
