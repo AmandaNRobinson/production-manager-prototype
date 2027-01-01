@@ -364,3 +364,17 @@ create table production_manager.event_user_share (
   constraint event_user_share_member_fkey foreign key (user_id, production_id)
     references production_manager.production_member (user_id, production_id) on delete cascade
 );
+
+-- Preferences ---------------------------------------------------------------
+
+-- What someone chose in My settings, and how they left each page's filters and
+-- sorting. One row per choice, so two open tabs don't overwrite each other.
+create table production_manager.user_preference (
+  user_id bigint not null,
+  -- Such as "theme", or "view:1:borrowing:status" for a page in production 1.
+  name text not null,
+  value jsonb not null,
+  primary key (user_id, name),
+  constraint user_preference_user_fkey foreign key (user_id)
+    references production_manager."user" (id) on delete cascade
+);

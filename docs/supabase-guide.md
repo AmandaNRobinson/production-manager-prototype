@@ -1424,6 +1424,20 @@ Changing an original doesn't mark the documents that link to it as edited. Delet
 
 `timeAgo` in `lib/state.js` turns the time into text such as "2 hours ago".
 
+### Saved preferences
+
+The theme, the time zone, and every page's filters and sorting are saved in `user_preference`, so they follow a person to any device.
+
+- **Each choice has its own row,** such as `theme` or `view:1:borrowing:status`. With one row per person instead, two open tabs would overwrite each other's changes.
+- **The number in a name is the production.** Filters belong to one, because each production has its own departments and documents. Settings don't.
+- **`value` is `jsonb`,** because some choices are text and others are lists.
+- **Only the person can see theirs.** One policy covers reading and changing. Guests can't save any, so theirs last until they close the tab.
+- **The calendar saves what's unchecked.** If it saved what's checked, a department added later would be hidden from everyone who had changed that filter.
+
+To remember something new on a page, use `usePreference` from `lib/usePreference.js` in place of `useState`, and give it a name no other choice has. You don't need to change the database. Use `useSessionState` for things that should start fresh at each login, such as the month the calendar shows.
+
+**Where:** Run `supabase/updates/user_preferences.sql` once. New projects only need the numbered files.
+
 ---
 
 ## 12. Opening a public demo

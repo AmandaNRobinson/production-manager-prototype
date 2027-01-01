@@ -14,17 +14,21 @@ import {
   zoneFor,
 } from "@/lib/timeZone";
 import { useLogOut } from "@/lib/useLogOut";
+import { usePreferences } from "@/lib/usePreference";
 import styles from "./page.module.css";
 
 export default function SettingsPage() {
   const currentPerson = useCurrentPerson();
   const { dispatch } = useAppState();
   const logOut = useLogOut();
+  const { setPreference, resetViews } = usePreferences();
+  const [resetStatus, setResetStatus] = useState(""); // "" | "resetting" | "done" | "failed"
   const [theme, setTheme] = useState(readTheme);
 
   function handleTheme(choice) {
     setTheme(choice);
     chooseTheme(choice);
+    setPreference("theme", choice);
   }
 
   const [timeZone, setTimeZone] = useState(readTimeZoneChoice);
@@ -32,8 +36,28 @@ export default function SettingsPage() {
   function handleTimeZone(choice) {
     setTimeZone(choice);
     saveTimeZoneChoice(choice);
+    setPreference("timeZone", choice);
     dispatch({ type: "SET_TIME_ZONE", timeZone: zoneFor(choice) });
   }
+
+  async function handleReset() {
+    const question =
+      "Reset the filters and sorting on every page and document? You can't undo this.";
+    if (!window.confirm(question)) return;
+    setResetStatus("resetting");
+    try {
+      await resetViews();
+      setResetStatus("done");
+    } catch (error) {
+      console.error("Couldn't reset the filters and sorting:", error.message);
+      setResetStatus("failed");
+    }
+  }
+
+  // Guests can't save to the database, so their settings stay in the browser.
+  const whereSaved = currentPerson.isGuest
+    ? "This is remembered in this browser only."
+    : "This is saved to your account, so it's the same wherever you log in.";
 
   return (
     <PageShell page="My settings">
@@ -82,7 +106,7 @@ export default function SettingsPage() {
           ))}
         </div>
 
-        <p className={styles.note}>This is remembered in this browser only.</p>
+        <p className={styles.note}>{whereSaved}</p>
       </div>
 
       <div className={`card ${styles.appearance}`} id="time-zone">
@@ -96,8 +120,28 @@ export default function SettingsPage() {
         />
 
         <p className={styles.note}>
-          Events are shown in this time zone, and new ones are created in it. This is remembered in
-          this browser only.
+          Events are shown in this time zone, and new ones are created in it. {whereSaved}
+        </p>
+      </div>
+
+      <div className={`card ${styles.appearance}`}>
+        <h2 style={{ fontSize: 17, marginBottom: 16 }}>Filters and sorting</h2>
+
+        <button
+          type="button"
+          className="btn btn-secondary"
+          onClick={handleReset}
+          disabled={resetStatus === "resetting"}
+        >
+          Reset filters and sorting
+        </button>
+
+        <p className={styles.note} role="status">
+          {resetStatus === "done" && "Done. Every page and document is back to how it started."}
+          {resetStatus === "failed" &&
+            "They weren't reset. Check your connection and try again."}
+          {(resetStatus === "" || resetStatus === "resetting") &&
+            "Each page and document remembers how you left it. This puts them all back to how they started."}
         </p>
       </div>
 

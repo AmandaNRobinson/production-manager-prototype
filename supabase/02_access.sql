@@ -61,6 +61,9 @@ grant update (rank_id)
 grant update (permission)
   on production_manager.event_user_share to authenticated;
 
+-- Preferences. The policy limits people to their own.
+grant insert, update, delete on production_manager.user_preference to authenticated;
+
 -- 3. Helper functions ---------------------------------------------------------
 -- The policies use these. They're in "private", which the API doesn't expose.
 -- "security definer" lets them look things up that the person can't see.
@@ -601,3 +604,11 @@ create policy "Choose who can edit events you manage"
 on production_manager.event_user_share for all to authenticated
 using (private.can_manage_event(event_id))
 with check (private.can_manage_event(event_id));
+
+-- 9. Policies: preferences ----------------------------------------------------
+-- Only your own. Nobody else can see them, not even Exec.
+
+create policy "Manage your own preferences"
+on production_manager.user_preference for all to authenticated
+using (user_id = (select private.current_user_id()))
+with check (user_id = (select private.current_user_id()));

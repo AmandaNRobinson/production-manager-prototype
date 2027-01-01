@@ -33,6 +33,7 @@ import {
 } from "@/lib/state";
 import { dueDateLabel, timeRange, toDateString, useToday } from "@/lib/today";
 import { timeZoneName } from "@/lib/timeZone";
+import { usePreference } from "@/lib/usePreference";
 import { useSessionState } from "@/lib/useSessionState";
 import { useChangeTodo } from "@/lib/useTodos";
 import styles from "./page.module.css";
@@ -61,12 +62,12 @@ export default function OverviewPage() {
   const today = useToday();
   const { changeStatus, isChanging, todoError } = useChangeTodo();
   const departmentOptions = ["All departments", ...eventDepartments(state)];
-  const [department, setDepartment] = useSessionState(
+  const [department, setDepartment] = usePreference(
     "overview:department",
     "All departments",
     departmentOptions
   );
-  const [type, setType] = useSessionState("overview:type", "All types", allEventTypes(state));
+  const [type, setType] = usePreference("overview:type", "All types", allEventTypes(state));
 
   // The calendar remembers the last month it showed, so switch it to this date's.
   const [, setCalendarYear] = useSessionState("calendar:year");

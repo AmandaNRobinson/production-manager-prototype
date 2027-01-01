@@ -15,7 +15,7 @@ import {
   STATUS_OPTIONS,
 } from "@/lib/state";
 import { useSaveCell } from "@/lib/useSaveCell";
-import { useSessionState } from "@/lib/useSessionState";
+import { usePreference } from "@/lib/usePreference";
 import styles from "./page.module.css";
 
 const SORT_OPTIONS = [
@@ -63,19 +63,19 @@ export default function BorrowingPage() {
   const { state } = useAppState();
   const { saveCell, isSaving, saveError } = useSaveCell();
   const departmentOptions = ["All departments", ...documentDepartments(state)];
-  const [department, setDepartment] = useSessionState(
+  const [department, setDepartment] = usePreference(
     "borrowing:department",
     "All departments",
     departmentOptions
   );
-  const [source, setSource] = useSessionState(
+  const [source, setSource] = usePreference(
     "borrowing:source",
     "All sources",
     borrowingSources(state)
   );
-  const [status, setStatus] = useSessionState("borrowing:status", "All statuses", STATUS_FILTERS);
-  const [sortKey, setSortKey] = useSessionState("borrowing:sortKey", "department", SORT_KEYS);
-  const [sortDir, setSortDir] = useSessionState("borrowing:sortDir", "asc");
+  const [status, setStatus] = usePreference("borrowing:status", "All statuses", STATUS_FILTERS);
+  const [sortKey, setSortKey] = usePreference("borrowing:sortKey", "department", SORT_KEYS);
+  const [sortDir, setSortDir] = usePreference("borrowing:sortDir", "asc", ["asc", "desc"]);
   const [editingId, setEditingId] = useState(null);
   const [draftDate, setDraftDate] = useState("");
   const [editingQtyId, setEditingQtyId] = useState(null);

@@ -22,7 +22,7 @@ import {
   timeAgo,
 } from "@/lib/state";
 import { useDelete } from "@/lib/useDelete";
-import { useSessionState } from "@/lib/useSessionState";
+import { usePreference } from "@/lib/usePreference";
 import styles from "./page.module.css";
 
 export default function DocumentsPage() {
@@ -30,7 +30,7 @@ export default function DocumentsPage() {
   const { deleteDocument, isDeleting, deleteError } = useDelete();
   const currentPerson = useCurrentPerson();
   const departmentOptions = ["All departments", ...documentDepartments(state)];
-  const [department, setDepartment] = useSessionState(
+  const [department, setDepartment] = usePreference(
     "documents:department",
     defaultOwnDepartmentFilter(currentPerson),
     departmentOptions

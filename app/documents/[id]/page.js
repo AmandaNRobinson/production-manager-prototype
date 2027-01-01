@@ -56,7 +56,7 @@ import { useSaveDocument } from "@/lib/useSaveDocument";
 import { countLinks, loadHiddenLinks } from "@/lib/documents";
 import { linkWarning, useDelete } from "@/lib/useDelete";
 import { useWarnBeforeLeaving } from "@/lib/useWarnBeforeLeaving";
-import { useSessionState } from "@/lib/useSessionState";
+import { usePreference } from "@/lib/usePreference";
 import styles from "./page.module.css";
 
 const OTHER = "__other__"; // the "Other…" choice, which is never saved
@@ -372,12 +372,15 @@ export default function DocumentDetailPage({ params, searchParams }) {
   const { deleteDocument, deleteError } = useDelete();
   const [deleting, setDeleting] = useState(false); // stays true until the list opens
 
-  const [sortKey, setSortKey] = useSessionState(
-    `document:${id}:sortKey`,
-    doc?.columns[0]?.key,
-    doc?.columns.map((c) => c.key)
+  // The column and direction are one choice, such as "desc:status", so if the
+  // column is deleted, neither is used.
+  const [sort, setSort] = usePreference(
+    `document:${id}:sort`,
+    `asc:${doc?.columns[0]?.key ?? ""}`,
+    doc?.columns.flatMap((c) => [`asc:${c.key}`, `desc:${c.key}`])
   );
-  const [sortDir, setSortDir] = useSessionState(`document:${id}:sortDir`, "asc");
+  const sortDir = sort.startsWith("desc:") ? "desc" : "asc";
+  const sortKey = sort.slice(sort.indexOf(":") + 1);
   const [adding, setAdding] = useState(false);
   const [draft, setDraft] = useState({}); // the row being added
   const [editingCell, setEditingCell] = useState(null); // { entryId, key } | null
@@ -458,18 +461,13 @@ export default function DocumentDetailPage({ params, searchParams }) {
 
   // Sorts by a column, or flips the direction if it's already sorted by it.
   function sortBy(key) {
-    if (key === sortKey) {
-      setSortDir(sortDir === "asc" ? "desc" : "asc");
-    } else {
-      setSortKey(key);
-      setSortDir("asc");
-    }
+    const flips = key === sortKey && sortDir === "asc";
+    setSort(`${flips ? "desc" : "asc"}:${key}`);
   }
 
   // Back to how the document first opens: by its first column.
   function resetSort() {
-    setSortKey(doc.columns[0]?.key);
-    setSortDir("asc");
+    setSort(undefined);
   }
 
   async function handleDelete() {
@@ -484,7 +482,7 @@ export default function DocumentDetailPage({ params, searchParams }) {
   function stopEditing() {
     setDraftDoc(null);
     // A new column gets a different key once it's saved, so don't sort by the old one.
-    if (!savedDoc.columns.some((c) => c.key === sortKey)) setSortKey(savedDoc.columns[0]?.key);
+    if (!savedDoc.columns.some((c) => c.key === sortKey)) resetSort();
     setEditingCell(null);
     setSettingsKey(null);
     setRowError("");
