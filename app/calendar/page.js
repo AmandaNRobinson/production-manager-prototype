@@ -9,6 +9,7 @@ import EventForm from "@/components/EventForm";
 import MeetingForm from "@/components/MeetingForm";
 import DayView from "@/components/DayView";
 import CheckboxFilter from "@/components/CheckboxFilter";
+import MonthPicker from "@/components/MonthPicker";
 import {
   canCreateEvents,
   canScheduleMeetings,
@@ -32,8 +33,10 @@ import styles from "./page.module.css";
 
 // The most items a day has room for, as titles or as the dots on small screens.
 // A day with more only shows the first two and "+3 more". The CSS picks which
-// limit applies, and hides everything after those two.
+// limit applies, and hides everything after those two. Events are taller than
+// to-dos, so a day with two of them has no room for a third title.
 const MAX_TITLES = 3;
+const MAX_TITLES_WITH_TWO_EVENTS = 2;
 const MAX_DOTS = 4;
 const SHOWN_WHEN_SHORTENED = 2;
 
@@ -137,11 +140,6 @@ export default function CalendarPage() {
   const mayMeet = canScheduleMeetings(currentPerson);
   const formDate = shownMonth === today.slice(0, 7) ? today : `${shownMonth}-01`;
 
-  const monthLabel = new Date(year, month, 1).toLocaleDateString("en-US", {
-    month: "long",
-    year: "numeric",
-  });
-
   return (
     <PageShell page="Calendar">
       <PageHeader
@@ -170,7 +168,15 @@ export default function CalendarPage() {
 
       <div className={styles.calendarCard}>
         <div className={styles.calHead}>
-          <h2>{monthLabel}</h2>
+          <MonthPicker
+            year={year}
+            month={month}
+            today={today}
+            onChange={(newYear, newMonth) => {
+              setYear(newYear);
+              setMonth(newMonth);
+            }}
+          />
           <div className={styles.navBtns}>
             <CheckboxFilter
               noun="departments"
@@ -206,6 +212,7 @@ export default function CalendarPage() {
             const events = eventsByDate.get(date) ?? [];
             const todos = todosByDate.get(date) ?? [];
             const count = events.length + todos.length;
+            const maxTitles = events.length >= 2 ? MAX_TITLES_WITH_TWO_EVENTS : MAX_TITLES;
             return (
               <button
                 type="button"
@@ -213,7 +220,7 @@ export default function CalendarPage() {
                 aria-current={date === today ? "date" : undefined}
                 className={`${styles.day} ${date === today ? styles.dayToday : ""} ${
                   date.slice(0, 7) === shownMonth ? "" : styles.dayOutside
-                } ${count > MAX_TITLES ? styles.tooManyTitles : ""} ${
+                } ${count > maxTitles ? styles.tooManyTitles : ""} ${
                   count > MAX_DOTS ? styles.tooManyDots : ""
                 }`}
                 key={date}
@@ -232,9 +239,15 @@ export default function CalendarPage() {
                     key={e.id}
                     style={typePillStyle(e.type)}
                   >
-                    {e.title}{" "}
-                    {e.location && <span className={styles.chipDetail}>{e.location}</span>}{" "}
-                    <span className={styles.chipDetail}>{timeRange(e.start, e.end)}</span>
+                    <span className={`${styles.chipLine} ${styles.chipTitle}`}>{e.title}</span>{" "}
+                    {e.location && (
+                      <span className={`${styles.chipLine} ${styles.chipDetail}`}>
+                        {e.location}
+                      </span>
+                    )}{" "}
+                    <span className={`${styles.chipLine} ${styles.chipDetail}`}>
+                      {timeRange(e.start, e.end)}
+                    </span>
                   </span>
                 ))}
                 {todos.map((t) => (
@@ -250,10 +263,10 @@ export default function CalendarPage() {
                       router.push(todoHref(t));
                     }}
                   >
-                    Due: {t.title}
+                    <span className={styles.chipLine}>Due: {t.title}</span>
                   </span>
                 ))}
-                {count > MAX_TITLES && (
+                {count > maxTitles && (
                   <span className={styles.more}>
                     +{count - SHOWN_WHEN_SHORTENED}
                     <span className={styles.moreWord}> more</span>

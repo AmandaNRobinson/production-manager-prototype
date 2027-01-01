@@ -31,10 +31,6 @@
   margin-bottom: 16px;
 }
 
-.calHead h2 {
-  font-size: 20px;
-}
-
 .navBtns {
   display: flex;
   gap: 10px;
@@ -56,7 +52,6 @@
 
 .grid {
   display: grid;
-  grid-auto-rows: 1fr; /* every week is as tall as the fullest one */
   grid-template-columns: repeat(7, minmax(0, 1fr)); /* equal, however long the words are */
   gap: 8px;
 }
@@ -65,7 +60,7 @@
   background: var(--day-bg);
   border: 1.5px solid var(--day-border);
   border-radius: var(--radius-sm);
-  min-height: 110px;
+  height: 172px; /* fits two events and "+3 more", so every month matches */
   padding: 8px;
   /* It's a button, so line its contents up from the top left. */
   display: flex;
@@ -81,10 +76,11 @@
   display: flex;
   align-items: center;
   gap: 6px;
+  height: 18px; /* the same with or without the "Today" badge */
   font-size: 12px;
   color: var(--ink-soft);
   font-weight: 700;
-  margin-bottom: 6px;
+  margin-bottom: 4px;
 }
 
 .dayToday {
@@ -117,24 +113,45 @@
   font-size: 11px;
   margin-bottom: 4px;
   font-weight: 600;
-  overflow-wrap: anywhere; /* so long words never stick out */
+  line-height: 15px;
+  flex-shrink: 0;
+}
+
+/* Three lines plus the padding and border, so events without a location are the
+   same size as the rest. */
+.event {
+  height: 55px;
+}
+
+/* One line of a chip. Long text is cut off, and the day's pop-up has all of it. */
+.chipLine {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .todo:hover {
   text-decoration: underline;
 }
 
-/* An event's location and times, below the title. They have no font size of their
-   own, so they hide along with the title when the chip becomes a dot. */
+/* An event's title is larger and bolder than its location and times, which are
+   gray. The size is in em so that it hides too when the chip becomes a dot. */
+.chipTitle {
+  font-size: 1.1em;
+  font-weight: 700;
+}
+
 .chipDetail {
-  display: block;
-  font-weight: 500;
+  font-weight: 400;
+  color: var(--ink-soft);
 }
 
 .more {
   display: none;
   padding: 0 2px;
   font-size: 11px;
+  line-height: 13px;
   font-weight: 700;
   color: var(--ink-soft);
 }
@@ -169,8 +186,7 @@
   }
 }
 
-/* Days are narrow here, so leave more room for words, and hyphenate long ones.
-   Browsers don't hyphenate capitalized words, so those need to fit. */
+/* Days are narrow here, so leave more room for words. */
 @media (max-width: 1200px) {
   .grid,
   .weekdays {
@@ -184,7 +200,6 @@
   .chip {
     padding: 3px;
     font-size: 10.5px;
-    hyphens: auto;
   }
 }
 
@@ -203,7 +218,7 @@
   }
 
   .day {
-    min-height: 56px;
+    height: 56px;
     flex-flow: row wrap;
     align-content: flex-start;
     gap: 3px;
