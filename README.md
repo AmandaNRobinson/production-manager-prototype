@@ -69,7 +69,7 @@ The app is built with [Next.js](https://nextjs.org) (App Router) and React, in p
 | `components/` | The sidebar, forms, login, and other shared pieces |
 | `lib/` | Shared state, and the code that loads and saves data |
 | `supabase/` | SQL for the tables, access rules, functions, and sample data |
-| `docs/` | Guides and project history |
+| `docs/` | Guides, database diagrams, and project history |
 
 ## More documentation
 
