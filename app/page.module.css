@@ -33,6 +33,7 @@
   font-size: 13px;
   font-weight: 600;
   color: var(--primary-dark);
+  white-space: nowrap;
 }
 
 .countBadge {
@@ -42,6 +43,16 @@
   font-size: 12px;
   font-weight: 700;
   margin-left: 6px;
+}
+
+/* On its own line, because there isn't room next to the filter. */
+.dueCounts {
+  display: block;
+  margin-top: 6px;
+}
+
+.dueCounts:empty {
+  display: none;
 }
 
 /* Documents and to-dos sit above their card's link, to get their own clicks. */
@@ -94,6 +105,25 @@
 .todoRow:has(.todoStatus:focus-visible)::before {
   outline: 2px solid var(--primary);
   outline-offset: -2px;
+}
+
+/* A stripe down the left edge of to-dos that are overdue, or at risk of it. */
+.todoRow[data-urgency]::after {
+  content: "";
+  position: absolute;
+  inset: 8px auto 8px -12px;
+  width: 4px;
+  border-radius: 999px;
+  background: var(--at-risk-edge);
+}
+
+.todoRow[data-urgency="overdue"]::after {
+  background: var(--overdue-edge);
+}
+
+/* Keeps the label off the title. */
+.todoRow[data-urgency] .todoMeta {
+  margin-top: 3px;
 }
 
 /* A to-do's status button stretches over its whole row. */
@@ -318,10 +348,6 @@
 
   .cardHead {
     gap: 10px;
-  }
-
-  .viewAll {
-    white-space: nowrap;
   }
 
   .todoRow {

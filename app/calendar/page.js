@@ -10,6 +10,7 @@ import MeetingForm from "@/components/MeetingForm";
 import DayView from "@/components/DayView";
 import CheckboxFilter from "@/components/CheckboxFilter";
 import MonthPicker from "@/components/MonthPicker";
+import { UrgencyIcon } from "@/components/TodoDue";
 import {
   canCreateEvents,
   canScheduleMeetings,
@@ -24,7 +25,7 @@ import {
   defaultTypeFilter,
   todoDepartments,
 } from "@/lib/state";
-import { shortTime, timeRange, toDateString, useToday } from "@/lib/today";
+import { shortTime, timeRange, toDateString, todoUrgency, useToday } from "@/lib/today";
 import { timeZoneName } from "@/lib/timeZone";
 import { useCheckedPreference } from "@/lib/usePreference";
 import { useSessionState } from "@/lib/useSessionState";
@@ -39,6 +40,8 @@ const TODO_HEIGHT = 24;
 const MORE_HEIGHT = 13;
 const GAP = 4;
 const MIN_PART_WIDTH = 4; // of an event on the time bar
+// The time bar's height with one, two, or three or more rows of overlapping events.
+const BAR_HEIGHTS = [6, 9, 11];
 
 // On small screens, items are dots. A day with more than four only shows the
 // first two and "+3". The CSS picks which limit applies.
@@ -284,6 +287,7 @@ export default function CalendarPage() {
             const count = events.length + todos.length;
             const shown = countThatFit(events.length, todos.length);
             const parts = barParts(events);
+            const barRows = Math.max(1, ...parts.map((part) => part.rows));
             const hoveredIndex = events.findIndex((e) => e.id === hovered?.id);
             const hoveredEvent = events[hoveredIndex];
             return (
@@ -330,24 +334,38 @@ export default function CalendarPage() {
                     </span>
                   </span>
                 ))}
-                {todos.map((t, i) => (
-                  <span
-                    className={`${styles.chip} ${styles.todo} ${
-                      events.length + i < shown ? "" : styles.noRoom
-                    }`}
-                    key={t.id}
-                    style={dueDateStyle(t.priority)}
-                    // A shortcut for the mouse. A link can't go inside a button, so
-                    // the keyboard uses the one in the day's pop-up.
-                    onClick={(e) => {
-                      e.stopPropagation(); // don't open the day too
-                      revealTodo(t);
-                      router.push(todoHref(t));
-                    }}
-                  >
-                    <span className={styles.chipLine}>Due: {t.title}</span>
-                  </span>
-                ))}
+                {todos.map((t, i) => {
+                  const urgency = todoUrgency(t, today);
+                  return (
+                    <span
+                      className={`${styles.chip} ${styles.todo} ${
+                        events.length + i < shown ? "" : styles.noRoom
+                      }`}
+                      key={t.id}
+                      data-urgency={urgency}
+                      style={dueDateStyle(t.priority)}
+                      // A shortcut for the mouse. A link can't go inside a button, so
+                      // the keyboard uses the one in the day's pop-up.
+                      onClick={(e) => {
+                        e.stopPropagation(); // don't open the day too
+                        revealTodo(t);
+                        router.push(todoHref(t));
+                      }}
+                    >
+                      <span className={styles.chipLine}>
+                        {urgency && (
+                          <>
+                            <UrgencyIcon urgency={urgency} className={styles.urgencyIcon} />
+                            <span className={styles.forScreenReaders}>
+                              {urgency === "overdue" ? "Overdue. " : "At risk. "}
+                            </span>
+                          </>
+                        )}
+                        Due: {t.title}
+                      </span>
+                    </span>
+                  );
+                })}
                 {count > shown && (
                   <span
                     className={`${styles.moreTitles} ${
@@ -363,6 +381,7 @@ export default function CalendarPage() {
                 {events.length > 0 && (
                   <span
                     className={styles.timeBar}
+                    style={{ height: BAR_HEIGHTS[Math.min(barRows, 3) - 1] }}
                     aria-hidden="true"
                     onMouseMove={(e) => {
                       const bar = e.currentTarget;
@@ -412,7 +431,8 @@ export default function CalendarPage() {
         </div>
 
         <p className={styles.hint}>
-          Dots are events and rings are to-dos. Choose a day to see its details.
+          Dots are events and rings are to-dos. Overdue and at-risk to-dos have a
+          second ring. Choose a day to see its details.
         </p>
         <p className={styles.zone}>
           Times are in {timeZoneName(state.timeZone)}.{" "}

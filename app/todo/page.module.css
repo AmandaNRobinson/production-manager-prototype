@@ -37,8 +37,16 @@
   font-size: 17px;
 }
 
+.counts {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
 .headActions {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 10px;
 }
@@ -55,6 +63,15 @@
 
 .row:has(.statusButton:enabled:hover) {
   background: var(--hover-bg);
+}
+
+/* A stripe down the left edge. */
+.row[data-urgency="overdue"] {
+  box-shadow: inset 4px 0 var(--overdue-edge);
+}
+
+.row[data-urgency="atRisk"] {
+  box-shadow: inset 4px 0 var(--at-risk-edge);
 }
 
 .row:last-child {
