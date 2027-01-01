@@ -1228,7 +1228,7 @@ export async function countLinks(documentId, rowId) {
 }
 ```
 
-It's called just before the `window.confirm` in two places:
+It's called just before `askConfirm` (the app's own pop-up, in `lib/confirm.js`) in two places:
 
 - `handleDeleteRow` in `app/documents/[id]/page.js`, for one row. Rows that aren't saved yet skip it, because nothing can link to them.
 - `deleteDocument` in `lib/useDelete.js`, for a whole document. `linkWarning` in the same file writes the message.

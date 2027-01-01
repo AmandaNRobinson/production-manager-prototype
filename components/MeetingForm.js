@@ -14,6 +14,8 @@ import { getToday, shortDate, timeRange } from "@/lib/today";
 import { useSessionState } from "@/lib/useSessionState";
 import { isBadEnd, timeZoneName } from "@/lib/timeZone";
 import { useSaveEvent } from "@/lib/useEvents";
+import { useFieldErrors } from "@/lib/useFieldErrors";
+import FieldError from "./FieldError";
 import Select from "./Select";
 import styles from "./EventForm.module.css";
 
@@ -36,6 +38,11 @@ export default function MeetingForm({ defaultPersonId, defaultDate, onScheduled,
   const [location, setLocation] = useState(locations[0]);
   const [formError, setFormError] = useState("");
   const [conflict, setConflict] = useState(null);
+  const { errors, formProps, fieldProps } = useFieldErrors({
+    "meeting-date": "Choose a date.",
+    "meeting-start": "Choose a start time.",
+    "meeting-end": "Choose an end time.",
+  });
   const [scheduled, setScheduled] = useState(null);
 
   const personOptions = activePeople(state)
@@ -129,7 +136,12 @@ export default function MeetingForm({ defaultPersonId, defaultDate, onScheduled,
 
   return (
     <div className={styles.backdrop} onClick={isSaving ? undefined : onClose}>
-      <form className={styles.panel} onClick={(e) => e.stopPropagation()} onSubmit={handleSubmit}>
+      <form
+        className={styles.panel}
+        onClick={(e) => e.stopPropagation()}
+        onSubmit={handleSubmit}
+        {...formProps}
+      >
         <h2>Schedule meeting</h2>
 
         {error && (
@@ -168,34 +180,37 @@ export default function MeetingForm({ defaultPersonId, defaultDate, onScheduled,
         <div className={styles.field}>
           <label htmlFor="meeting-date">Date</label>
           <input
-            id="meeting-date"
+            {...fieldProps("meeting-date")}
             type="date"
             value={date}
             onChange={(e) => change(setDate)(e.target.value)}
             required
           />
+          <FieldError id="meeting-date" errors={errors} />
         </div>
 
         <div className={styles.row}>
           <div className={styles.field}>
             <label htmlFor="meeting-start">Start</label>
             <input
-              id="meeting-start"
+              {...fieldProps("meeting-start")}
               type="time"
               value={start}
               onChange={(e) => change(setStart)(e.target.value)}
               required
             />
+            <FieldError id="meeting-start" errors={errors} />
           </div>
           <div className={styles.field}>
             <label htmlFor="meeting-end">End</label>
             <input
-              id="meeting-end"
+              {...fieldProps("meeting-end")}
               type="time"
               value={end}
               onChange={(e) => change(setEnd)(e.target.value)}
               required
             />
+            <FieldError id="meeting-end" errors={errors} />
           </div>
         </div>
 

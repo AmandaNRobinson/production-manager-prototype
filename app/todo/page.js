@@ -204,7 +204,7 @@ export default function TodoPage() {
         action={
           canCreateTodos(currentPerson) && (
             <button className="btn btn-primary" onClick={() => setShowForm(true)}>
-              + Add to-do
+              + New to-do
             </button>
           )
         }
