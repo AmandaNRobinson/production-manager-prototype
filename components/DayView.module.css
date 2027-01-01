@@ -89,6 +89,14 @@
   border-left-color: var(--border-control);
 }
 
+.todo[data-urgency="overdue"] {
+  border-left-color: var(--overdue-edge);
+}
+
+.todo[data-urgency="atRisk"] {
+  border-left-color: var(--at-risk-edge);
+}
+
 .todo:hover .title {
   text-decoration: underline;
 }

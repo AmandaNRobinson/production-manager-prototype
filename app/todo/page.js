@@ -5,11 +5,12 @@ import PageShell from "@/components/PageShell";
 import PageHeader from "@/components/PageHeader";
 import Select from "@/components/Select";
 import TodoForm from "@/components/TodoForm";
+import { TodoDueCounts, TodoDueDate } from "@/components/TodoDue";
 import { TodoStatusButton, TodoStatusPill } from "@/components/TodoStatus";
 import { IconPencil, IconTrash } from "@/components/icons";
 import {
   CAN_CHANGE_TODOS,
-  byDueDate,
+  TODO_SORTS,
   canCreateTodos,
   useAppState,
   useCurrentPerson,
@@ -25,8 +26,8 @@ import {
   todoTags,
   assigneeNames,
 } from "@/lib/state";
-import { dueDateLabel } from "@/lib/today";
-import { usePreference } from "@/lib/usePreference";
+import { todoUrgency, useToday } from "@/lib/today";
+import { usePreference, useTodoSort } from "@/lib/usePreference";
 import { useSessionState } from "@/lib/useSessionState";
 import { useChangeTodo } from "@/lib/useTodos";
 import styles from "./page.module.css";
@@ -40,19 +41,28 @@ function priorityPillClass(priority) {
 
 function TodoGroup({ title, todos, metaFor, emptyText, onEdit, changes, viewerId }) {
   const { state } = useAppState();
+  const today = useToday();
   const { changeStatus, deleteTodo, isChanging } = changes; // from useChangeTodo
 
   return (
     <div className={styles.listCard}>
       <div className={styles.listHead}>
         <h2>{title}</h2>
-        <span className="pill" style={{ background: "var(--surface)" }}>
-          {todos.length} tasks
-        </span>
+        <div className={styles.counts}>
+          <TodoDueCounts todos={todos} today={today} />
+          <span className="pill" style={{ background: "var(--surface)" }}>
+            {todos.length} tasks
+          </span>
+        </div>
       </div>
 
       {todos.map((t) => (
-        <div className={styles.row} key={t.id} id={`todo-${t.id}`}>
+        <div
+          className={styles.row}
+          key={t.id}
+          id={`todo-${t.id}`}
+          data-urgency={todoUrgency(t, today)}
+        >
           <div className={styles.topLine}>
             <TodoStatusButton
               todo={t}
@@ -95,7 +105,7 @@ function TodoGroup({ title, todos, metaFor, emptyText, onEdit, changes, viewerId
             )}
           </div>
           <div className={styles.meta}>
-            {metaFor(t)} · {dueDateLabel(t.dueDate)}
+            {metaFor(t)} · <TodoDueDate todo={t} today={today} />
           </div>
         </div>
       ))}
@@ -138,6 +148,7 @@ export default function TodoPage() {
     false
   );
   const department = showAllDepartments ? "All departments" : savedDepartment;
+  const [sort, setSort] = useTodoSort();
   const [showForm, setShowForm] = useState(false);
   const [editingTodo, setEditingTodo] = useState(null);
   const changes = useChangeTodo();
@@ -177,8 +188,8 @@ export default function TodoPage() {
             viewingAll || t.createdBy === viewingPersonId || isAssignedTo(state, t, viewingPersonId)
         )
         .filter((t) => department === "All departments" || todoDepartments(state, t).includes(department))
-        .sort(byDueDate),
-    [state, viewingPersonId, viewingAll, department]
+        .sort(sort.compare),
+    [state, viewingPersonId, viewingAll, department, sort]
   );
 
   const selfAssigned = useMemo(
@@ -213,6 +224,12 @@ export default function TodoPage() {
       <div className={styles.toolbar}>
         <h2>{viewingAll ? "All to-dos" : `Assigned to ${viewingName}`}</h2>
         <div className={styles.headActions}>
+          <Select
+            label="Sort to-dos"
+            value={sort.value}
+            options={TODO_SORTS}
+            onChange={setSort}
+          />
           <Select
             label="Filter by department"
             value={department}

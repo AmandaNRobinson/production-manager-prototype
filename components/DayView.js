@@ -13,11 +13,12 @@ import {
   useAppState,
   useCurrentPerson,
 } from "@/lib/state";
-import { timeRange } from "@/lib/today";
+import { timeRange, todoUrgency, useToday } from "@/lib/today";
 import { useDeleteEvent } from "@/lib/useEvents";
 import { todoHref, useRevealTodo } from "@/lib/useTodos";
 import DepartmentPill from "./DepartmentPill";
 import { IconPencil, IconTrash } from "./icons";
+import { TodoDueDate } from "./TodoDue";
 import { TodoStatusPill } from "./TodoStatus";
 import modal from "./EventForm.module.css";
 import styles from "./DayView.module.css";
@@ -29,6 +30,7 @@ export default function DayView({ date, isToday, events, todos, onEdit, onClose 
   const { state } = useAppState();
   const currentPerson = useCurrentPerson();
   const revealTodo = useRevealTodo();
+  const today = useToday();
   const { deleteEvent, isDeleting, deleteError } = useDeleteEvent();
 
   useEffect(() => {
@@ -136,6 +138,7 @@ export default function DayView({ date, isToday, events, todos, onEdit, onClose 
                   <Link
                     href={todoHref(t)}
                     className={`${styles.item} ${styles.todo}`}
+                    data-urgency={todoUrgency(t, today)}
                     onClick={() => revealTodo(t)}
                   >
                     <div className={styles.title}>{t.title}</div>
@@ -143,6 +146,7 @@ export default function DayView({ date, isToday, events, todos, onEdit, onClose 
                       Assigned to {assigneeNames(state, t)}
                     </div>
                     <div className={styles.pills}>
+                      {todoUrgency(t, today) && <TodoDueDate todo={t} today={today} />}
                       <span className="pill" style={priorityPillStyle(t.priority)}>
                         {t.priority} priority
                       </span>

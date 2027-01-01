@@ -1,0 +1,32 @@
+/* Filled, so it isn't mistaken for the outlined priority labels. */
+.label {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  border-radius: 999px;
+  padding: 2px 9px;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 16px;
+  white-space: nowrap;
+}
+
+.label svg {
+  flex-shrink: 0;
+}
+
+.label[data-urgency="overdue"] {
+  background: var(--overdue-bg);
+  color: var(--overdue-text);
+}
+
+.label[data-urgency="atRisk"] {
+  background: var(--at-risk-bg);
+  color: var(--at-risk-text);
+}
+
+.counts {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}

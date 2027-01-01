@@ -8,10 +8,10 @@ import PageHeader from "@/components/PageHeader";
 import Select from "@/components/Select";
 import GuestBanner from "@/components/GuestBanner";
 import StatusBanner from "@/components/StatusBanner";
+import { TodoDueCounts, TodoDueDate } from "@/components/TodoDue";
 import { TodoStatusButton } from "@/components/TodoStatus";
 import { IconDocument, IconLock } from "@/components/icons";
 import {
-  byDueDate,
   IS_DEMO_PUBLIC,
   useAppState,
   useCurrentPerson,
@@ -31,9 +31,9 @@ import {
   todoDepartments,
   todoTags,
 } from "@/lib/state";
-import { dueDateLabel, timeRange, toDateString, useToday } from "@/lib/today";
+import { timeRange, toDateString, todoUrgency, useToday } from "@/lib/today";
 import { timeZoneName } from "@/lib/timeZone";
-import { usePreference } from "@/lib/usePreference";
+import { usePreference, useTodoSort } from "@/lib/usePreference";
 import { useSessionState } from "@/lib/useSessionState";
 import { useChangeTodo } from "@/lib/useTodos";
 import styles from "./page.module.css";
@@ -100,6 +100,7 @@ export default function OverviewPage() {
     [state.documents, department]
   );
 
+  const [todoSort] = useTodoSort(); // chosen on the To-do page
   const myTodos = useMemo(
     () =>
       state.todos
@@ -107,8 +108,8 @@ export default function OverviewPage() {
         .filter(
           (t) => department === "All departments" || todoDepartments(state, t).includes(department)
         )
-        .sort(byDueDate),
-    [state, currentPerson.id, department]
+        .sort(todoSort.compare),
+    [state, currentPerson.id, department, todoSort]
   );
 
   const eventsByDay = useMemo(() => {
@@ -208,6 +209,9 @@ export default function OverviewPage() {
             <h2>
               My to-do list
               <span className={styles.countBadge}>{myTodos.length}</span>
+              <span className={styles.dueCounts}>
+                <TodoDueCounts todos={myTodos} today={today} />
+              </span>
             </h2>
             <div className={styles.headActions}>
               <div className={styles.aboveLink}>
@@ -230,7 +234,11 @@ export default function OverviewPage() {
             </p>
           )}
           {myTodos.map((todo) => (
-            <div className={styles.todoRow} key={todo.id}>
+            <div
+              className={styles.todoRow}
+              key={todo.id}
+              data-urgency={todoUrgency(todo, today)}
+            >
               <TodoStatusButton
                 todo={todo}
                 onChange={changeStatus}
@@ -244,7 +252,7 @@ export default function OverviewPage() {
                   {todo.title}
                 </div>
                 <div className={styles.todoMeta}>
-                  <strong>{todo.status}</strong> · {dueDateLabel(todo.dueDate)} ·{" "}
+                  <strong>{todo.status}</strong> · <TodoDueDate todo={todo} today={today} /> ·{" "}
                   {todo.createdBy === currentPerson.id
                     ? currentPerson.name
                     : `Requested by ${personName(state, todo.createdBy)}`}

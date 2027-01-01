@@ -237,6 +237,17 @@
   white-space: nowrap;
 }
 
+/* On to-dos that are overdue, or at risk of it. */
+.urgencyIcon {
+  margin-right: 4px;
+  vertical-align: -1px;
+  color: var(--at-risk-edge);
+}
+
+[data-urgency="overdue"] .urgencyIcon {
+  color: var(--overdue-edge);
+}
+
 .todo:hover {
   text-decoration: underline;
 }
@@ -356,6 +367,21 @@
     overflow: hidden;
     pointer-events: none; /* too small to aim for, so clicks go to the day */
     font-size: 0; /* hides the title, but screen readers still read it */
+  }
+
+  .urgencyIcon {
+    display: none;
+  }
+
+  /* A second ring, because the first one's color is the priority. */
+  .todo[data-urgency] {
+    outline: 1.5px solid var(--at-risk-edge);
+    outline-offset: 1px;
+    margin: 0 2px;
+  }
+
+  .todo[data-urgency="overdue"] {
+    outline-color: var(--overdue-edge);
   }
 
   .timeBar {

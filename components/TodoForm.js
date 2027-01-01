@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { activePeople, personName, useAppState, useCurrentPerson } from "@/lib/state";
+import { PRIORITIES, activePeople, personName, useAppState, useCurrentPerson } from "@/lib/state";
 import { getToday } from "@/lib/today";
 import { useSaveTodo } from "@/lib/useTodos";
 import { useFieldErrors } from "@/lib/useFieldErrors";
@@ -219,7 +219,7 @@ export default function TodoForm({ editingTodo, onClose }) {
             <Select
               id="todo-priority"
               value={priority}
-              options={["High", "Medium", "Low"]}
+              options={PRIORITIES}
               onChange={setPriority}
             />
           </div>
