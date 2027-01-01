@@ -8,6 +8,8 @@ Each numbered section starts with one of these labels:
 - **Your turn:** the section shows a pattern, and you write the rest. The label lists what to finish before moving on.
 - **Decide:** there's nothing to copy. Make the choices, then apply them.
 
+The app itself is in TypeScript. To keep the samples short, they leave out the types, so the real files have a little more in them.
+
 Every code sample has a **Where** line above it, which starts one of these ways:
 
 - **Run:** paste it into the Supabase SQL Editor and click Run. It also names the file in `supabase/` to save it in. Those files are your record of the database, and saving one doesn't change Supabase.
@@ -42,7 +44,7 @@ You designed the tables. These pieces were added around them, before any page us
 | File | What it does |
 |---|---|
 | `package.json` | Lists the Supabase library as a dependency |
-| `lib/supabase.js` | Creates the one connection the whole app shares |
+| `lib/supabase.ts` | Creates the one connection the whole app shares |
 | `.env.example` | Shows which settings the app needs, without real values |
 | `.gitignore` | Keeps your real settings out of Git |
 | `supabase/` | All the SQL that sets up the database. Its [README](../supabase/README.md) gives the order to run it in |
@@ -58,7 +60,7 @@ npm install @supabase/supabase-js
 
 This is Supabase's JavaScript library. It handles login and turns calls like `.from("document").select()` into web requests. It works with any JavaScript framework.
 
-### The shared client: `lib/supabase.js`
+### The shared client: `lib/supabase.ts`
 
 `createClient(url, key, options)` returns an object you use for everything: queries, login and database functions.
 
@@ -85,7 +87,7 @@ A *seed* file fills an empty database with starting data. Keeping it in the proj
 - **It's all or nothing.** Everything is inside one `do` block, so an error partway through leaves no half-loaded data.
 - **It won't run twice.** It checks for Antigone first and stops if it's there.
 
-It was tested on a temporary local Postgres database before being used, and the result was compared with `lib/state.js`. For a small project, a second Supabase project works well for this kind of test.
+It was tested on a temporary local Postgres database before being used, and the result was compared with `lib/state.tsx`. For a small project, a second Supabase project works well for this kind of test.
 
 Two choices to know about:
 
@@ -244,11 +246,11 @@ The empty list catches everyone. RLS doesn't complain about rows you can't see. 
 
 ## 4. Login
 
-> **Your turn.** The dashboard steps are complete, and so is `AuthGate.js`. The other two pieces show only the important call. Before moving on, write:
+> **Your turn.** The dashboard steps are complete, and so is `AuthGate.tsx`. The other two pieces show only the important call. Before moving on, write:
 >
-> - `components/LoginForm.js`, with email, password and an error message
-> - `components/AuthGate.js`, and wrap the app in it
-> - A log out button in `components/UserMenu.js`
+> - `components/LoginForm.tsx`, with email, password and an error message
+> - `components/AuthGate.tsx`, and wrap the app in it
+> - A log out button in `components/UserMenu.tsx`
 
 **In the dashboard, under Authentication:**
 
@@ -267,17 +269,17 @@ Each piece has its own file and its own Supabase call. Don't put the calls toget
 
 | File | Its job | Its Supabase call | When the call runs |
 |---|---|---|---|
-| `components/LoginForm.js` | Ask for the email and password | `signInWithPassword` | When the form is submitted |
-| `components/AuthGate.js` | Show the login form or the app | `onAuthStateChange` | Once, when the page opens |
-| `components/UserMenu.js` | Let people leave, from the menu on the user icon | `signOut` | When the button is clicked |
+| `components/LoginForm.tsx` | Ask for the email and password | `signInWithPassword` | When the form is submitted |
+| `components/AuthGate.tsx` | Show the login form or the app | `onAuthStateChange` | Once, when the page opens |
+| `components/UserMenu.tsx` | Let people leave, from the menu on the user icon | `signOut` | When the button is clicked |
 
 All three files need `"use client";` as their first line and `import { supabase } from "@/lib/supabase";`.
 
 **Keep every call inside a function.** Code outside a component runs as soon as the file loads. A `signOut()` there would log people out every time they opened the page.
 
-**1. `components/LoginForm.js`.** This goes inside the component, and the form uses it as `onSubmit={handleSubmit}`:
+**1. `components/LoginForm.tsx`.** This goes inside the component, and the form uses it as `onSubmit={handleSubmit}`:
 
-**Where:** Already in `components/LoginForm.js`, inside the `LoginForm` component and above its `return`.
+**Where:** Already in `components/LoginForm.tsx`, inside the `LoginForm` component and above its `return`.
 
 ```jsx
 async function handleSubmit(e) {
@@ -291,7 +293,7 @@ async function handleSubmit(e) {
 
 To let people type just `peacock`, add this at the start of `handleSubmit`, and use `type="text"` for the input. A `type="email"` input refuses anything without an `@`.
 
-**Where:** Already in `components/LoginForm.js`, at the start of `handleSubmit`.
+**Where:** Already in `components/LoginForm.tsx`, at the start of `handleSubmit`.
 
 ```js
 const fullEmail = email.includes("@") ? email : `${email}@example.com`;
@@ -299,9 +301,9 @@ const fullEmail = email.includes("@") ? email : `${email}@example.com`;
 
 Then pass `email: fullEmail` to `signInWithPassword`.
 
-**2. `components/AuthGate.js`.** This is the whole file at this stage. Section 6 adds a step after login:
+**2. `components/AuthGate.tsx`.** This is the whole file at this stage. Section 6 adds a step after login:
 
-**Where:** Already in `components/AuthGate.js`, which now also shows `ProfileGate` (section 6).
+**Where:** Already in `components/AuthGate.tsx`, which now also shows `ProfileGate` (section 6).
 
 ```jsx
 "use client";
@@ -326,9 +328,9 @@ export default function AuthGate({ children }) {
 - `onAuthStateChange` asks Supabase to call `setSession` whenever someone logs in or out. It also runs once at the start with the saved session, if there is one. That's what keeps people logged in after a reload.
 - `children` is whatever sits between `<AuthGate>` and `</AuthGate>`, which will be your whole app.
 
-**3. `app/layout.js`.** Import the gate and wrap the app in it. Keep it *outside* `AppStateProvider`, so logging out also clears the app's data. (Section 6 later moves `AppStateProvider` into `ProfileGate`, which is still inside the gate.)
+**3. `app/layout.tsx`.** Import the gate and wrap the app in it. Keep it *outside* `AppStateProvider`, so logging out also clears the app's data. (Section 6 later moves `AppStateProvider` into `ProfileGate`, which is still inside the gate.)
 
-**Where:** Already in `app/layout.js`, inside `<body>`. `AppStateProvider` has since moved to `components/ProfileGate.js`.
+**Where:** Already in `app/layout.tsx`, inside `<body>`. `AppStateProvider` has since moved to `components/ProfileGate.tsx`.
 
 ```jsx
 <AuthGate>
@@ -336,9 +338,9 @@ export default function AuthGate({ children }) {
 </AuthGate>
 ```
 
-**4. `components/UserMenu.js`.** The menu's Log out button runs this:
+**4. `components/UserMenu.tsx`.** The menu's Log out button runs this:
 
-**Where:** Already in `lib/useLogOut.js`. It moved out of `UserMenu.js` so the settings page can use it too.
+**Where:** Already in `lib/useLogOut.ts`. It moved out of `UserMenu.tsx` so the settings page can use it too.
 
 ```jsx
 async function handleLogOut() {
@@ -427,13 +429,13 @@ The app used to pick a person from a dropdown. Now it goes from account to perso
 
 ```
 AuthGate           Is anyone logged in?          -> session.user.id
-ProfileGate        Which person is that?         -> loadPeople() in lib/people.js
+ProfileGate        Which person is that?         -> loadPeople() in lib/people.ts
 AppStateProvider   Give every page that person   -> useCurrentPerson()
 ```
 
 **The query.** Supabase can follow foreign keys and return nested data in one request. It only follows links that exist, and `position` links to `production_member` and `production_role`, not straight to `user` and `role`. Starting from `production_member` gives one row per person, with all their roles inside:
 
-**Where:** Already in `lib/people.js`, in `MEMBER_QUERY` and `loadPeople`.
+**Where:** Already in `lib/people.ts`, in `MEMBER_QUERY` and `loadPeople`.
 
 ```js
 const { data, error } = await supabase.from("production_member").select(`
@@ -445,7 +447,7 @@ const { data, error } = await supabase.from("production_member").select(`
 
 **The conversion.** `toPerson()` turns that nested row into a simpler shape, so pages don't need to know how the tables are arranged:
 
-**Where:** Already in `lib/people.js`. This is the shape `toPerson` returns, not code to run.
+**Where:** Already in `lib/people.ts`. This is the shape `toPerson` returns, not code to run.
 
 ```js
 { id, userName, name, roles: [{ title, department }], role, departments }
@@ -478,15 +480,15 @@ Documents now load right after people, in `ProfileGate`:
 
 ```
 loadPeople()        Who is this, and which production are they in?
-loadDocuments()     That production's documents  -> lib/documents.js
-loadDepartments()   Its departments, for menus   -> lib/documents.js
+loadDocuments()     That production's documents  -> lib/documents.ts
+loadDepartments()   Its departments, for menus   -> lib/documents.ts
 ```
 
 The last two run at the same time with `Promise.all`, because neither needs the other. They wait for the first, because they need its production id.
 
 **The query.** You store a document as columns, rows and cells. One request brings them all back, nested:
 
-**Where:** Already in `lib/documents.js`, in `DOCUMENT_QUERY` and `loadDocuments`.
+**Where:** Already in `lib/documents.ts`, in `DOCUMENT_QUERY` and `loadDocuments`.
 
 ```js
 const { data, error } = await supabase.from("document").select(`
@@ -499,7 +501,7 @@ const { data, error } = await supabase.from("document").select(`
 
 **The conversion.** `toDocument()` turns that into the shape the pages already used, so they barely had to change:
 
-**Where:** Already in `lib/documents.js`. This is the shape `toDocument` returns, not code to run.
+**Where:** Already in `lib/documents.ts`. This is the shape `toDocument` returns, not code to run.
 
 ```js
 { id, creatorId, title, department, kind, publicPermission, canEdit, columns: [{ key, label, type, options }], entries: [{ id, [key]: value }] }
@@ -511,7 +513,7 @@ The main job is turning cells into entries. A cell only knows its `column_id`, s
 
 - **The key comes from `field_key`.** The pages look for keys such as `status`. Custom columns don't have one, so they use their id, like `col-12`.
 - **Rows and columns are sorted by `position`.** Databases don't promise an order.
-- **The app no longer checks who can see a document.** `canViewDocument()` is gone from `lib/state.js`. The database only sends documents the person may see, including ones shared with them, which the old check knew nothing about.
+- **The app no longer checks who can see a document.** `canViewDocument()` is gone from `lib/state.tsx`. The database only sends documents the person may see, including ones shared with them, which the old check knew nothing about.
 - **A document you can't open looks the same as one that doesn't exist.** The app can't tell them apart, and that's good: it doesn't reveal that a private document is there.
 - **Menus use `production_department`.** Otherwise a department whose only documents are private would vanish from some people's menus.
 - **Every value is text,** because `document_cell.value` is. A column's type says how to treat it, so numbers sort as numbers, for example. Convert it before doing any math.
@@ -527,9 +529,9 @@ The main job is turning cells into entries. A cell only knows its `column_id`, s
 
 ## 8. Saving changes
 
-> **Done in the app.** Every document change now saves. Your database needs `can_edit_document`, the write policies and grants, and the three functions in this section: `create_document`, `save_document` and `can_edit`. To-dos and events follow the same patterns: see `supabase/todo_functions.sql`, `lib/todos.js` and `lib/useTodos.js`, or `supabase/event_functions.sql`, `lib/events.js` and `lib/useEvents.js`.
+> **Done in the app.** Every document change now saves. Your database needs `can_edit_document`, the write policies and grants, and the three functions in this section: `create_document`, `save_document` and `can_edit`. To-dos and events follow the same patterns: see `supabase/todo_functions.sql`, `lib/todos.ts` and `lib/useTodos.ts`, or `supabase/event_functions.sql`, `lib/events.ts` and `lib/useEvents.ts`.
 
-These are the document actions in the `lib/state.js` reducer and the tables they affect:
+These are the document actions in the `lib/state.tsx` reducer and the tables they affect:
 
 | Action | Tables |
 |---|---|
@@ -542,9 +544,9 @@ A reducer can't wait for a network request. So save first, then dispatch what ch
 
 **Worked example: editing one cell.** It touches a single table, so it's the best one to start with. It has three parts:
 
-**1. The request** is `saveCell` in `lib/documents.js`. It only talks to Supabase, and throws an error if anything goes wrong.
+**1. The request** is `saveCell` in `lib/documents.ts`. It only talks to Supabase, and throws an error if anything goes wrong.
 
-**Where:** Already in `lib/documents.js`.
+**Where:** Already in `lib/documents.ts`.
 
 ```js
 export async function saveCell({ productionId, documentId, rowId, columnId, value }) {
@@ -568,9 +570,9 @@ export async function saveCell({ productionId, documentId, rowId, columnId, valu
 - It needs `insert` and `update` grants on `document_cell`, with a policy for each.
 - The column's database id comes from `toDocument()`, which now keeps it as `id` next to `key` and `label`.
 
-**2. The hook** is `useSaveCell` in `lib/useSaveCell.js`. It joins the request to the app. Without the details, it does this:
+**2. The hook** is `useSaveCell` in `lib/useSaveCell.ts`. It joins the request to the app. Without the details, it does this:
 
-**Where:** Already in `lib/useSaveCell.js`, inside `saveCell`. This version is shortened.
+**Where:** Already in `lib/useSaveCell.ts`, inside `saveCell`. This version is shortened.
 
 ```js
 setSaveError("");
@@ -586,9 +588,9 @@ It also skips the request if the value didn't change, and gives a different mess
 
 **3. The page** is the borrowing tracker. It calls `saveCell(documentId, entryId, key, value)` where it used to call `dispatch`. It shows "Saving…" while `isSaving(entryId, key)` is true, and `saveError` in a paragraph with the `error-message` class. The document page uses the same hook for checkboxes clicked outside edit mode.
 
-**Second example: deleting a document.** This is `deleteDocument` in `lib/documents.js`:
+**Second example: deleting a document.** This is `deleteDocument` in `lib/documents.ts`:
 
-**Where:** Already in `lib/documents.js`, inside `deleteDocument`.
+**Where:** Already in `lib/documents.ts`, inside `deleteDocument`.
 
 ```js
 const { data, error } = await supabase
@@ -603,7 +605,7 @@ return data.length > 0;
 - **Always filter a delete.** `.eq("id", documentId)` means "where id equals documentId". Without a filter, a delete applies to every document the person can edit.
 - **A blocked delete isn't an error.** Saving a cell you can't edit gives error `42501`, but a delete just finds nothing to remove. So this returns `false`, and the message says the person may not have permission.
 - **You only delete the parent.** `on delete cascade` removes a document's columns, rows, cells and shares. Those cascades aren't stopped by the policies on the other tables.
-- `useDelete` in `lib/useDelete.js` is the hook. The documents list and each document's own page both use it.
+- `useDelete` in `lib/useDelete.ts` is the hook. The documents list and each document's own page both use it.
 
 To check your cascades, run this. Every row should say `CASCADE`:
 
@@ -685,7 +687,7 @@ to authenticated;
 
 The app calls it with `rpc`, and gets back whatever the function returns:
 
-**Where:** Already in `lib/documents.js`, inside `createDocument`. This version is shortened.
+**Where:** Already in `lib/documents.ts`, inside `createDocument`. This version is shortened.
 
 ```js
 const { data, error } = await supabase.rpc("create_document", {
@@ -698,15 +700,15 @@ const { data, error } = await supabase.rpc("create_document", {
 If the browser console says it "Could not find the function", the SQL hasn't been run yet, or a name in the `rpc` call doesn't match.
 
 - **The database fills in `creator_id`** from the login, so the app never sends it.
-- **Anyone with a role can create one,** except guests, whose `rank_level` is 0. `private.can_create_documents` in `02_access.sql` decides, and the insert policy on `document` uses it. `canCreateDocuments` in `lib/state.js` follows the same rule to hide the "New document" button. This is separate from view or edit access, which belongs to each document.
-- **A document can have no department.** The app sends `null`, and nothing is added to `document_department`. Only the creator and Exec can always edit it. The app calls it "Full production" (`FULL_PRODUCTION` in `lib/documents.js`) and lists it under every department's filter, because it affects everyone. That only changes where it's listed, not who can open it.
+- **Anyone with a role can create one,** except guests, whose `rank_level` is 0. `private.can_create_documents` in `02_access.sql` decides, and the insert policy on `document` uses it. `canCreateDocuments` in `lib/state.tsx` follows the same rule to hide the "New document" button. This is separate from view or edit access, which belongs to each document.
+- **A document can have no department.** The app sends `null`, and nothing is added to `document_department`. Only the creator and Exec can always edit it. The app calls it "Full production" (`FULL_PRODUCTION` in `lib/documents.ts`) and lists it under every department's filter, because it affects everyone. That only changes where it's listed, not who can open it.
 - **Creating takes two requests.** `createDocument` returns the new id, then `loadDocument` loads the document back, because the app needs its columns' ids. If only the second fails, the message says to reload, since trying again would make a duplicate.
 - **Suggested columns save their `field_key`,** even if they're renamed. That's how the app still recognizes "Status" when it's called something else.
 - **Each column saves its `type` and `options`** too. See [Column types](#column-types).
 - **`public_permission` is for everyone else.** `none`, `view` or `edit` decides what the rest of the production can do. The creator, the document's department and Exec can always edit, because `can_edit_document` checks for them separately.
 - **It ignores a second click while saving,** or you'd get two documents. The hook uses `useRef` for this, because state doesn't change until React redraws the page.
 
-The hook is `useCreateDocument` in `lib/useSaveDocument.js`.
+The hook is `useCreateDocument` in `lib/useSaveDocument.ts`.
 
 **Fourth example: Save and Cancel.** While someone edits a document, the page changes a *draft*, which is a copy that only exists in the browser. Cancel throws the draft away, so there's nothing to undo in the database. Save sends everything that changed to one function:
 
@@ -859,12 +861,12 @@ revoke execute on function production_manager.save_document(bigint, jsonb) from 
 grant execute on function production_manager.save_document(bigint, jsonb) to authenticated;
 ```
 
-- **Only the changes are sent.** `findChanges` in `lib/documentChanges.js` compares the draft with the saved document. If two people edit different cells, neither save undoes the other. If they edit the same cell, the last save wins.
+- **Only the changes are sent.** `findChanges` in `lib/documentChanges.ts` compares the draft with the saved document. If two people edit different cells, neither save undoes the other. If they edit the same cell, the last save wins.
 - **New rows and columns get temporary ids,** such as `new-1`, so their cells can say where they belong. The function replaces them with the real ids.
 - **If one part fails, nothing is saved,** and the draft stays open. For example, error `23503` means that someone else deleted a row you were editing.
 - **Access changes go last,** in one statement, because choosing `none` or `view` can take away your own access. The page asks first if it would.
 - **The document is loaded again afterwards,** to get the real ids and check what the person can do now.
-- **Leaving would lose the draft,** so `useWarnBeforeLeaving` asks first. It covers links, the Back and Forward buttons, reloading and logging out. The Back button's check starts in `instrumentation-client.js`, which runs before Next.js does. Otherwise Next.js would hear about the click first and leave the page.
+- **Leaving would lose the draft,** so `useWarnBeforeLeaving` asks first. It covers links, the Back and Forward buttons, reloading and logging out. The Back button's check starts in `instrumentation-client.ts`, which runs before Next.js does. Otherwise Next.js would hear about the click first and leave the page.
 
 The hook is `useSaveDocument`, in the same file as `useCreateDocument`.
 
@@ -1073,7 +1075,7 @@ create index document_row_source_idx
 - If the original is deleted, `on delete set null` clears the link and keeps the row. The two columns are listed because `production_id` must not be cleared. This needs Postgres 15 or newer, which `select version();` will tell you.
 - To create a link, insert a `document_row` with the two source ids and **no cells** for the shared columns. `save_document` does this for each item in `linked_rows`.
 
-**Picking an item.** While editing, **Link an item** opens `components/LinkPicker.js`. The choices come from `linkableItems` in `lib/state.js`. It leaves out:
+**Picking an item.** While editing, **Link an item** opens `components/LinkPicker.tsx`. The choices come from `linkableItems` in `lib/state.tsx`. It leaves out:
 
 - Other links, so people always link to the original
 - Items this document already links to
@@ -1085,7 +1087,7 @@ Choosing one adds a row to the draft that has only `sourceDocumentId` and `sourc
 
 **1. Ask for the new columns.**
 
-**Where:** Already in `lib/documents.js`. In `DOCUMENT_QUERY`, this is the `document_row` line. Without step b's SQL, no documents load.
+**Where:** Already in `lib/documents.ts`. In `DOCUMENT_QUERY`, this is the `document_row` line. Without step b's SQL, no documents load.
 
 ```
 document_row ( id, position, source_document_id, source_row_id, document_cell ( column_id, value ) )
@@ -1093,7 +1095,7 @@ document_row ( id, position, source_document_id, source_row_id, document_cell ( 
 
 **2. Keep them on each entry.**
 
-**Where:** Already in `lib/documents.js`. It's where `toDocument` starts each entry.
+**Where:** Already in `lib/documents.ts`. It's where `toDocument` starts each entry.
 
 ```js
 const entry = { id: String(r.id) };
@@ -1105,7 +1107,7 @@ if (r.source_row_id) {
 
 **3. Write the lookup.**
 
-**Where:** Already in `lib/state.js`, above `getBorrowedEntries`, next to the other helpers that read documents.
+**Where:** Already in `lib/state.tsx`, above `getBorrowedEntries`, next to the other helpers that read documents.
 
 ```js
 // Every loaded row, by its id, so linked rows can find their source.
@@ -1131,7 +1133,7 @@ export function displayEntry(entry, entriesById) {
 
 **4. Use it on the document page.**
 
-**Where:** Already in `app/documents/[id]/page.js`. It's inside `sortedEntries`, which also lists `state.documents` in the square brackets at the end of its `useMemo`.
+**Where:** Already in `app/documents/[id]/page.tsx`. It's inside `sortedEntries`, which also lists `state.documents` in the square brackets at the end of its `useMemo`.
 
 ```js
 const entriesById = allEntriesById(state.documents);
@@ -1146,15 +1148,15 @@ Work this out when you display the row, as above, and don't save the result into
 
 **d. Send people to the original.** A shared value belongs to the source, so it's only changed there. Its cell is a link, with an icon, that opens the source document. This is already in the app:
 
-- `sourceDocument` in `lib/state.js` says which document a cell's value comes from. A column is shared if the source has a column with the same key.
-- The table in `app/documents/[id]/page.js` shows a link when there is one, and an ordinary cell when there isn't. It checks before the ordinary cell's `onClick`, so linked cells can't be edited there.
+- `sourceDocument` in `lib/state.tsx` says which document a cell's value comes from. A column is shared if the source has a column with the same key.
+- The table in `app/documents/[id]/page.tsx` shows a link when there is one, and an ordinary cell when there isn't. It checks before the ordinary cell's `onClick`, so linked cells can't be edited there.
 - It's a real link, so unsaved changes still get the "Leave without saving?" question.
 
 Cells that aren't shared, such as Notes, are edited and saved as usual.
 
 **e. Protect private sources.** Reading needs nothing extra. Your cell policy checks the document each cell belongs to, so a private item's values never reach someone who can't open its document. The row shows "Private item" instead, and those cells can't be edited. Its own cells, such as Notes, still can.
 
-**Where:** Already in `lib/state.js` (`isPrivateCell`) and `app/documents/[id]/page.js`, where the table shows each entry's cells. The app can't tell which columns a hidden source has, so it hides every blank one with a `fieldKey`, because only those can be shared.
+**Where:** Already in `lib/state.tsx` (`isPrivateCell`) and `app/documents/[id]/page.tsx`, where the table shows each entry's cells. The app can't tell which columns a hidden source has, so it hides every blank one with a `fieldKey`, because only those can be shared.
 
 Creating a link does need a rule, so people can only link to things they can see.
 
@@ -1213,7 +1215,7 @@ grant execute on function production_manager.count_links(bigint, bigint) to auth
 
 It's in `production_manager` rather than `private` because the app calls it directly. The `can_view_document` check stops people asking about documents they can't open.
 
-**Where:** Already in `lib/documents.js`, at the end of the file.
+**Where:** Already in `lib/documents.ts`, at the end of the file.
 
 ```js
 // How many rows in other documents link to this row, or to any row in this
@@ -1228,20 +1230,20 @@ export async function countLinks(documentId, rowId) {
 }
 ```
 
-It's called just before `askConfirm` (the app's own pop-up, in `lib/confirm.js`) in two places:
+It's called just before `askConfirm` (the app's own pop-up, in `lib/confirm.ts`) in two places:
 
-- `handleDeleteRow` in `app/documents/[id]/page.js`, for one row. Rows that aren't saved yet skip it, because nothing can link to them.
-- `deleteDocument` in `lib/useDelete.js`, for a whole document. `linkWarning` in the same file writes the message.
+- `handleDeleteRow` in `app/documents/[id]/page.tsx`, for one row. Rows that aren't saved yet skip it, because nothing can link to them.
+- `deleteDocument` in `lib/useDelete.ts`, for a whole document. `linkWarning` in the same file writes the message.
 
 If the count fails, nothing is deleted, because the warning might have been needed.
 
-After a delete, `withoutLinks` in `lib/state.js` clears the links from the app's copy too, as `on delete set null` does in the database. Losing access to a document is different: it still exists, so `HIDE_DOCUMENT` keeps the links and those rows show "Private item".
+After a delete, `withoutLinks` in `lib/state.tsx` clears the links from the app's copy too, as `on delete set null` does in the database. Losing access to a document is different: it still exists, so `HIDE_DOCUMENT` keeps the links and those rows show "Private item".
 
 **g. See every link from the original.** A row that others link to has a count beside its number. Clicking it lists the documents that use it, and each one opens.
 
-- `linksTo` in `lib/state.js` finds the links in documents this person can open. They're already loaded, so it needs no request.
+- `linksTo` in `lib/state.tsx` finds the links in documents this person can open. They're already loaded, so it needs no request.
 - `hidden_links` counts the rest. Like `count_links`, it returns only numbers, so nobody learns which private documents use an item.
-- `components/LinkList.js` shows both.
+- `components/LinkList.tsx` shows both.
 
 **Where:** The SQL is already in `supabase/03_functions.sql`. Run that whole file again, which is safe. Until then, only links in documents you can open are shown.
 
@@ -1349,7 +1351,7 @@ Each column has a `column_type`, which decides how its cells are edited, shown a
 - **The tracker's columns keep their type.** The app doesn't let people change Quantity, Source, Return by, Status or Date returned, but the database doesn't enforce it.
 - **If two people change the same column's options,** the last one to save wins.
 
-The rules are in `lib/columnTypes.js`.
+The rules are in `lib/columnTypes.ts`.
 
 ### Tracker values
 
@@ -1379,7 +1381,7 @@ where piece.value = 'Ceramic urn';
 
 A column someone adds by hand and names "Date returned" has no `field_key`, so the tracker won't recognize it. If that matters to you, let people pick from the suggested columns when they add one.
 
-**Responsible** is whoever holds the highest-ranking role in the document's department. The app works it out each time, so it stays right when roles change. The code is `highestRanked()` and `responsibleNames()` in `lib/state.js`, using the `rank_level` that `lib/people.js` now loads.
+**Responsible** is whoever holds the highest-ranking role in the document's department. The app works it out each time, so it stays right when roles change. The code is `highestRanked()` and `responsibleNames()` in `lib/state.tsx`, using the `rank_level` that `lib/people.ts` now loads.
 
 - **A tie shows everyone.** In the sample data, Exec has a Stage Manager and a Producer at the same rank.
 - **If nobody has a role in the department,** or the document is for the full production, it's the document's creator. Props is like this in the sample data.
@@ -1400,14 +1402,14 @@ Either way:
 
 - **They lose access,** even to documents they created. Clearing `has_left`, or linking them to a login again, gives it back.
 - **They're still the creator.** The document page says "Created by Mrs. Peacock (deactivated)".
-- **They leave the Team page, the "Assign to" menu and the to-do filter.** Exec can still see to-dos they were given under "All people". For the demo, the filter only lists the default production members (`TODO_MEMBERS` in `lib/state.js`) and whoever is logged in.
+- **They leave the Team page, the "Assign to" menu and the to-do filter.** Exec can still see to-dos they were given under "All people". For the demo, the filter only lists the default production members (`TODO_MEMBERS` in `lib/state.tsx`) and whoever is logged in.
 - **Someone current is responsible for borrowed items,** using the rules under [Tracker values](#tracker-values).
 
 If someone has documents, the database refuses to delete them, because the foreign key from `document` to its creator no longer has `on delete cascade`.
 
 **Where:** Run all of `supabase/updates/people_who_leave.sql` once, after `updates/column_types.sql` if you still need that one, then all of `supabase/03_functions.sql`. New projects only need the numbered files. The functions from sections 5 and 9 each got one more check, so `supabase/02_access.sql` has their current versions.
 
-`isDeactivated` in `lib/people.js` combines the two columns. `activePeople` in `lib/state.js` leaves those people out, and `personName` adds "(deactivated)".
+`isDeactivated` in `lib/people.ts` combines the two columns. `activePeople` in `lib/state.tsx` leaves those people out, and `personName` adds "(deactivated)".
 
 **Later: archiving or deleting productions.** See [Admins and multiple productions](admins-and-productions.md) for how this fits in. A flag like `has_left` would suit archiving. Deleting a production takes two steps for now, because the database refuses while it still has documents: delete its documents, then the production.
 
@@ -1422,7 +1424,7 @@ People can't set `last_edited` themselves, because their `update` grant doesn't 
 
 Changing an original doesn't mark the documents that link to it as edited. Deleting it does, because their links are cleared.
 
-`timeAgo` in `lib/state.js` turns the time into text such as "2 hours ago".
+`timeAgo` in `lib/state.tsx` turns the time into text such as "2 hours ago".
 
 ### Saved preferences
 
@@ -1434,7 +1436,7 @@ The theme, the time zone, and every page's filters and sorting are saved in `use
 - **Only the person can see theirs.** One policy covers reading and changing. Guests can't save any, so theirs last until they close the tab.
 - **The calendar saves what's unchecked.** If it saved what's checked, a department added later would be hidden from everyone who had changed that filter.
 
-To remember something new on a page, use `usePreference` from `lib/usePreference.js` in place of `useState`, and give it a name no other choice has. You don't need to change the database. Use `useSessionState` for things that should start fresh at each login, such as the month the calendar shows.
+To remember something new on a page, use `usePreference` from `lib/usePreference.tsx` in place of `useState`, and give it a name no other choice has. You don't need to change the database. Use `useSessionState` for things that should start fresh at each login, such as the month the calendar shows.
 
 **Where:** Run `supabase/updates/user_preferences.sql` once. New projects only need the numbered files.
 
@@ -1444,7 +1446,7 @@ To remember something new on a page, use `usePreference` from `lib/usePreference
 
 > **The demo is currently invite-only.** Only people you give an account to can get in, so skip this section unless you want to open it to everyone.
 >
-> - **What's hidden:** `IS_DEMO_PUBLIC` in `lib/state.js` is `false`. That hides "Continue as guest", "Create an account" and the guest banner, and the login page says it's a private demo.
+> - **What's hidden:** `IS_DEMO_PUBLIC` in `lib/state.tsx` is `false`. That hides "Continue as guest", "Create an account" and the guest banner, and the login page says it's a private demo.
 > - **What keeps people out:** in Supabase, **Allow new users to sign up** and **Allow anonymous sign-ins** must both stay off. The switch only hides buttons.
 > - **To invite someone,** add a user in the dashboard, as in [section 4](#4-login), and send them the email and password. If you've run step b, the account starts as a Costume Coordinator, who can edit shared documents. Otherwise, link it to a person as in section 5. You can also share a sample person's login instead.
 > - **To open it to everyone,** work through this section. In step e, set `IS_DEMO_PUBLIC` to `true` and deploy again.
@@ -1469,7 +1471,7 @@ Test in the running app, not the SQL Editor, which skips your access rules. Ever
 - [ ] Signed out, no page shows any data.
 - [ ] Mrs. Peacock, Mrs. White and Miss Scarlet each see exactly what the table in section 9 says, including when they open a private document's address directly.
 - [ ] Someone with view-only access to a document can't change anything in it. They can still make their own documents, because that depends on their role.
-- [ ] Every save survives a reload, and a failed save shows an error. (Events and meetings are saved too. To hide their buttons, set `CAN_CHANGE_SCHEDULE` and `CAN_SCHEDULE_MEETINGS` in `lib/state.js` to `false`.)
+- [ ] Every save survives a reload, and a failed save shows an error. (Events and meetings are saved too. To hide their buttons, set `CAN_CHANGE_SCHEDULE` and `CAN_SCHEDULE_MEETINGS` in `lib/state.tsx` to `false`.)
 - [ ] After logging out and in as someone else, nothing from the first person remains.
 - [ ] Every table has RLS on (the query in section 2).
 - [ ] Every `security definer` function checks who is calling, and `public` can't run any function it shouldn't.
@@ -1582,7 +1584,7 @@ for each row execute function private.handle_new_account();
 
 **c. The app side.** *Done, but hidden while `IS_DEMO_PUBLIC` is `false`.*
 
-**Where:** Already in `components/LoginForm.js`. This version is shortened.
+**Where:** Already in `components/LoginForm.tsx`. This version is shortened.
 
 ```js
 // Guest
@@ -1601,9 +1603,9 @@ const { data, error } = await supabase.auth.signUp({
 
 - **Errors say what went wrong.** Supabase sends a code with each one, such as `anonymous_provider_disabled`, and `ERROR_MESSAGES` turns it into a sentence. Until step e, both ways in say they aren't open.
 - **Guests get no editing controls.** `AuthGate` passes `session.user.is_anonymous` to `ProfileGate`, which marks every document as view-only. The database refuses their changes anyway. This only hides buttons that wouldn't work.
-- **Guests aren't listed as people.** `lib/people.js` sets `isGuest` for anyone whose only role has rank 0, and `activePeople` leaves them out. That covers the Team page and every menu of people.
+- **Guests aren't listed as people.** `lib/people.ts` sets `isGuest` for anyone whose only role has rank 0, and `activePeople` leaves them out. That covers the Team page and every menu of people.
 - **Guests start on "All departments",** because their role has no department.
-- **Visitors are told that an account previews the Costume Coordinator role.** The wording is in `components/LoginForm.js` and `components/GuestBanner.js`, which guests see on the Overview page. If you change the starting role in `04_demo.sql`, change it there too.
+- **Visitors are told that an account previews the Costume Coordinator role.** The wording is in `components/LoginForm.tsx` and `components/GuestBanner.tsx`, which guests see on the Overview page. If you change the starting role in `04_demo.sql`, change it there too.
 - **The sign-up form asks for a display name,** not a real one, and says that visitors can see what people type and that it may be erased.
 
 **d. Prepare for clutter and mischief.** *Written, and yours to run.* New accounts can change shared documents, and Supabase never deletes old guests.
@@ -1627,7 +1629,7 @@ const { data, error } = await supabase.auth.signUp({
 3. Turn on **Allow anonymous sign-ins** and test as a guest.
 4. Turn on **Allow new users to sign up** and test a new account. If guest sign-in failed in step 3, try it again now. Supabase's docs don't say whether it depends on this setting.
 
-The buttons for steps 3 and 4 only show once `IS_DEMO_PUBLIC` in `lib/state.js` is `true`. Try them on your computer first, then deploy.
+The buttons for steps 3 and 4 only show once `IS_DEMO_PUBLIC` in `lib/state.tsx` is `true`. Try them on your computer first, then deploy.
 
 Guest sign-ins are limited to 30 an hour from one network address by default. A whole class on the same Wi-Fi could reach that.
 
@@ -1640,7 +1642,7 @@ Guest sign-ins are limited to 30 an hour from one network address by default. A 
 
 ### Setting up the CAPTCHA
 
-The login page can show Cloudflare Turnstile, which often needs no puzzle. `components/Captcha.js` shows it, and `LoginForm` sends its token to Supabase with every login, guest visit and new account. It stays off until you set a site key.
+The login page can show Cloudflare Turnstile, which often needs no puzzle. `components/Captcha.tsx` shows it, and `LoginForm` sends its token to Supabase with every login, guest visit and new account. It stays off until you set a site key.
 
 **Follow the steps in this order.** Once CAPTCHA protection is on in Supabase, every login needs a token, including yours. If the site doesn't have its key by then, nobody can log in.
 

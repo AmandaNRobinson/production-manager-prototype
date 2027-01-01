@@ -29,7 +29,7 @@ This is a working prototype. Logins, people, roles, documents, to-dos, and event
 - **Changes don't appear live.** You need to reload to see what someone else changed.
 - **The notification bell doesn't do anything yet.**
 - **There's one production.** The app is set up for a sample production of *Antigone*, with a sample schedule that runs from December 29, 2026 to January 25, 2027. To move it, change the strike date in `supabase/seed_events.sql` and `supabase/seed_todos.sql` before you run them.
-- **The demo is invite-only.** Accounts are created by hand in Supabase. Guest visits and a sign-up form are built but hidden. [Section 12 of the Supabase guide](docs/supabase-guide.md#12-opening-a-public-demo) explains how to open them, using `IS_DEMO_PUBLIC` in `lib/state.js`.
+- **The demo is invite-only.** Accounts are created by hand in Supabase. Guest visits and a sign-up form are built but hidden. [Section 12 of the Supabase guide](docs/supabase-guide.md#12-opening-a-public-demo) explains how to open them, using `IS_DEMO_PUBLIC` in `lib/state.tsx`.
 
 ## Getting started
 
@@ -59,9 +59,11 @@ You need [Node.js](https://nodejs.org) 20.9 or later and a [Supabase](https://su
 
 5. Open [localhost:3000](http://localhost:3000) and log in with an account you created in step 2.
 
+To check the types after a change, run `npm run typecheck`. `npm run build` checks them too, and stops if there's a mistake.
+
 ## How it works
 
-The app is built with [Next.js](https://nextjs.org) (App Router) and React, in plain JavaScript with CSS Modules. It has no server of its own: the browser talks directly to Supabase, which handles logins and stores the data. Access rules in the database decide which documents each person can see and change, so private documents are protected by more than a hidden button.
+The app is built with [Next.js](https://nextjs.org) (App Router) and React, in TypeScript with CSS Modules. It has no server of its own: the browser talks directly to Supabase, which handles logins and stores the data. Access rules in the database decide which documents each person can see and change, so private documents are protected by more than a hidden button.
 
 | Folder | What's in it |
 |---|---|

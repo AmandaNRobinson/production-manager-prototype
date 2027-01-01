@@ -16,10 +16,10 @@ Build admins first, because only admins can add productions.
 
 | Where | What it assumes |
 |---|---|
-| `loadPeople` in `lib/people.js` | Your production is the first one your account is found in, and everyone who logs in has a role or membership somewhere |
-| `components/ProfileGate.js` | There's nothing to choose between |
-| `PageHeader.js`, `Sidebar.js`, `TopBar.js` in `components/` | The name is always "Antigone" |
-| `PRODUCTION_ZONE` in `lib/timeZone.js` | Every production is in US Eastern, unless someone chooses another time zone for themself. Store a time zone with each one if they're in different places |
+| `loadPeople` in `lib/people.ts` | Your production is the first one your account is found in, and everyone who logs in has a role or membership somewhere |
+| `components/ProfileGate.tsx` | There's nothing to choose between |
+| `PageHeader.tsx`, `Sidebar.tsx`, `TopBar.tsx` in `components/` | The name is always "Antigone" |
+| `PRODUCTION_ZONE` in `lib/timeZone.ts` | Every production is in US Eastern, unless someone chooses another time zone for themself. Store a time zone with each one if they're in different places |
 
 ---
 
@@ -60,7 +60,7 @@ Things to think about:
 - **Expect someone with no role and no membership.** `currentPerson` is assumed to have a production, so check what uses its `productionId` and `roles`.
 - Show the admin controls only to admins. The Team page is a natural place for managing people, and the productions page for adding shows.
 - Hiding a button isn't security. The policies are, so also test as someone who isn't an admin.
-- Save first, then update the screen, as `useDelete.js` does. An update that the policies hide returns no error and changes nothing, so check that a row came back.
+- Save first, then update the screen, as `useDelete.ts` does. An update that the policies hide returns no error and changes nothing, so check that a row came back.
 
 ### Adding people
 

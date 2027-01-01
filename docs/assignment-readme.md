@@ -33,7 +33,7 @@ any of it is real software.
 > **Turn the event buttons on first.** They're hidden at the moment, because
 > events aren't saved to the database yet, and scheduling an event needs them.
 > To bring them back, change `CAN_CHANGE_SCHEDULE` to `true` near the top of
-> `lib/state.js`. Scheduling a meeting with someone has its own setting there,
+> `lib/state.tsx`. Scheduling a meeting with someone has its own setting there,
 > `CAN_SCHEDULE_MEETINGS`. The live site needs to be deployed again to pick up
 > either change.
 
@@ -226,10 +226,10 @@ spec I wrote up front. Roughly:
   check works, how the borrowing tracker filters, the edit/delete
   confirmation flow, how clicking a document cell while editing swaps it for an input or
   select, etc.) and all component/file structure.
-- Reading "today" from the viewer's device in one place (`lib/today.js`), in
+- Reading "today" from the viewer's device in one place (`lib/today.ts`), in
   their own time zone, for the Calendar, the opening-night countdown and
   upcoming events on Overview, and the default dates in forms. The sample
-  schedule in `lib/state.js` is stored as days before strike and turned into
+  schedule in `lib/state.tsx` is stored as days before strike and turned into
   real dates when the app loads, so it never goes out of date.
 - Folding the old "Received" status into "Ready" (since renamed to "In
   hand") instead of keeping both: for a built item (a scenic piece, a
@@ -344,57 +344,57 @@ The buttons for creating events are hidden at the moment (see the note under [Ev
 
 ## Project structure
 
-Next.js requires each route's file to be named exactly `page.js`, so the
+Next.js requires each route's file to be named exactly `page.tsx`, so the
 *folder* name is what tells you which page it is:
 
 ```
 app/
-  page.js              Overview ("/")
-  calendar/page.js     Calendar
-  todo/page.js         To-do list
-  documents/page.js    Documents (list)
-  documents/[id]/page.js  A single document's entries
-  borrowing/page.js    Borrowing tracker
-  team/page.js         Team & roles
-  settings/page.js     My settings
-  layout.js            Root layout (login gate + sidebar)
+  page.tsx             Overview ("/")
+  calendar/page.tsx    Calendar
+  todo/page.tsx        To-do list
+  documents/page.tsx   Documents (list)
+  documents/[id]/page.tsx  A single document's entries
+  borrowing/page.tsx   Borrowing tracker
+  team/page.tsx        Team & roles
+  settings/page.tsx    My settings
+  layout.tsx           Root layout (login gate + sidebar)
   globals.css          Palette, fonts, shared .btn/.pill/.card styles
   icon.svg             Favicon
   fonts/               Self-hosted Cal Sans font file + its license
 
 components/
-  Sidebar.js, TopBar.js, PageShell.js, PageHeader.js   Shared page chrome
-  EventForm.js, MeetingForm.js, TodoForm.js, DocumentForm.js   Create/edit modals
-  Select.js, CheckboxFilter.js                         Dropdowns for one or several choices
-  SortableHeading.js                                   Table headings that sort when clicked
-  LinkPicker.js                                        Chooses an item to link
-  ColumnSettings.js, ColumnTypeFields.js               Column types and dropdown options
-  LinkList.js                                          Lists the links to an item
-  AuthGate.js, LoginForm.js, ProfileGate.js            Login, then loading data
-  UserMenu.js                                          Avatar menu
-  StatusBanner.js                                      The "opening night" banner
-  icons.js                                             Font Awesome icon set
+  Sidebar.tsx, TopBar.tsx, PageShell.tsx, PageHeader.tsx  Shared page chrome
+  EventForm.tsx, MeetingForm.tsx, TodoForm.tsx, DocumentForm.tsx  Create/edit modals
+  Select.tsx, CheckboxFilter.tsx                       Dropdowns for one or several choices
+  SortableHeading.tsx                                  Table headings that sort when clicked
+  LinkPicker.tsx                                       Chooses an item to link
+  ColumnSettings.tsx, ColumnTypeFields.tsx             Column types and dropdown options
+  LinkList.tsx                                         Lists the links to an item
+  AuthGate.tsx, LoginForm.tsx, ProfileGate.tsx         Login, then loading data
+  UserMenu.tsx                                         Avatar menu
+  StatusBanner.tsx                                     The "opening night" banner
+  icons.tsx                                            Font Awesome icon set
 
 lib/
-  supabase.js          The shared Supabase connection
-  people.js            Loads people and their roles from Supabase
-  documents.js         Loads and saves documents in Supabase
-  todos.js             Loads and saves to-dos in Supabase
-  useSaveCell.js, useDelete.js, useSaveDocument.js, useTodos.js
+  supabase.ts          The shared Supabase connection
+  people.ts            Loads people and their roles from Supabase
+  documents.ts         Loads and saves documents in Supabase
+  todos.ts             Loads and saves to-dos in Supabase
+  useSaveCell.ts, useDelete.ts, useSaveDocument.ts, useTodos.ts
                        Hooks that save a change, then update the page
-  documentChanges.js   Works out what changed while editing a document
-  columnTypes.js       What each column type accepts, and how it sorts
-  useWarnBeforeLeaving.js, unsavedChanges.js
+  documentChanges.ts   Works out what changed while editing a document
+  columnTypes.ts       What each column type accepts, and how it sorts
+  useWarnBeforeLeaving.ts, unsavedChanges.ts
                        Ask before unsaved changes are lost
-  preferences.js       Loads and saves preferences in Supabase
-  usePreference.js     Remembers filters and sorting between logins
-  useSessionState.js   Remembers the calendar's month until logout
-  today.js             The viewer's current date, and date formatting
-  state.js             All shared state: seed data, the reducer, and
+  preferences.ts       Loads and saves preferences in Supabase
+  usePreference.tsx    Remembers filters and sorting between logins
+  useSessionState.ts   Remembers the calendar's month until logout
+  today.ts             The viewer's current date, and date formatting
+  state.tsx            All shared state: seed data, the reducer, and
                         every selector/helper (department colors, default
                         filters, the borrowing-tracker computation, etc.)
 
-instrumentation-client.js  Runs before the app starts (watches the Back button)
+instrumentation-client.ts  Runs before the app starts (watches the Back button)
 
 supabase/              The backend: SQL for the tables, access rules,
                         functions, and sample data (see its README)
@@ -402,9 +402,9 @@ supabase/              The backend: SQL for the tables, access rules,
 
 ## Tech stack
 
-- [Next.js](https://nextjs.org) (App Router), plain JavaScript (no
-  TypeScript) and CSS Modules — no UI framework.
-- Shared state via React Context + `useReducer` (`lib/state.js`).
+- [Next.js](https://nextjs.org) (App Router), TypeScript, and CSS Modules —
+  no UI framework.
+- Shared state via React Context + `useReducer` (`lib/state.tsx`).
 - [Supabase](https://supabase.com) for login, people, and documents.
 - Icons from [Font Awesome Free](https://fontawesome.com) (solid style),
   self-hosted as inline SVGs rather than loaded from a CDN.

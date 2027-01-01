@@ -208,7 +208,7 @@ create index document_row_source_idx
 create table production_manager.todo (
   id bigint generated always as identity primary key,
   title text,
-  -- The same choices as TODO_STATUSES in lib/state.js.
+  -- The same choices as TODO_STATUSES in lib/state.tsx.
   status text not null constraint todo_status_check
     check (status in ('To do', 'In progress', 'Done')),
   priority text,

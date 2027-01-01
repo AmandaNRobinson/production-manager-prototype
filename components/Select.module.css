@@ -36,7 +36,7 @@ button.small {
   background-position: right 10px center;
 }
 
-/* Select.js sets the position and size. The rest undoes the browser's popover
+/* Select.tsx sets the position and size. The rest undoes the browser's popover
    styles, and the text styles of a label or table heading around it. */
 .menu {
   composes: menu from "./CheckboxFilter.module.css";

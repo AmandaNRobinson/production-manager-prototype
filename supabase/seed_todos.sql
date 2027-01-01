@@ -1,4 +1,4 @@
--- Adds the sample to-dos to Antigone, taken from lib/state.js. Run it after
+-- Adds the sample to-dos to Antigone, taken from lib/state.tsx. Run it after
 -- seed.sql and todo_functions.sql. It works on a database that's already set up,
 -- and running it twice is safe: it skips any title Antigone already has.
 --

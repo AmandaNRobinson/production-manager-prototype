@@ -60,7 +60,7 @@
   background: var(--day-bg);
   border: 1.5px solid var(--day-border);
   border-radius: var(--radius-sm);
-  height: 176px; /* the same every month. DAY_ROOM in page.js depends on it */
+  height: 176px; /* the same every month. DAY_ROOM in page.tsx depends on it */
   padding: 8px;
   position: relative; /* for the time bar */
   /* It's a button, so line its contents up from the top left. */
@@ -120,14 +120,14 @@
   flex-shrink: 0;
 }
 
-/* These heights, and the to-dos', match the ones in page.js. */
+/* These heights, and the to-dos', match the ones in page.tsx. */
 .event {
   height: 40px;
 }
 
 /* When a day's events are, on a line from midnight to midnight with a mark at
    noon. Each part has the color of its event's type, and ones that overlap are in
-   rows (see barParts in page.js). It's at the bottom of the
+   rows (see barParts in page.tsx). It's at the bottom of the
    day, as wide as the items above it. */
 .timeBar {
   position: absolute;
@@ -280,7 +280,7 @@
   text-decoration: underline;
 }
 
-/* Days with too many items (see countThatFit and MAX_DOTS in page.js). The day's
+/* Days with too many items (see countThatFit and MAX_DOTS in page.tsx). The day's
    number is the first child, so the fourth is the third item. */
 @container (width > 640px) {
   .noRoom {
@@ -389,7 +389,7 @@
   }
 
   .event {
-    background: currentColor !important; /* over the light tint set in page.js */
+    background: currentColor !important; /* over the light tint set in page.tsx */
   }
 
   .hint {
