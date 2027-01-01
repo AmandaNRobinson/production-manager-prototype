@@ -17,13 +17,29 @@
   font-weight: 600;
 }
 
-/* A four-pointed star. To go back to a plain dot, replace both rules with:
+/* A four-pointed star. To go back to a plain dot, replace all of these rules with:
    .dot { width: 8px; height: 8px; border-radius: 999px; background: var(--sage); } */
 .dot {
   flex-shrink: 0;
   font-size: 19px;
   line-height: 1;
-  color: var(--sage);
+  color: var(--sage); /* in rehearsal */
+}
+
+.dot[data-stage="openingWeek"] {
+  color: var(--amber-dark);
+}
+
+.dot[data-stage="openingNight"] {
+  color: var(--coral-dark);
+}
+
+.dot[data-stage="running"] {
+  color: var(--primary);
+}
+
+.dot[data-stage="closed"] {
+  color: var(--ink-soft);
 }
 
 .dot::before {

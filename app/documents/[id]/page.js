@@ -21,6 +21,7 @@ import {
   IconTrash,
   IconXmark,
 } from "@/components/icons";
+import { askConfirm } from "@/lib/confirm";
 import {
   useAppState,
   useCurrentPerson,
@@ -452,8 +453,17 @@ export default function DocumentDetailPage({ params, searchParams }) {
     router.replace(`/documents/${savedDoc.id}`, { scroll: false });
   }
 
-  function cancelEditing() {
-    if (hasChanges && !window.confirm("Discard your changes?")) return;
+  async function cancelEditing() {
+    if (hasChanges) {
+      const confirmed = await askConfirm({
+        title: "Discard your changes?",
+        message: "Nothing you changed will be saved.",
+        confirmText: "Discard",
+        cancelText: "Keep editing",
+        danger: true,
+      });
+      if (!confirmed) return;
+    }
     clearSaveError();
     stopEditing();
   }
@@ -464,7 +474,7 @@ export default function DocumentDetailPage({ params, searchParams }) {
     if (cellStarted) edited = withCell(edited, editingCell, cellDraft);
     if (rowStarted) edited = withRow(edited, draft);
     if (columnStarted) edited = withColumn(edited, newColumnLabel.trim(), newColumnType);
-    if (!confirmAccess(edited)) return;
+    if (!(await confirmAccess(edited))) return;
 
     // Keep these in the draft, so nothing is lost if saving fails.
     setDraftDoc(edited);
@@ -476,7 +486,7 @@ export default function DocumentDetailPage({ params, searchParams }) {
 
   // Only some people can always edit (see alwaysEditText), so check before
   // someone else locks themselves out.
-  function confirmAccess(edited) {
+  async function confirmAccess(edited) {
     const accessChanged =
       edited.department !== savedDoc.department ||
       edited.publicPermission !== savedDoc.publicPermission;
@@ -490,9 +500,11 @@ export default function DocumentDetailPage({ params, searchParams }) {
       edited.publicPermission === "none"
         ? "you may not be able to open this document again"
         : "you may only be able to view this document";
-    return window.confirm(
-      `${alwaysEditText(edited.department)} You're none of these, so ${loss} once you save. Save anyway?`
-    );
+    return askConfirm({
+      title: "Save anyway?",
+      message: `${alwaysEditText(edited.department)} You're none of these, so ${loss} once you save.`,
+      confirmText: "Save anyway",
+    });
   }
 
   // Each of these returns a changed copy of a document.
@@ -591,8 +603,13 @@ export default function DocumentDetailPage({ params, searchParams }) {
       }
     }
     const name = entry[doc.columns[0].key];
-    const row = name ? `row "${name}"` : "this row";
-    if (window.confirm(`Delete ${row}?${linkWarning(links)}`)) {
+    const confirmed = await askConfirm({
+      title: name ? `Delete row “${name}”?` : "Delete this row?",
+      message: linkWarning(links).trim(),
+      confirmText: "Delete",
+      danger: true,
+    });
+    if (confirmed) {
       // Start from the newest draft, which may have changed during the check.
       setDraftDoc((draft) => {
         const latest = draft ?? savedDoc;

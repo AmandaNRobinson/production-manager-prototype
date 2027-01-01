@@ -11,7 +11,9 @@ import {
 } from "@/lib/state";
 import { defaultType } from "@/lib/columnTypes";
 import { useCreateDocument } from "@/lib/useSaveDocument";
+import { useFieldErrors } from "@/lib/useFieldErrors";
 import ColumnTypeFields, { TypeSelect } from "./ColumnTypeFields";
+import FieldError from "./FieldError";
 import { IconXmark } from "./icons";
 import Select from "./Select";
 import formStyles from "./EventForm.module.css";
@@ -59,6 +61,9 @@ export default function DocumentForm({ onClose }) {
   const nextUid = useRef(0);
 
   const [title, setTitle] = useState("");
+  const { errors, formProps, fieldProps } = useFieldErrors({
+    "document-title": "Enter a title.",
+  });
   const [department, setDepartment] = useState(departments[0]);
   const [kind, setKind] = useState("Piece list");
   const [columns, setColumns] = useState(() => toColumnState("Piece list", state.documents));
@@ -122,12 +127,20 @@ export default function DocumentForm({ onClose }) {
         className={formStyles.panel}
         onClick={(e) => e.stopPropagation()}
         onSubmit={handleSubmit}
+        {...formProps}
       >
         <h2>New document</h2>
 
         <div className={formStyles.field}>
-          <label>Title</label>
-          <input value={title} onChange={(e) => setTitle(e.target.value)} required />
+          <label htmlFor="document-title">Title</label>
+          <input
+            {...fieldProps("document-title")}
+            value={title}
+            onChange={(e) => setTitle(e.target.value)}
+            pattern=".*\S.*" // not just spaces
+            required
+          />
+          <FieldError id="document-title" errors={errors} />
         </div>
 
         <div className={formStyles.row}>

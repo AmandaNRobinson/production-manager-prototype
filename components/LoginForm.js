@@ -2,7 +2,9 @@
 import { useState } from "react";
 import { IS_DEMO_PUBLIC } from "@/lib/state";
 import { supabase } from "@/lib/supabase";
+import { useFieldErrors } from "@/lib/useFieldErrors";
 import Captcha from "./Captcha";
+import FieldError from "./FieldError";
 import { IconMask } from "./icons";
 import styles from "./LoginForm.module.css";
 
@@ -42,6 +44,11 @@ export default function LoginForm() {
   const [needsConfirming, setNeedsConfirming] = useState(false);
   const [captchaToken, setCaptchaToken] = useState("");
   const [attempt, setAttempt] = useState(0); // each one needs a new token
+  const { errors, formProps, fieldProps, clearErrors } = useFieldErrors({
+    "sign-up-name": "Enter a name.",
+    "login-email": isSigningUp ? "Enter your email." : "Enter your email or username.",
+    "login-password": "Enter your password.",
+  });
 
   const isWaiting = isBusy || Boolean(CAPTCHA_SITE_KEY && !captchaToken);
   const captcha = captchaToken ? { captchaToken } : {}; // sent with every request
@@ -87,6 +94,7 @@ export default function LoginForm() {
     setNeedsConfirming(false);
     setPassword("");
     setMessage("");
+    clearErrors();
   }
 
   if (needsConfirming) {
@@ -135,22 +143,21 @@ export default function LoginForm() {
         )}
       </p>
 
-      <form onSubmit={isSigningUp ? handleRegisterAccount : handleSubmit}>
+      <form onSubmit={isSigningUp ? handleRegisterAccount : handleSubmit} {...formProps}>
         {isSigningUp && (
           <div className={styles.field}>
             <label htmlFor="sign-up-name">Display name</label>
             <input
-              id="sign-up-name"
+              {...fieldProps("sign-up-name", "sign-up-name-hint")}
               type="text"
               autoComplete="nickname"
               value={displayName}
               onChange={(e) => setDisplayName(e.target.value)}
               maxLength={40}
               pattern=".*\S.*"
-              title="Enter a name"
-              aria-describedby="sign-up-name-hint"
               required
             />
+            <FieldError id="sign-up-name" errors={errors} />
             <p id="sign-up-name-hint" className={styles.hint}>
               Other visitors can see this, so don&rsquo;t use your real name.
             </p>
@@ -160,25 +167,27 @@ export default function LoginForm() {
         <div className={styles.field}>
           <label htmlFor="login-email">{isSigningUp ? "Email" : "Email or Username"}</label>
           <input
-            id="login-email"
+            {...fieldProps("login-email")}
             type={isSigningUp ? "email" : "text"}
             autoComplete={isSigningUp ? "email" : "username"}
             value={email}
             onChange={(e) => setEmail(e.target.value)}
             required
           />
+          <FieldError id="login-email" errors={errors} />
         </div>
 
         <div className={styles.field}>
           <label htmlFor="login-password">Password</label>
           <input
-            id="login-password"
+            {...fieldProps("login-password")}
             type="password"
             autoComplete={isSigningUp ? "new-password" : "current-password"}
             value={password}
             onChange={(e) => setPassword(e.target.value)}
             required
           />
+          <FieldError id="login-password" errors={errors} />
         </div>
 
         {message && (

@@ -5,6 +5,7 @@ import PageShell from "@/components/PageShell";
 import PageHeader from "@/components/PageHeader";
 import { IconLogOut } from "@/components/icons";
 import Select from "@/components/Select";
+import { askConfirm } from "@/lib/confirm";
 import { useAppState, useCurrentPerson } from "@/lib/state";
 import { THEMES, chooseTheme, readTheme } from "@/lib/theme";
 import {
@@ -41,9 +42,13 @@ export default function SettingsPage() {
   }
 
   async function handleReset() {
-    const question =
-      "Reset the filters and sorting on every page and document? You can't undo this.";
-    if (!window.confirm(question)) return;
+    const confirmed = await askConfirm({
+      title: "Reset filters and sorting?",
+      message: "This resets them on every page and document. You can't undo this.",
+      confirmText: "Reset",
+      danger: true,
+    });
+    if (!confirmed) return;
     setResetStatus("resetting");
     try {
       await resetViews();

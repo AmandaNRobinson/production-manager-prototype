@@ -15,6 +15,8 @@ import { FULL_PRODUCTION } from "@/lib/documents";
 import { getToday, timeRange } from "@/lib/today";
 import { isBadEnd, timeZoneName } from "@/lib/timeZone";
 import { useSaveEvent } from "@/lib/useEvents";
+import { useFieldErrors } from "@/lib/useFieldErrors";
+import FieldError from "./FieldError";
 import { IconXmark } from "./icons";
 import Select from "./Select";
 import documentStyles from "./DocumentForm.module.css";
@@ -75,6 +77,11 @@ export default function EventForm({ editingEvent, defaultDate, onSaved, onClose 
   const [editorIds, setEditorIds] = useState(editingEvent?.editorIds ?? []);
   const [formError, setFormError] = useState("");
   const [conflict, setConflict] = useState(null);
+  const { errors, formProps, fieldProps } = useFieldErrors({
+    "event-title": "Enter a title.",
+    "event-date": "Choose a date.",
+    "event-start": "Choose a start time.",
+  });
 
   const creatorId = editingEvent?.createdBy ?? currentPerson.id;
   const canChooseEditors = !editingEvent || editingEvent.canManage;
@@ -173,17 +180,24 @@ export default function EventForm({ editingEvent, defaultDate, onSaved, onClose 
 
   return (
     <div className={styles.backdrop} onClick={isSaving ? undefined : onClose}>
-      <form className={styles.panel} onClick={(e) => e.stopPropagation()} onSubmit={handleSubmit}>
-        <h2>{editingEvent ? "Edit event" : "Create event"}</h2>
+      <form
+        className={styles.panel}
+        onClick={(e) => e.stopPropagation()}
+        onSubmit={handleSubmit}
+        {...formProps}
+      >
+        <h2>{editingEvent ? "Edit event" : "New event"}</h2>
 
         <div className={styles.field}>
           <label htmlFor="event-title">Title</label>
           <input
-            id="event-title"
+            {...fieldProps("event-title")}
             value={title}
             onChange={(e) => setTitle(e.target.value)}
+            pattern=".*\S.*" // not just spaces
             required
           />
+          <FieldError id="event-title" errors={errors} />
         </div>
 
         <div className={styles.row}>
@@ -224,33 +238,36 @@ export default function EventForm({ editingEvent, defaultDate, onSaved, onClose 
         <div className={styles.field}>
           <label htmlFor="event-date">Date</label>
           <input
-            id="event-date"
+            {...fieldProps("event-date")}
             type="date"
             value={date}
             onChange={(e) => change(setDate)(e.target.value)}
             required
           />
+          <FieldError id="event-date" errors={errors} />
         </div>
 
         <div className={styles.row}>
           <div className={styles.field}>
             <label htmlFor="event-start">Start</label>
             <input
-              id="event-start"
+              {...fieldProps("event-start")}
               type="time"
               value={start}
               onChange={(e) => change(setStart)(e.target.value)}
               required
             />
+            <FieldError id="event-start" errors={errors} />
           </div>
           <div className={styles.field}>
             <label htmlFor="event-end">End (optional)</label>
             <input
-              id="event-end"
+              {...fieldProps("event-end")}
               type="time"
               value={end}
               onChange={(e) => change(setEnd)(e.target.value)}
             />
+            <FieldError id="event-end" errors={errors} />
           </div>
         </div>
 

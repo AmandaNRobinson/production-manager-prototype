@@ -4,6 +4,8 @@ import { useState } from "react";
 import { activePeople, personName, useAppState, useCurrentPerson } from "@/lib/state";
 import { getToday } from "@/lib/today";
 import { useSaveTodo } from "@/lib/useTodos";
+import { useFieldErrors } from "@/lib/useFieldErrors";
+import FieldError from "./FieldError";
 import { IconXmark } from "./icons";
 import Select from "./Select";
 import documentStyles from "./DocumentForm.module.css";
@@ -54,6 +56,9 @@ export default function TodoForm({ editingTodo, onClose }) {
     editingTodo ? editingTodo.creatorRoleId : (currentPerson.roles[0]?.id ?? null)
   );
   const [formError, setFormError] = useState("");
+  const { errors, formProps, fieldProps } = useFieldErrors({
+    "todo-title": "Enter a title.",
+  });
 
   const findPerson = (id) => state.people.find((p) => p.id === id);
   const nameOf = (id) => personName(state, id) + (id === currentPerson.id ? " (me)" : "");
@@ -107,18 +112,25 @@ export default function TodoForm({ editingTodo, onClose }) {
 
   return (
     <div className={styles.backdrop} onClick={isSaving ? undefined : onClose}>
-      <form className={styles.panel} onClick={(e) => e.stopPropagation()} onSubmit={handleSubmit}>
-        <h2>{editingTodo ? "Edit to-do" : "Add to-do"}</h2>
+      <form
+        className={styles.panel}
+        onClick={(e) => e.stopPropagation()}
+        onSubmit={handleSubmit}
+        {...formProps}
+      >
+        <h2>{editingTodo ? "Edit to-do" : "New to-do"}</h2>
 
         <div className={styles.field}>
           <label htmlFor="todo-title">Title</label>
           <input
-            id="todo-title"
+            {...fieldProps("todo-title")}
             value={title}
             onChange={(e) => setTitle(e.target.value)}
             placeholder="e.g. Pick up fabric swatches"
+            pattern=".*\S.*" // not just spaces
             required
           />
+          <FieldError id="todo-title" errors={errors} />
         </div>
 
         <div className={styles.field}>
@@ -195,11 +207,12 @@ export default function TodoForm({ editingTodo, onClose }) {
           <div className={styles.field}>
             <label htmlFor="todo-due">Due date (optional)</label>
             <input
-              id="todo-due"
+              {...fieldProps("todo-due")}
               type="date"
               value={dueDate}
               onChange={(e) => setDueDate(e.target.value)}
             />
+            <FieldError id="todo-due" errors={errors} />
           </div>
           <div className={styles.field}>
             <label htmlFor="todo-priority">Priority</label>
@@ -228,7 +241,7 @@ export default function TodoForm({ editingTodo, onClose }) {
             Cancel
           </button>
           <button type="submit" className="btn btn-primary" disabled={isSaving}>
-            {isSaving ? "Saving…" : editingTodo ? "Save changes" : "Add to-do"}
+            {isSaving ? "Saving…" : editingTodo ? "Save changes" : "Create to-do"}
           </button>
         </div>
       </form>

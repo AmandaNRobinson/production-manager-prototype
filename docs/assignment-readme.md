@@ -49,7 +49,7 @@ Manager).
 **1. Schedule an event and make sure it doesn't overlap another event in
 the same space**
 1. Open **Calendar** in the sidebar.
-2. Click **+ Create event**.
+2. Click **+ New event**.
 3. Fill in a Title, Type, and Department.
 4. Pick a Date and Space that's already booked for an overlapping time —
    e.g. the **Wednesday before opening night** (**December 23** or

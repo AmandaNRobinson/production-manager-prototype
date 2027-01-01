@@ -160,7 +160,7 @@ export default function CalendarPage() {
               )}
               {mayCreate && (
                 <button className="btn btn-primary" onClick={() => setForm("event")}>
-                  + Create event
+                  + New event
                 </button>
               )}
             </div>

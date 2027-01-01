@@ -16,7 +16,6 @@ import {
   useAppState,
   useCurrentPerson,
   canCreateDocuments,
-  canCreateEvents,
   canCreateTodos,
   eventDepartments,
   inDepartment,
@@ -28,6 +27,7 @@ import {
   isAssignedTo,
   eventTags,
   openingNight,
+  showStage,
   todoDepartments,
   todoTags,
 } from "@/lib/state";
@@ -49,6 +49,15 @@ function dayLabel(dateStr) {
   const weekday = d.toLocaleDateString("en-US", { weekday: "short" }).toUpperCase();
   return `${weekday} ${d.getDate()}`;
 }
+
+// What the banner says at each stage of the show (see showStage).
+const STAGE_MESSAGES = {
+  rehearsal: "We’re in rehearsal.",
+  openingWeek: "Opening week is here.",
+  openingNight: "It’s opening night.",
+  running: "The show is running.",
+  closed: "The show has closed.",
+};
 
 function countdownLabel(days) {
   if (days < 0) return null;
@@ -78,6 +87,7 @@ export default function OverviewPage() {
   }
 
   const openingDate = openingNight(state); // undefined if no performance is scheduled
+  const stage = showStage(state, today);
   const opening = new Date(`${openingDate}T00:00:00`);
   const openingLabel = opening.toLocaleDateString("en-US", { month: "long", day: "numeric" });
   const daysToOpening = Math.round(
@@ -123,29 +133,18 @@ export default function OverviewPage() {
       <PageHeader
         title={`Good afternoon, ${currentPerson.name}.`}
         subtitle="Production documents, your to-dos, and events for the next 7 days."
-        action={
-          canCreateEvents(currentPerson) && (
-            <Link href="/calendar" className="btn btn-primary">
-              + Create event
-            </Link>
-          )
-        }
       />
 
       {IS_DEMO_PUBLIC && currentPerson.isGuest && <GuestBanner />}
 
       {openingDate && (
         <StatusBanner
+          stage={stage}
           message={
-            daysToOpening >= 0 ? (
-              <>
-                <strong>We&rsquo;re in rehearsal.</strong> Opening night is {openingLabel}.
-              </>
-            ) : (
-              <>
-                <strong>The show has opened.</strong> Opening night was {openingLabel}.
-              </>
-            )
+            <>
+              <strong>{STAGE_MESSAGES[stage]}</strong> Opening night{" "}
+              {daysToOpening >= 0 ? "is" : "was"} {openingLabel}.
+            </>
           }
           countdown={countdownLabel(daysToOpening)}
         />
@@ -262,7 +261,7 @@ export default function OverviewPage() {
           {myTodos.length === 0 && <p className={styles.docMeta}>Nothing due — enjoy it.</p>}
           {canCreateTodos(currentPerson) && (
             <Link href="/todo" className={styles.newLink}>
-              + Add a to-do
+              + New to-do
             </Link>
           )}
         </div>

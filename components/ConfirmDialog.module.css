@@ -1,0 +1,25 @@
+/* The panel inside has the look. This removes the browser's own. */
+.dialog {
+  padding: 0;
+  border: none;
+  border-radius: var(--radius-lg);
+  background: none;
+  color: var(--ink);
+  max-width: none;
+}
+
+.dialog::backdrop {
+  background: var(--backdrop);
+}
+
+.dialog .title {
+  margin-bottom: 8px;
+  overflow-wrap: anywhere; /* it can have a long name in it */
+}
+
+.message {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--ink-soft);
+}

@@ -205,6 +205,15 @@ a {
   color: var(--primary);
 }
 
+.btn-danger {
+  background: var(--coral-dark);
+  color: var(--on-accent);
+}
+
+.btn-danger:hover {
+  background: var(--error-text);
+}
+
 .card {
   background: var(--surface);
   border: 1px solid var(--border);
@@ -244,6 +253,17 @@ textarea:focus {
   border-radius: var(--radius-sm);
   color: var(--error-text);
   font-size: 13px;
+}
+
+/* A form field with a problem, and the message under it. */
+input[aria-invalid="true"] {
+  border-color: var(--coral-dark);
+}
+
+.field-error {
+  margin: 0;
+  color: var(--error-text);
+  font-size: 12px;
 }
 
 .pill {

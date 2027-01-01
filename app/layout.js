@@ -3,6 +3,7 @@ import "./globals.css";
 import styles from "./layout.module.css";
 import Sidebar from "@/components/Sidebar";
 import AuthGate from "@/components/AuthGate";
+import ConfirmDialog from "@/components/ConfirmDialog";
 import { THEME_SCRIPT } from "@/lib/theme";
 
 const calSans = localFont({
@@ -37,6 +38,7 @@ export default function RootLayout({ children }) {
             <div className={styles.main}>{children}</div>
           </div>
         </AuthGate>
+        <ConfirmDialog />
       </body>
     </html>
   );
