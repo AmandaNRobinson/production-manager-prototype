@@ -27,7 +27,7 @@ export default function AuthGate({ children }: { children: ReactNode }) {
     <ProfileGate
       key={session.user.id}
       userId={session.user.id}
-      isGuest={session.user.is_anonymous ?? false}
+      isAnonymous={session.user.is_anonymous ?? false}
     >
       {children}
     </ProfileGate>

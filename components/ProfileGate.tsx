@@ -6,7 +6,7 @@ import { loadDepartments, loadDocuments } from "@/lib/documents";
 import { loadEvents } from "@/lib/events";
 import { loadPeople } from "@/lib/people";
 import { loadPreferences } from "@/lib/preferences";
-import { AppStateProvider } from "@/lib/state";
+import { AppStateProvider, isViewOnly } from "@/lib/state";
 import { supabase } from "@/lib/supabase";
 import { THEMES, chooseTheme } from "@/lib/theme";
 import { saveTimeZoneChoice } from "@/lib/timeZone";
@@ -23,6 +23,7 @@ type Profile =
   | {
       people: Person[];
       currentPerson: Person;
+      viewOnly: boolean;
       documents: ProductionDocument[];
       departments: string[];
       todos: Todo[];
@@ -51,44 +52,48 @@ function applySettings({ theme, timeZone }: Preferences) {
 }
 
 // Everything the app needs from Supabase before it can show a page.
-async function loadProfile(userId: string, isGuest: boolean): Promise<Profile> {
+async function loadProfile(userId: string, isAnonymous: boolean): Promise<Profile> {
   const { people, currentPerson } = await loadPeople(userId);
   if (!currentPerson) return { people, currentPerson };
+
+  // This covers more than "Continue as guest": someone can log in with a password
+  // and only have the Guest role, or not have a position yet.
+  const viewOnly = isAnonymous || isViewOnly(currentPerson);
 
   const [documents, departments, todos, events, preferences] = await Promise.all([
     loadDocuments(currentPerson.productionId),
     loadDepartments(currentPerson.productionId),
     loadTodos(currentPerson.productionId),
     loadEvents(currentPerson.productionId),
-    loadPreferencesIfPossible(currentPerson.id, isGuest),
+    loadPreferencesIfPossible(currentPerson.id, viewOnly),
   ]);
-  // The database refuses anything a guest tries to change (see 04_demo.sql in
-  // the guide), so treat every document as view-only to hide the edit buttons.
-  if (isGuest) {
+  // The database refuses anything they try to change (see 04_demo.sql), so
+  // treat everything as view-only to hide the edit buttons.
+  if (viewOnly) {
     for (const doc of documents) doc.canEdit = false;
     for (const todo of todos) todo.canEdit = false;
     for (const event of events) event.canEdit = false;
   }
-  return { people, currentPerson, documents, departments, todos, events, preferences };
+  return { people, currentPerson, viewOnly, documents, departments, todos, events, preferences };
 }
 
 type ProfileGateProps = {
   userId: string;
-  isGuest: boolean;
+  isAnonymous: boolean; // came in through "Continue as guest"
   children: ReactNode;
 };
 
 // Runs after login. Finds out which person this account belongs to and loads
 // their production, then shows the app. Pages can rely on there being a
 // current person.
-export default function ProfileGate({ userId, isGuest, children }: ProfileGateProps) {
+export default function ProfileGate({ userId, isAnonymous, children }: ProfileGateProps) {
   const [profile, setProfile] = useState<Profile | null>(null); // null means "still loading"
   const [failed, setFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
     let cancelled = false; // ignore the answer if this has been replaced
-    loadProfile(userId, isGuest)
+    loadProfile(userId, isAnonymous)
       .then((result) => {
         if (cancelled) return;
         if (result.preferences) applySettings(result.preferences);
@@ -101,7 +106,7 @@ export default function ProfileGate({ userId, isGuest, children }: ProfileGatePr
     return () => {
       cancelled = true;
     };
-  }, [userId, isGuest, attempt]);
+  }, [userId, isAnonymous, attempt]);
 
   if (failed) {
     return (
@@ -139,7 +144,7 @@ export default function ProfileGate({ userId, isGuest, children }: ProfileGatePr
       todos={profile.todos}
       events={profile.events}
     >
-      <PreferencesProvider saved={profile.preferences} isGuest={isGuest}>
+      <PreferencesProvider saved={profile.preferences} isGuest={profile.viewOnly}>
         {children}
       </PreferencesProvider>
     </AppStateProvider>

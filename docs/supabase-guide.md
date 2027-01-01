@@ -1486,7 +1486,10 @@ If a box isn't ticked, fix that first. A mistake that only affects three test ac
 **Where:** Run it when you reach this step. Save it in a new file, `supabase/04_demo.sql`, along with the SQL in step b.
 
 ```sql
-create function private.is_guest()
+-- Who can only look around: anyone who clicked "Continue as guest", and anyone
+-- without a role above Guest (rank_level 0). That includes members who haven't
+-- been given a position yet.
+create or replace function private.is_guest()
 returns boolean
 language sql stable security definer
 set search_path = ''
@@ -1494,6 +1497,14 @@ as $$
   select coalesce(
     (select is_anonymous from auth.users where id = (select auth.uid())),
     true -- if in doubt, treat them as a guest
+  )
+  or not exists (
+    select 1
+    from production_manager."position" p
+    join production_manager.role r on r.id = p.role_id
+    join production_manager.rank k on k.id = r.rank_id
+    where p.user_id = (select private.current_user_id())
+      and k.rank_level > 0
   )
 $$;
 
@@ -1602,7 +1613,7 @@ const { data, error } = await supabase.auth.signUp({
 `AuthGate` notices the new session either way, the same as when someone logs in. What else changed:
 
 - **Errors say what went wrong.** Supabase sends a code with each one, such as `anonymous_provider_disabled`, and `ERROR_MESSAGES` turns it into a sentence. Until step e, both ways in say they aren't open.
-- **Guests get no editing controls.** `AuthGate` passes `session.user.is_anonymous` to `ProfileGate`, which marks every document as view-only. The database refuses their changes anyway. This only hides buttons that wouldn't work.
+- **Guests get no editing controls.** `AuthGate` passes `session.user.is_anonymous` to `ProfileGate`, which marks every document, to-do and event as view-only. It does the same for anyone whose only role is Guest, or who doesn't have a position yet, even if they log in with an email and password. The database refuses their changes anyway. This only hides buttons that wouldn't work.
 - **Guests aren't listed as people.** `lib/people.ts` sets `isGuest` for anyone whose only role has rank 0, and `activePeople` leaves them out. That covers the Team page and every menu of people.
 - **Guests start on "All departments",** because their role has no department.
 - **Visitors are told that an account previews the Costume Coordinator role.** The wording is in `components/LoginForm.tsx` and `components/GuestBanner.tsx`, which guests see on the Overview page. If you change the starting role in `04_demo.sql`, change it there too.

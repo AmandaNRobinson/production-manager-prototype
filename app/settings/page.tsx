@@ -6,7 +6,7 @@ import PageHeader from "@/components/PageHeader";
 import { IconLogOut } from "@/components/icons";
 import Select from "@/components/Select";
 import { askConfirm } from "@/lib/confirm";
-import { useAppState, useCurrentPerson } from "@/lib/state";
+import { isViewOnly, useAppState, useCurrentPerson } from "@/lib/state";
 import type { Theme } from "@/lib/theme";
 import { THEMES, chooseTheme, readTheme } from "@/lib/theme";
 import {
@@ -61,8 +61,8 @@ export default function SettingsPage() {
     }
   }
 
-  // Guests can't save to the database, so their settings stay in the browser.
-  const whereSaved = currentPerson.isGuest
+  // View-only people can't save to the database, so their settings stay in the browser.
+  const whereSaved = isViewOnly(currentPerson)
     ? "This is remembered in this browser only."
     : "This is saved to your account, so it's the same wherever you log in.";
 
