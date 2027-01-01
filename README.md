@@ -80,6 +80,6 @@ The app is built with [Next.js](https://nextjs.org) (App Router) and React, in p
 
 ## Background and credits
 
-Production Manager began as a project for Human-Computer Interaction (CS 3041) at WPI. It was designed and directed by Amanda Robinson, and built with [Claude Code](https://claude.com/claude-code).
+Production Manager began as a project for CS 3041: Human-Computer Interaction at WPI. It was designed and directed by Amanda Robinson, and built with [Claude Code](https://claude.com/claude-code).
 
 It uses the [Cal Sans](https://github.com/calcom/sans) and [Inter](https://rsms.me/inter/) fonts, and icons from [Font Awesome Free](https://fontawesome.com).
