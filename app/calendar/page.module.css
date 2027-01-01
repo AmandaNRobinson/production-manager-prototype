@@ -60,8 +60,9 @@
   background: var(--day-bg);
   border: 1.5px solid var(--day-border);
   border-radius: var(--radius-sm);
-  height: 172px; /* fits two events and "+3 more", so every month matches */
+  height: 172px; /* the same every month. DAY_ROOM in page.js depends on it */
   padding: 8px;
+  position: relative; /* for the time bar */
   /* It's a button, so line its contents up from the top left. */
   display: flex;
   flex-direction: column;
@@ -76,7 +77,8 @@
   display: flex;
   align-items: center;
   gap: 6px;
-  height: 18px; /* the same with or without the "Today" badge */
+  height: 16px; /* the same with or without the "Today" badge */
+  flex-shrink: 0; /* stays put on a full day */
   font-size: 12px;
   color: var(--ink-soft);
   font-weight: 700;
@@ -108,6 +110,7 @@
 }
 
 .chip {
+  position: relative; /* keeps the screen reader text inside */
   border-radius: 8px;
   padding: 3px 6px;
   font-size: 11px;
@@ -117,10 +120,114 @@
   flex-shrink: 0;
 }
 
-/* Three lines plus the padding and border, so events without a location are the
-   same size as the rest. */
+/* These heights, and the to-dos', match the ones in page.js. */
 .event {
-  height: 55px;
+  height: 40px;
+}
+
+/* When a day's events are, on a line from midnight to midnight with a mark at
+   noon. Each part has the color of its event's type, and ones that overlap are in
+   rows (see barParts in page.js). It's at the bottom of the
+   day, as wide as the items above it. */
+.timeBar {
+  position: absolute;
+  left: 8px;
+  right: 8px;
+  bottom: 4px;
+  height: 6px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--ink-soft) 22%, transparent);
+}
+
+.timeBar::before {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: -1px;
+  width: 1px;
+  height: 8px;
+  background: var(--ink-soft);
+}
+
+/* Makes the bar easier to point at, without covering the events above it. */
+.timeBar::after {
+  content: "";
+  position: absolute;
+  inset: -3px 0 -4px;
+}
+
+.timeBarPart {
+  position: absolute;
+  border-radius: 999px;
+  transition: opacity 0.15s ease;
+}
+
+/* The other events, while the mouse is on one. */
+.timeBarPartFaded {
+  opacity: 0.3;
+}
+
+/* The event that the mouse is on in the time bar. */
+.highlighted {
+  box-shadow: 0 0 0 1px currentColor;
+}
+
+/* Below the day, so that it doesn't cover the highlighted event. */
+.tooltip {
+  position: absolute;
+  top: calc(100% + 4px);
+  left: var(--x);
+  transform: translateX(-50%);
+  z-index: 5;
+  display: flex;
+  flex-direction: column;
+  width: max-content;
+  max-width: 200px;
+  padding: 5px 9px;
+  /* A softer version of the buttons' outline. */
+  border: 1px solid color-mix(in srgb, var(--border-control) 65%, var(--tooltip-bg));
+  border-radius: 6px;
+  background: var(--tooltip-bg);
+  color: var(--ink);
+  box-shadow: var(--shadow-card-hover);
+  font-size: 12px;
+  line-height: 16px;
+  pointer-events: none;
+}
+
+/* These line up with the day's edge, so they stay on the screen. */
+.tooltipFirstColumn {
+  left: 0;
+  transform: none;
+}
+
+.tooltipLastColumn {
+  left: auto;
+  right: 0;
+  transform: none;
+}
+
+/* The title and start time, or the location and end time. The times are at the
+   right edge, and only the words are cut off. */
+.chipRow {
+  display: flex;
+  justify-content: space-between;
+  gap: 4px;
+}
+
+.cornerTime {
+  flex-shrink: 0;
+  font-weight: 400;
+  color: var(--ink-soft);
+}
+
+.forScreenReaders {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 
 /* One line of a chip. Long text is cut off, and the day's pop-up has all of it. */
@@ -135,7 +242,7 @@
   text-decoration: underline;
 }
 
-/* An event's title is larger and bolder than its location and times, which are
+/* An event's title is larger and bolder than its location and time, which are
    gray. The size is in em so that it hides too when the chip becomes a dot. */
 .chipTitle {
   font-size: 1.1em;
@@ -147,7 +254,8 @@
   color: var(--ink-soft);
 }
 
-.more {
+.moreTitles,
+.moreDots {
   display: none;
   padding: 0 2px;
   font-size: 11px;
@@ -156,14 +264,20 @@
   color: var(--ink-soft);
 }
 
-/* Days with too many items (see MAX_TITLES and MAX_DOTS in page.js). The day's
+/* When the event that the mouse is on is one of these. */
+.moreHighlighted {
+  color: var(--ink);
+  text-decoration: underline;
+}
+
+/* Days with too many items (see countThatFit and MAX_DOTS in page.js). The day's
    number is the first child, so the fourth is the third item. */
 @container (width > 640px) {
-  .tooManyTitles .chip:nth-child(n + 4) {
+  .noRoom {
     display: none;
   }
 
-  .tooManyTitles .more {
+  .moreTitles {
     display: block;
   }
 }
@@ -173,16 +287,12 @@
     display: none;
   }
 
-  .tooManyDots .more {
+  .moreDots {
     display: block;
     width: 100%;
     padding: 0;
     font-size: 10px;
     line-height: 1;
-  }
-
-  .moreWord {
-    display: none;
   }
 }
 
@@ -195,6 +305,11 @@
 
   .day {
     padding: 4px;
+  }
+
+  .timeBar {
+    left: 4px;
+    right: 4px;
   }
 
   .chip {
@@ -242,6 +357,10 @@
     overflow: hidden;
     pointer-events: none; /* too small to aim for, so clicks go to the day */
     font-size: 0; /* hides the title, but screen readers still read it */
+  }
+
+  .timeBar {
+    display: none;
   }
 
   .event {
@@ -292,6 +411,7 @@
 }
 
 .dayOutside .chip,
+.dayOutside .timeBar,
 .dayOutside .todayBadge {
   opacity: 0.65;
 }

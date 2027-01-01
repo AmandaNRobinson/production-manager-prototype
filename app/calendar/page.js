@@ -24,21 +24,89 @@ import {
   defaultTypeFilter,
   todoDepartments,
 } from "@/lib/state";
-import { timeRange, toDateString, useToday } from "@/lib/today";
+import { shortTime, timeRange, toDateString, useToday } from "@/lib/today";
 import { timeZoneName } from "@/lib/timeZone";
 import { useCheckedPreference } from "@/lib/usePreference";
 import { useSessionState } from "@/lib/useSessionState";
 import { todoHref, useRevealTodo } from "@/lib/useTodos";
 import styles from "./page.module.css";
 
-// The most items a day has room for, as titles or as the dots on small screens.
-// A day with more only shows the first two and "+3 more". The CSS picks which
-// limit applies, and hides everything after those two. Events are taller than
-// to-dos, so a day with two of them has no room for a third title.
-const MAX_TITLES = 3;
-const MAX_TITLES_WITH_TWO_EVENTS = 2;
+// Heights in pixels, which match the ones in page.module.css. DAY_ROOM is the
+// space between a day's number and its time bar.
+const DAY_ROOM = 128;
+const EVENT_HEIGHT = 40;
+const TODO_HEIGHT = 24;
+const MORE_HEIGHT = 13;
+const GAP = 4;
+const MIN_PART_WIDTH = 4; // of an event on the time bar
+
+// On small screens, items are dots. A day with more than four only shows the
+// first two and "+3". The CSS picks which limit applies.
 const MAX_DOTS = 4;
-const SHOWN_WHEN_SHORTENED = 2;
+const DOTS_WHEN_SHORTENED = 2;
+
+// How many of a day's items fit as titles. Events come first. If they don't all
+// fit, this leaves room for "+3 more" under the ones that do.
+function countThatFit(eventCount, todoCount) {
+  const heights = [
+    ...Array(eventCount).fill(EVENT_HEIGHT),
+    ...Array(todoCount).fill(TODO_HEIGHT),
+  ];
+  const total = heights.reduce((sum, height) => sum + height + GAP, 0);
+  if (total - GAP <= DAY_ROOM) return heights.length;
+  let used = MORE_HEIGHT;
+  let shown = 0;
+  while (used + heights[shown] + GAP <= DAY_ROOM) {
+    used += heights[shown] + GAP;
+    shown += 1;
+  }
+  return shown;
+}
+
+// The parts of a day's time bar, which runs from midnight to midnight: one for
+// each event, in percent. An event that ends the next day runs to the right edge.
+// Events that overlap split the bar into rows, and `rows` is how many there are
+// at that time. `events` must be in order of their start times.
+function barParts(events) {
+  const percent = (time) => ((time.slice(0, 2) * 60 + Number(time.slice(3))) / 1440) * 100;
+  const parts = [];
+  let group = []; // parts that overlap, directly or through another one
+  let rowEnds = []; // when each of the group's rows is free again
+  for (const { id, type, start, end } of events) {
+    const from = percent(start);
+    const to = !end ? from : end <= start ? 100 : percent(end);
+    if (rowEnds.every((rowEnd) => rowEnd <= from)) {
+      group = [];
+      rowEnds = [];
+    }
+    const free = rowEnds.findIndex((rowEnd) => rowEnd <= from);
+    const row = free === -1 ? rowEnds.length : free;
+    // Without an end, it still takes up a moment, so two at once get two rows.
+    rowEnds[row] = Math.max(to, from + 0.01);
+    const part = { id, type, from, length: to - from, row };
+    group.push(part);
+    for (const other of group) other.rows = rowEnds.length;
+    parts.push(part);
+  }
+  return parts;
+}
+
+// The part of a time bar that the mouse is on, or undefined. Parts can be tiny, so
+// being a few pixels away counts too. Where rows overlap, it's the nearest row.
+function partAt(parts, bar, mouse) {
+  const box = bar.getBoundingClientRect();
+  const x = mouse.clientX - box.left;
+  const y = mouse.clientY - box.top;
+  return parts
+    .map((part) => {
+      const left = Math.min((part.from / 100) * box.width, box.width - MIN_PART_WIDTH);
+      const right = left + Math.max((part.length / 100) * box.width, MIN_PART_WIDTH);
+      const middle = ((part.row + 0.5) / part.rows) * box.height;
+      return { part, across: Math.max(left - x, x - right, 0), down: Math.abs(middle - y) };
+    })
+    .filter(({ across }) => across <= 3)
+    .sort((a, b) => a.across - b.across || a.down - b.down)[0]?.part;
+}
 
 function pad(n) {
   return String(n).padStart(2, "0");
@@ -78,6 +146,8 @@ export default function CalendarPage() {
   const [form, setForm] = useState(null); // null | "event" | "meeting"
   const [editingEvent, setEditingEvent] = useState(null);
   const [openDate, setOpenDate] = useState(null);
+  // The event the mouse is on in a time bar, as { id, x }. x is where its tooltip goes.
+  const [hovered, setHovered] = useState(null);
   const openedDay = useRef(null); // the day's button, to go back to after closing
 
   const shownMonth = `${year}-${pad(month + 1)}`;
@@ -208,11 +278,14 @@ export default function CalendarPage() {
         </div>
 
         <div className={styles.grid}>
-          {cells.map((date) => {
+          {cells.map((date, cell) => {
             const events = eventsByDate.get(date) ?? [];
             const todos = todosByDate.get(date) ?? [];
             const count = events.length + todos.length;
-            const maxTitles = events.length >= 2 ? MAX_TITLES_WITH_TWO_EVENTS : MAX_TITLES;
+            const shown = countThatFit(events.length, todos.length);
+            const parts = barParts(events);
+            const hoveredIndex = events.findIndex((e) => e.id === hovered?.id);
+            const hoveredEvent = events[hoveredIndex];
             return (
               <button
                 type="button"
@@ -220,12 +293,11 @@ export default function CalendarPage() {
                 aria-current={date === today ? "date" : undefined}
                 className={`${styles.day} ${date === today ? styles.dayToday : ""} ${
                   date.slice(0, 7) === shownMonth ? "" : styles.dayOutside
-                } ${count > maxTitles ? styles.tooManyTitles : ""} ${
-                  count > MAX_DOTS ? styles.tooManyDots : ""
-                }`}
+                } ${count > MAX_DOTS ? styles.tooManyDots : ""}`}
                 key={date}
                 onClick={(e) => {
                   openedDay.current = e.currentTarget;
+                  setHovered(null);
                   setOpenDate(date);
                 }}
               >
@@ -233,26 +305,36 @@ export default function CalendarPage() {
                   {Number(date.slice(-2))}
                   {date === today && <span className={styles.todayBadge}>Today</span>}
                 </span>
-                {events.map((e) => (
+                {events.map((e, i) => (
                   <span
-                    className={`${styles.chip} ${styles.event}`}
+                    className={`${styles.chip} ${styles.event} ${
+                      i < shown ? "" : styles.noRoom
+                    } ${i === hoveredIndex ? styles.highlighted : ""}`}
                     key={e.id}
                     style={typePillStyle(e.type)}
                   >
-                    <span className={`${styles.chipLine} ${styles.chipTitle}`}>{e.title}</span>{" "}
-                    {e.location && (
-                      <span className={`${styles.chipLine} ${styles.chipDetail}`}>
-                        {e.location}
+                    <span className={styles.chipRow}>
+                      <span className={`${styles.chipLine} ${styles.chipTitle}`}>{e.title}</span>
+                      <span className={styles.cornerTime} aria-hidden="true">
+                        {shortTime(e.start)}
                       </span>
-                    )}{" "}
-                    <span className={`${styles.chipLine} ${styles.chipDetail}`}>
-                      {timeRange(e.start, e.end)}
+                    </span>{" "}
+                    <span className={styles.forScreenReaders}>{timeRange(e.start, e.end)}</span>{" "}
+                    <span className={styles.chipRow}>
+                      <span className={`${styles.chipLine} ${styles.chipDetail}`}>{e.location}</span>
+                      {e.end && (
+                        <span className={styles.cornerTime} aria-hidden="true">
+                          {shortTime(e.end)}
+                        </span>
+                      )}
                     </span>
                   </span>
                 ))}
-                {todos.map((t) => (
+                {todos.map((t, i) => (
                   <span
-                    className={`${styles.chip} ${styles.todo}`}
+                    className={`${styles.chip} ${styles.todo} ${
+                      events.length + i < shown ? "" : styles.noRoom
+                    }`}
                     key={t.id}
                     style={dueDateStyle(t.priority)}
                     // A shortcut for the mouse. A link can't go inside a button, so
@@ -266,10 +348,62 @@ export default function CalendarPage() {
                     <span className={styles.chipLine}>Due: {t.title}</span>
                   </span>
                 ))}
-                {count > maxTitles && (
-                  <span className={styles.more}>
-                    +{count - SHOWN_WHEN_SHORTENED}
-                    <span className={styles.moreWord}> more</span>
+                {count > shown && (
+                  <span
+                    className={`${styles.moreTitles} ${
+                      hoveredIndex >= shown ? styles.moreHighlighted : ""
+                    }`}
+                  >
+                    +{count - shown} more
+                  </span>
+                )}
+                {count > MAX_DOTS && (
+                  <span className={styles.moreDots}>+{count - DOTS_WHEN_SHORTENED}</span>
+                )}
+                {events.length > 0 && (
+                  <span
+                    className={styles.timeBar}
+                    aria-hidden="true"
+                    onMouseMove={(e) => {
+                      const bar = e.currentTarget;
+                      const part = partAt(parts, bar, e);
+                      if (part?.id === hovered?.id) return;
+                      const middle = part && (part.from + part.length / 2) / 100;
+                      setHovered(
+                        part ? { id: part.id, x: bar.offsetLeft + middle * bar.offsetWidth } : null
+                      );
+                    }}
+                    onMouseLeave={() => setHovered(null)}
+                  >
+                    {parts.map((part) => (
+                      <span
+                        className={`${styles.timeBarPart} ${
+                          hoveredEvent && part.id !== hovered.id ? styles.timeBarPartFaded : ""
+                        }`}
+                        key={part.id}
+                        style={{
+                          left: `min(${part.from}%, 100% - ${MIN_PART_WIDTH}px)`,
+                          minWidth: MIN_PART_WIDTH,
+                          width: `${part.length}%`,
+                          // Rows have 1px between them.
+                          top: `calc((100% + 1px) / ${part.rows} * ${part.row})`,
+                          height: `calc((100% + 1px) / ${part.rows} - 1px)`,
+                          background: typePillStyle(part.type).color,
+                        }}
+                      />
+                    ))}
+                  </span>
+                )}
+                {hoveredEvent && (
+                  <span
+                    className={`${styles.tooltip} ${
+                      { 0: styles.tooltipFirstColumn, 6: styles.tooltipLastColumn }[cell % 7] ?? ""
+                    }`}
+                    style={{ "--x": `${hovered.x}px` }}
+                    aria-hidden="true" // the event's own text already has all of this
+                  >
+                    <strong>{timeRange(hoveredEvent.start, hoveredEvent.end)}</strong>
+                    <span>{hoveredEvent.title}</span>
                   </span>
                 )}
               </button>
