@@ -29,7 +29,7 @@ alter table production_manager.todo drop constraint if exists todo_id_production
 alter table production_manager.todo
   add constraint todo_id_production_id_key unique (id, production_id);
 
--- The same choices as TODO_STATUSES in lib/state.js.
+-- The same choices as TODO_STATUSES in lib/state.tsx.
 alter table production_manager.todo drop constraint if exists todo_status_check;
 alter table production_manager.todo
   add constraint todo_status_check check (status in ('To do', 'In progress', 'Done'));

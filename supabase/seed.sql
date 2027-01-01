@@ -1,4 +1,4 @@
--- Sample data for the production_manager schema, taken from lib/state.js.
+-- Sample data for the production_manager schema, taken from lib/state.tsx.
 -- Run it once in the Supabase SQL Editor, after files 01 to 03. The whole block succeeds or fails
 -- together, and it stops without changing anything if Antigone already exists.
 

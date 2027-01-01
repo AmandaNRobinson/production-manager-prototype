@@ -56,7 +56,7 @@ Update the database before you use the new version of the app, because it won't 
 
 Nothing here updates Supabase automatically. When you change the database, change the matching file too, then run `check.sql` to make sure they agree.
 
-The code that calls this backend is in `lib/`: `supabase.js` connects to it, and `documents.js`, `todos.js`, `events.js`, `people.js` and `preferences.js` send the requests. [The guide](../docs/supabase-guide.md) explains why the SQL works the way it does.
+The code that calls this backend is in `lib/`: `supabase.ts` connects to it, and `documents.ts`, `todos.ts`, `events.ts`, `people.ts` and `preferences.ts` send the requests. [The guide](../docs/supabase-guide.md) explains why the SQL works the way it does.
 
 ## When someone leaves
 
