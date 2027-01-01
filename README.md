@@ -19,7 +19,7 @@ Everyone works from the same information, but pages open on what matters to each
 - **Borrowing tracker:** every item with a source, gathered from all the documents you can open. Click an item to open its document. You can filter and sort the list, and update quantities and return dates in documents you can edit.
 - **Team & roles:** who's on the production and what they do.
 
-Each page remembers its filters and sorting until you log out or close the tab.
+Your filters, sorting, and settings are saved to your account, so they're the same the next time you log in, on any device. **My settings** has a button that puts the filters and sorting back to how they started.
 
 ## Current status
 

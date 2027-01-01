@@ -24,6 +24,7 @@ import {
 } from "@/lib/state";
 import { timeRange, toDateString, useToday } from "@/lib/today";
 import { timeZoneName } from "@/lib/timeZone";
+import { useCheckedPreference } from "@/lib/usePreference";
 import { useSessionState } from "@/lib/useSessionState";
 import styles from "./page.module.css";
 
@@ -57,13 +58,15 @@ export default function CalendarPage() {
   const [month, setMonth] = useSessionState("calendar:month", Number(today.slice(5, 7)) - 1);
   const departmentOptions = eventDepartments(state);
   const typeOptions = [...allEventTypes(state).filter((t) => t !== "All types"), "To-dos"];
-  const [departments, setDepartments] = useSessionState(
+  const [departments, setDepartments] = useCheckedPreference(
     "calendar:departments",
-    defaultDepartmentFilter(currentPerson, departmentOptions)
+    defaultDepartmentFilter(currentPerson, departmentOptions),
+    departmentOptions
   );
-  const [types, setTypes] = useSessionState(
+  const [types, setTypes] = useCheckedPreference(
     "calendar:types",
-    defaultTypeFilter(currentPerson, typeOptions)
+    defaultTypeFilter(currentPerson, typeOptions),
+    typeOptions
   );
   const [form, setForm] = useState(null); // null | "event" | "meeting"
   const [editingEvent, setEditingEvent] = useState(null);

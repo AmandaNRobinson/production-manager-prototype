@@ -26,6 +26,7 @@ import {
   assigneeNames,
 } from "@/lib/state";
 import { dueDateLabel } from "@/lib/today";
+import { usePreference } from "@/lib/usePreference";
 import { useSessionState } from "@/lib/useSessionState";
 import { useChangeTodo } from "@/lib/useTodos";
 import styles from "./page.module.css";
@@ -124,8 +125,10 @@ export default function TodoPage() {
     defaultViewingPersonId(currentPerson, people),
     isExec(currentPerson) ? ["all", ...peopleIds] : peopleIds
   );
-  const [department, setDepartment] = useSessionState(
-    "todo:department",
+  // Each person's list has its own, so looking at someone else's doesn't change
+  // the filter on yours.
+  const [department, setDepartment] = usePreference(
+    `todo:department:${viewingPersonId}`,
     departmentFor(viewingPersonId),
     allDepartments(state)
   );
@@ -136,11 +139,6 @@ export default function TodoPage() {
   // The department each person's list starts on.
   function departmentFor(personId) {
     return defaultOwnDepartmentFilter(state.people.find((p) => p.id === personId));
-  }
-
-  function viewPerson(personId) {
-    setViewingPersonId(personId);
-    setDepartment(departmentFor(personId));
   }
 
   const viewingAll = viewingPersonId === "all";
@@ -201,7 +199,7 @@ export default function TodoPage() {
             label="Whose to-dos to show"
             value={viewingPersonId}
             options={personOptions}
-            onChange={viewPerson}
+            onChange={setViewingPersonId}
           />
         </div>
       </div>

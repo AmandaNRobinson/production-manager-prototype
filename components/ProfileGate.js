@@ -4,21 +4,46 @@ import { useEffect, useState } from "react";
 import { loadDepartments, loadDocuments } from "@/lib/documents";
 import { loadEvents } from "@/lib/events";
 import { loadPeople } from "@/lib/people";
+import { loadPreferences } from "@/lib/preferences";
 import { AppStateProvider } from "@/lib/state";
 import { supabase } from "@/lib/supabase";
+import { THEMES, chooseTheme } from "@/lib/theme";
+import { saveTimeZoneChoice } from "@/lib/timeZone";
 import { loadTodos } from "@/lib/todos";
+import { GUEST_PREFERENCES, PreferencesProvider } from "@/lib/usePreference";
+import { readFromSession } from "@/lib/useSessionState";
 import styles from "./LoginForm.module.css";
+
+// The app works without these, so if they can't be loaded it uses the defaults.
+async function loadPreferencesIfPossible(personId, isGuest) {
+  if (isGuest) return readFromSession(personId, GUEST_PREFERENCES) ?? {};
+  try {
+    return await loadPreferences(personId);
+  } catch (error) {
+    console.error("Couldn't load your preferences:", error.message);
+    return {};
+  }
+}
+
+// The browser has its own copy of these two settings, so the page has the right
+// colors before anyone is logged in. Replace it with what's in their account. If
+// they never chose, this leaves the browser's copy alone.
+function applySettings({ theme, timeZone }) {
+  if (THEMES.some((t) => t.value === theme)) chooseTheme(theme);
+  if (timeZone) saveTimeZoneChoice(timeZone);
+}
 
 // Everything the app needs from Supabase before it can show a page.
 async function loadProfile(userId, isGuest) {
   const { people, currentPerson } = await loadPeople(userId);
   if (!currentPerson) return { people, currentPerson };
 
-  const [documents, departments, todos, events] = await Promise.all([
+  const [documents, departments, todos, events, preferences] = await Promise.all([
     loadDocuments(currentPerson.productionId),
     loadDepartments(currentPerson.productionId),
     loadTodos(currentPerson.productionId),
     loadEvents(currentPerson.productionId),
+    loadPreferencesIfPossible(currentPerson.id, isGuest),
   ]);
   // The database refuses anything a guest tries to change (see 04_demo.sql in
   // the guide), so treat every document as view-only to hide the edit buttons.
@@ -27,7 +52,7 @@ async function loadProfile(userId, isGuest) {
     for (const todo of todos) todo.canEdit = false;
     for (const event of events) event.canEdit = false;
   }
-  return { people, currentPerson, documents, departments, todos, events };
+  return { people, currentPerson, documents, departments, todos, events, preferences };
 }
 
 // Runs after login. Finds out which person this account belongs to and loads
@@ -41,7 +66,11 @@ export default function ProfileGate({ userId, isGuest, children }) {
   useEffect(() => {
     let cancelled = false; // ignore the answer if this has been replaced
     loadProfile(userId, isGuest)
-      .then((result) => !cancelled && setProfile(result))
+      .then((result) => {
+        if (cancelled) return;
+        if (result.preferences) applySettings(result.preferences);
+        setProfile(result);
+      })
       .catch((error) => {
         console.error("Couldn't load the workspace:", error.message);
         if (!cancelled) setFailed(true);
@@ -87,7 +116,9 @@ export default function ProfileGate({ userId, isGuest, children }) {
       todos={profile.todos}
       events={profile.events}
     >
-      {children}
+      <PreferencesProvider saved={profile.preferences} isGuest={isGuest}>
+        {children}
+      </PreferencesProvider>
     </AppStateProvider>
   );
 }

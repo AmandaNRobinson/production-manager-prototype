@@ -48,14 +48,15 @@ If your database is missing something that `check.sql` lists, look for it here.
 | `todo_functions.sql` | To-dos can't be edited yet (`production_manager.update_todo` is missing) |
 | `updates/todo_dates.sql` | The sample to-dos are due in an earlier month than the sample events, which start at the end of December 2026 |
 | `updates/event_access.sql` | The event tables exist, but their policies don't (`private.can_edit_event` is missing). Run `event_functions.sql` after it, then `seed_events.sql` if you want the samples |
+| `updates/user_preferences.sql` | Preferences can't be saved to people's accounts yet (the `user_preference` table is missing) |
 
-Update the database before you use the new version of the app, because it won't load without the new tables, columns and functions.
+Update the database before you use the new version of the app, because it won't load without the new tables, columns and functions. The exception is `user_preference`: without it the app still works, but nobody's filters, sorting or settings are saved.
 
 ## Making changes
 
 Nothing here updates Supabase automatically. When you change the database, change the matching file too, then run `check.sql` to make sure they agree.
 
-The code that calls this backend is in `lib/`: `supabase.js` connects to it, and `documents.js`, `todos.js`, `events.js` and `people.js` send the requests. [The guide](../docs/supabase-guide.md) explains why the SQL works the way it does.
+The code that calls this backend is in `lib/`: `supabase.js` connects to it, and `documents.js`, `todos.js`, `events.js`, `people.js` and `preferences.js` send the requests. [The guide](../docs/supabase-guide.md) explains why the SQL works the way it does.
 
 ## When someone leaves
 

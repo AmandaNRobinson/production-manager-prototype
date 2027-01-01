@@ -11,7 +11,7 @@ export default function AuthGate({ children }) {
 
   useEffect(() => {
     const { data } = supabase.auth.onAuthStateChange((_event, session) => {
-      if (!session) clearSessionState(); // the next login starts with the usual filters
+      if (!session) clearSessionState(); // the next login starts on this month's calendar
       setSession(session);
     });
     return () => data.subscription.unsubscribe();

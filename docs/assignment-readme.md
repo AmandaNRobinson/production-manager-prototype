@@ -382,7 +382,9 @@ lib/
   columnTypes.js       What each column type accepts, and how it sorts
   useWarnBeforeLeaving.js, unsavedChanges.js
                        Ask before unsaved changes are lost
-  useSessionState.js   Remembers filters and sorting until logout
+  preferences.js       Loads and saves preferences in Supabase
+  usePreference.js     Remembers filters and sorting between logins
+  useSessionState.js   Remembers the calendar's month until logout
   today.js             The viewer's current date, and date formatting
   state.js             All shared state: seed data, the reducer, and
                         every selector/helper (department colors, default
