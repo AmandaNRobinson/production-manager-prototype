@@ -120,6 +120,10 @@
   overflow-wrap: anywhere; /* so long words never stick out */
 }
 
+.todo:hover {
+  text-decoration: underline;
+}
+
 /* An event's location and times, below the title. They have no font size of their
    own, so they hide along with the title when the chip becomes a dot. */
 .chipDetail {
@@ -221,6 +225,7 @@
     margin: 0;
     border-radius: 999px;
     overflow: hidden;
+    pointer-events: none; /* too small to aim for, so clicks go to the day */
     font-size: 0; /* hides the title, but screen readers still read it */
   }
 

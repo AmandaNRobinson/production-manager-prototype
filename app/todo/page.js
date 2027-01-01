@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import PageShell from "@/components/PageShell";
 import PageHeader from "@/components/PageHeader";
 import Select from "@/components/Select";
@@ -52,7 +52,7 @@ function TodoGroup({ title, todos, metaFor, emptyText, onEdit, changes, viewerId
       </div>
 
       {todos.map((t) => (
-        <div className={styles.row} key={t.id}>
+        <div className={styles.row} key={t.id} id={`todo-${t.id}`}>
           <div className={styles.topLine}>
             <TodoStatusButton
               todo={t}
@@ -127,18 +127,42 @@ export default function TodoPage() {
   );
   // Each person's list has its own, so looking at someone else's doesn't change
   // the filter on yours.
-  const [department, setDepartment] = usePreference(
+  const [savedDepartment, setSavedDepartment] = usePreference(
     `todo:department:${viewingPersonId}`,
     departmentFor(viewingPersonId),
     allDepartments(state)
   );
+  // Coming from the calendar shows every department, until they choose a filter.
+  const [showAllDepartments, setShowAllDepartments] = useSessionState(
+    "todo:showAllDepartments",
+    false
+  );
+  const department = showAllDepartments ? "All departments" : savedDepartment;
   const [showForm, setShowForm] = useState(false);
   const [editingTodo, setEditingTodo] = useState(null);
   const changes = useChangeTodo();
 
+  // Coming from the calendar, scroll to the to-do that was chosen and flash it.
+  useEffect(() => {
+    const row = document.getElementById(window.location.hash.slice(1));
+    if (!row) return;
+    row.scrollIntoView({ block: "center" });
+    row.animate([{ background: "var(--tint-amber)" }, {}], { duration: 2000, easing: "ease-in" });
+  }, []);
+
   // The department each person's list starts on.
   function departmentFor(personId) {
     return defaultOwnDepartmentFilter(state.people.find((p) => p.id === personId));
+  }
+
+  function viewPerson(personId) {
+    setViewingPersonId(personId);
+    setShowAllDepartments(false);
+  }
+
+  function chooseDepartment(choice) {
+    setSavedDepartment(choice);
+    setShowAllDepartments(false);
   }
 
   const viewingAll = viewingPersonId === "all";
@@ -193,13 +217,13 @@ export default function TodoPage() {
             label="Filter by department"
             value={department}
             options={allDepartments(state)}
-            onChange={setDepartment}
+            onChange={chooseDepartment}
           />
           <Select
             label="Whose to-dos to show"
             value={viewingPersonId}
             options={personOptions}
-            onChange={setViewingPersonId}
+            onChange={viewPerson}
           />
         </div>
       </div>
