@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useMemo, useRef, useState } from "react";
 import PageShell from "@/components/PageShell";
 import PageHeader from "@/components/PageHeader";
@@ -26,6 +27,7 @@ import { timeRange, toDateString, useToday } from "@/lib/today";
 import { timeZoneName } from "@/lib/timeZone";
 import { useCheckedPreference } from "@/lib/usePreference";
 import { useSessionState } from "@/lib/useSessionState";
+import { todoHref, useRevealTodo } from "@/lib/useTodos";
 import styles from "./page.module.css";
 
 // The most items a day has room for, as titles or as the dots on small screens.
@@ -53,6 +55,8 @@ function buildMonthGrid(year, month) {
 export default function CalendarPage() {
   const { state } = useAppState();
   const currentPerson = useCurrentPerson();
+  const router = useRouter();
+  const revealTodo = useRevealTodo();
   const today = useToday();
   const [year, setYear] = useSessionState("calendar:year", Number(today.slice(0, 4)));
   const [month, setMonth] = useSessionState("calendar:month", Number(today.slice(5, 7)) - 1);
@@ -234,7 +238,18 @@ export default function CalendarPage() {
                   </span>
                 ))}
                 {todos.map((t) => (
-                  <span className={styles.chip} key={t.id} style={dueDateStyle(t.priority)}>
+                  <span
+                    className={`${styles.chip} ${styles.todo}`}
+                    key={t.id}
+                    style={dueDateStyle(t.priority)}
+                    // A shortcut for the mouse. A link can't go inside a button, so
+                    // the keyboard uses the one in the day's pop-up.
+                    onClick={(e) => {
+                      e.stopPropagation(); // don't open the day too
+                      revealTodo(t);
+                      router.push(todoHref(t));
+                    }}
+                  >
                     Due: {t.title}
                   </span>
                 ))}

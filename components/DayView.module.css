@@ -84,8 +84,13 @@
 }
 
 .todo {
+  display: block;
   background: var(--surface-sunken);
   border-left-color: var(--border-control);
+}
+
+.todo:hover .title {
+  text-decoration: underline;
 }
 
 .time {

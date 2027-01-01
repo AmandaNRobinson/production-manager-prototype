@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect } from "react";
 import {
   assigneeNames,
@@ -14,6 +15,7 @@ import {
 } from "@/lib/state";
 import { timeRange } from "@/lib/today";
 import { useDeleteEvent } from "@/lib/useEvents";
+import { todoHref, useRevealTodo } from "@/lib/useTodos";
 import DepartmentPill from "./DepartmentPill";
 import { IconPencil, IconTrash } from "./icons";
 import { TodoStatusPill } from "./TodoStatus";
@@ -26,6 +28,7 @@ import styles from "./DayView.module.css";
 export default function DayView({ date, isToday, events, todos, onEdit, onClose }) {
   const { state } = useAppState();
   const currentPerson = useCurrentPerson();
+  const revealTodo = useRevealTodo();
   const { deleteEvent, isDeleting, deleteError } = useDeleteEvent();
 
   useEffect(() => {
@@ -129,20 +132,26 @@ export default function DayView({ date, isToday, events, todos, onEdit, onClose 
             <h3>To-dos due</h3>
             <ul className={styles.list}>
               {todos.map((t) => (
-                <li className={`${styles.item} ${styles.todo}`} key={t.id}>
-                  <div className={styles.title}>{t.title}</div>
-                  <div className={styles.detail}>
-                    Assigned to {assigneeNames(state, t)}
-                  </div>
-                  <div className={styles.pills}>
-                    <span className="pill" style={priorityPillStyle(t.priority)}>
-                      {t.priority} priority
-                    </span>
-                    {todoTags(state, t, currentPerson.id).map((d) => (
-                      <DepartmentPill key={d} department={d} />
-                    ))}
-                    <TodoStatusPill status={t.status} solid />
-                  </div>
+                <li key={t.id}>
+                  <Link
+                    href={todoHref(t)}
+                    className={`${styles.item} ${styles.todo}`}
+                    onClick={() => revealTodo(t)}
+                  >
+                    <div className={styles.title}>{t.title}</div>
+                    <div className={styles.detail}>
+                      Assigned to {assigneeNames(state, t)}
+                    </div>
+                    <div className={styles.pills}>
+                      <span className="pill" style={priorityPillStyle(t.priority)}>
+                        {t.priority} priority
+                      </span>
+                      {todoTags(state, t, currentPerson.id).map((d) => (
+                        <DepartmentPill key={d} department={d} />
+                      ))}
+                      <TodoStatusPill status={t.status} solid />
+                    </div>
+                  </Link>
                 </li>
               ))}
             </ul>
