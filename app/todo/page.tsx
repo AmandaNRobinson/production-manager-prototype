@@ -7,7 +7,8 @@ import Select from "@/components/Select";
 import TodoForm from "@/components/TodoForm";
 import { TodoDueCounts, TodoDueDate } from "@/components/TodoDue";
 import { TodoStatusButton, TodoStatusPill } from "@/components/TodoStatus";
-import { IconPencil, IconTrash } from "@/components/icons";
+import TodoUndo from "@/components/TodoUndo";
+import { IconChevronRight, IconPencil, IconTrash } from "@/components/icons";
 import {
   CAN_CHANGE_TODOS,
   TODO_SORTS,
@@ -44,12 +45,15 @@ type TodoGroupProps = {
   title: string;
   todos: Todo[];
   metaFor: (todo: Todo) => string;
-  emptyText: string;
+  emptyText?: string;
   onEdit: (todo: Todo) => void;
   changes: ReturnType<typeof useChangeTodo>;
   viewerId: string;
+  open?: boolean;
+  onToggle?: () => void;
 };
 
+// With `onToggle`, clicking the heading opens and closes the list.
 function TodoGroup({
   title,
   todos,
@@ -58,6 +62,8 @@ function TodoGroup({
   onEdit,
   changes,
   viewerId,
+  open = true,
+  onToggle,
 }: TodoGroupProps) {
   const { state } = useAppState();
   const today = useToday();
@@ -66,7 +72,21 @@ function TodoGroup({
   return (
     <div className={styles.listCard}>
       <div className={styles.listHead}>
-        <h2>{title}</h2>
+        <h2>
+          {onToggle ? (
+            <button
+              type="button"
+              className={styles.toggle}
+              onClick={onToggle}
+              aria-expanded={open}
+            >
+              <IconChevronRight width={16} height={16} aria-hidden="true" />
+              {title}
+            </button>
+          ) : (
+            title
+          )}
+        </h2>
         <div className={styles.counts}>
           <TodoDueCounts todos={todos} today={today} />
           <span className="pill" style={{ background: "var(--surface)" }}>
@@ -75,7 +95,7 @@ function TodoGroup({
         </div>
       </div>
 
-      {todos.map((t) => (
+      {open && todos.map((t) => (
         <div
           className={styles.row}
           key={t.id}
@@ -167,6 +187,7 @@ export default function TodoPage() {
     false
   );
   const department = showAllDepartments ? "All departments" : savedDepartment;
+  const [showCompleted, setShowCompleted] = useSessionState("todo:showCompleted", false);
   const [sort, setSort] = useTodoSort();
   const [showForm, setShowForm] = useState(false);
   const [editingTodo, setEditingTodo] = useState<Todo | null>(null);
@@ -214,20 +235,36 @@ export default function TodoPage() {
     [state, viewingPersonId, viewingAll, department, sort]
   );
 
+  const unfinished = useMemo(() => todos.filter((t) => t.status !== "Done"), [todos]);
+  const completed = useMemo(() => todos.filter((t) => t.status === "Done"), [todos]);
+
   const selfAssigned = useMemo(
-    () => todos.filter(isSelfAssigned),
-    [todos]
+    () => unfinished.filter(isSelfAssigned),
+    [unfinished]
   );
   const fromOthers = useMemo(
-    () => todos.filter((t) => t.createdBy !== viewingPersonId && isAssignedTo(state, t, viewingPersonId)),
-    [state, todos, viewingPersonId]
+    () => unfinished.filter((t) => t.createdBy !== viewingPersonId && isAssignedTo(state, t, viewingPersonId)),
+    [state, unfinished, viewingPersonId]
   );
   const toOthers = useMemo(
-    () => todos.filter((t) => t.createdBy === viewingPersonId && !isSelfAssigned(t)),
-    [todos, viewingPersonId]
+    () => unfinished.filter((t) => t.createdBy === viewingPersonId && !isSelfAssigned(t)),
+    [unfinished, viewingPersonId]
   );
 
   const viewingName = viewingAll ? "everyone" : personName(state, viewingPersonId);
+
+  // Who a to-do is from or for. It leaves out the person whose list this is, unless
+  // it's only theirs.
+  function metaFor(todo: Todo) {
+    const assignees = assigneeNames(state, todo);
+    const creator = personName(state, todo.createdBy);
+    if (isSelfAssigned(todo)) return assignees;
+    if (viewingAll) return `${assignees} · requested by ${creator}`;
+    if (todo.createdBy === viewingPersonId) return `Assigned to ${assignees}`;
+    return `Requested by ${creator} · ${personDepartment(state, todo.createdBy)}`;
+  }
+
+  const groupProps = { metaFor, onEdit: setEditingTodo, changes, viewerId: viewingPersonId };
 
   return (
     <PageShell page="To-do list">
@@ -276,27 +313,17 @@ export default function TodoPage() {
       {viewingAll ? (
         <TodoGroup
           title="All to-dos"
-          todos={todos}
-          metaFor={(t) =>
-            isSelfAssigned(t)
-              ? assigneeNames(state, t)
-              : `${assigneeNames(state, t)} · requested by ${personName(state, t.createdBy)}`
-          }
-          emptyText="Nothing on anyone's list yet."
-          onEdit={setEditingTodo}
-          changes={changes}
-          viewerId={viewingPersonId}
+          todos={unfinished}
+          emptyText="Nothing left on anyone's list."
+          {...groupProps}
         />
       ) : (
         <>
           <TodoGroup
             title="Self-assigned"
             todos={selfAssigned}
-            metaFor={() => viewingName}
-            emptyText="Nothing self-assigned yet."
-            onEdit={setEditingTodo}
-            changes={changes}
-            viewerId={viewingPersonId}
+            emptyText="Nothing self-assigned right now."
+            {...groupProps}
           />
 
           <div className={styles.groupGap} />
@@ -304,13 +331,8 @@ export default function TodoPage() {
           <TodoGroup
             title="Assigned by others"
             todos={fromOthers}
-            metaFor={(t) =>
-              `Requested by ${personName(state, t.createdBy)} · ${personDepartment(state, t.createdBy)}`
-            }
-            emptyText="No requests from teammates yet."
-            onEdit={setEditingTodo}
-            changes={changes}
-            viewerId={viewingPersonId}
+            emptyText="No open requests from teammates."
+            {...groupProps}
           />
 
           <div className={styles.groupGap} />
@@ -318,11 +340,21 @@ export default function TodoPage() {
           <TodoGroup
             title="Assigned to others"
             todos={toOthers}
-            metaFor={(t) => `Assigned to ${assigneeNames(state, t)}`}
-            emptyText={`Nothing ${viewingName} has handed off yet.`}
-            onEdit={setEditingTodo}
-            changes={changes}
-            viewerId={viewingPersonId}
+            emptyText={`Nothing ${viewingName} handed off is still open.`}
+            {...groupProps}
+          />
+        </>
+      )}
+
+      {completed.length > 0 && (
+        <>
+          <div className={styles.groupGap} />
+          <TodoGroup
+            title="Completed"
+            todos={completed}
+            open={showCompleted}
+            onToggle={() => setShowCompleted(!showCompleted)}
+            {...groupProps}
           />
         </>
       )}
@@ -331,6 +363,8 @@ export default function TodoPage() {
       {editingTodo && (
         <TodoForm editingTodo={editingTodo} onClose={() => setEditingTodo(null)} />
       )}
+
+      <TodoUndo changes={changes} />
     </PageShell>
   );
 }

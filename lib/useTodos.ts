@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useCallback, useRef, useState } from "react";
 import { askConfirm } from "./confirm";
 import type { Action } from "./state";
 import { personWithTodo, useAppState, useCurrentPerson } from "./state";
@@ -23,10 +23,12 @@ export function useRevealTodo() {
   const { state } = useAppState();
   const [, setPerson] = useSessionState<string>("todo:person");
   const [, setShowAllDepartments] = useSessionState<boolean>("todo:showAllDepartments");
+  const [, setShowCompleted] = useSessionState<boolean>("todo:showCompleted");
 
   return function revealTodo(todo: Todo) {
     setPerson(personWithTodo(state, todo) ?? "all"); // only Exec can choose "all"
     setShowAllDepartments(true);
+    if (todo.status === "Done") setShowCompleted(true); // it's in the section that starts closed
   };
 }
 
@@ -91,13 +93,17 @@ export function useSaveTodo() {
 
 // Changes a to-do's status, or deletes it. Used by the pages that list to-dos.
 // It also gives the page `isChanging(id)` and `todoError`, which is "" when all
-// is well.
+// is well. `justFinished` is the last to-do marked done, as it was before that, or
+// null. TodoUndo uses it to offer to change it back.
 export function useChangeTodo() {
   const { dispatch } = useAppState();
   const [changing, setChanging] = useState<string[]>([]); // the ids being saved
   const [todoError, setTodoError] = useState("");
+  const [justFinished, setJustFinished] = useState<Todo | null>(null);
+  const dismissFinished = useCallback(() => setJustFinished(null), []);
 
-  // `save` returns false if the database didn't change anything.
+  // `save` returns false if the database didn't change anything. This returns
+  // whether it was changed.
   async function change(
     todo: Todo,
     save: () => Promise<boolean>,
@@ -107,12 +113,15 @@ export function useChangeTodo() {
     setChanging((ids) => [...ids, todo.id]);
     setTodoError("");
     try {
-      if (await save()) dispatch(action);
-      else {
-        setTodoError(
-          `“${todo.title}” ${problem}. You may not have permission, or someone may have already deleted it.`
-        );
+      if (await save()) {
+        dispatch(action);
+        // Once it's reopened or deleted, there's nothing to undo.
+        setJustFinished((finished) => (finished?.id === todo.id ? null : finished));
+        return true;
       }
+      setTodoError(
+        `“${todo.title}” ${problem}. You may not have permission, or someone may have already deleted it.`
+      );
     } catch (error) {
       console.error("Couldn't change the to-do:", messageOf(error));
       setTodoError(`“${todo.title}” ${problem}. Check your connection and try again.`);
@@ -120,15 +129,18 @@ export function useChangeTodo() {
       // Others may still be saving, so only remove this one.
       setChanging((ids) => ids.filter((id) => id !== todo.id));
     }
+    return false;
   }
 
-  function changeStatus(todo: Todo, status: TodoStatus) {
-    return change(
+  async function changeStatus(todo: Todo, status: TodoStatus) {
+    const saved = await change(
       todo,
       () => setTodoStatus(todo.id, status),
       { type: "UPDATE_TODO", todoId: todo.id, patch: { status } },
       "wasn't changed"
     );
+    if (saved && status === "Done") setJustFinished(todo);
+    return saved;
   }
 
   async function deleteTodo(todo: Todo) {
@@ -149,5 +161,5 @@ export function useChangeTodo() {
 
   const isChanging = (id: string) => changing.includes(id);
 
-  return { changeStatus, deleteTodo, isChanging, todoError };
+  return { changeStatus, deleteTodo, isChanging, todoError, justFinished, dismissFinished };
 }

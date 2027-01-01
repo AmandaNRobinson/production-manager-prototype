@@ -37,6 +37,51 @@
   font-size: 17px;
 }
 
+/* A heading that opens and closes its list. The button covers the whole heading. */
+.listHead:has(.toggle) {
+  position: relative;
+}
+
+.listHead:has(.toggle:hover) {
+  background: var(--hover-bg-strong);
+}
+
+.toggle {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0;
+  border: none;
+  background: none;
+  color: inherit;
+  font: inherit;
+}
+
+.toggle::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+}
+
+.toggle:focus-visible {
+  outline: none; /* the whole heading is outlined instead */
+}
+
+.toggle:focus-visible::after {
+  outline: 2px solid var(--primary);
+  outline-offset: -2px;
+  border-radius: var(--radius-lg);
+}
+
+.toggle svg {
+  color: var(--ink-soft);
+  transition: transform 0.15s ease;
+}
+
+.toggle[aria-expanded="true"] svg {
+  transform: rotate(90deg);
+}
+
 .counts {
   display: flex;
   align-items: center;
