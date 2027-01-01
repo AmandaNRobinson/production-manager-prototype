@@ -147,7 +147,7 @@ export default function TodoPage() {
     const row = document.getElementById(window.location.hash.slice(1));
     if (!row) return;
     row.scrollIntoView({ block: "center" });
-    row.animate([{ background: "var(--tint-amber)" }, {}], { duration: 2000, easing: "ease-in" });
+    row.animate([{ background: "var(--flash-bg)" }, {}], { duration: 2000, easing: "ease-in" });
   }, []);
 
   // The department each person's list starts on.
