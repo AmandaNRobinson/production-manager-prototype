@@ -60,7 +60,7 @@
   background: var(--day-bg);
   border: 1.5px solid var(--day-border);
   border-radius: var(--radius-sm);
-  height: 172px; /* the same every month. DAY_ROOM in page.js depends on it */
+  height: 176px; /* the same every month. DAY_ROOM in page.js depends on it */
   padding: 8px;
   position: relative; /* for the time bar */
   /* It's a button, so line its contents up from the top left. */
@@ -133,8 +133,7 @@
   position: absolute;
   left: 8px;
   right: 8px;
-  bottom: 4px;
-  height: 6px;
+  bottom: 3px;
   border-radius: 999px;
   background: color-mix(in srgb, var(--ink-soft) 22%, transparent);
 }
@@ -144,8 +143,8 @@
   position: absolute;
   left: 50%;
   top: -1px;
+  bottom: -1px;
   width: 1px;
-  height: 8px;
   background: var(--ink-soft);
 }
 
@@ -153,7 +152,7 @@
 .timeBar::after {
   content: "";
   position: absolute;
-  inset: -3px 0 -4px;
+  inset: -3px 0;
 }
 
 .timeBarPart {

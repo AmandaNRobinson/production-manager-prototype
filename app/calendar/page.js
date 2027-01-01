@@ -39,6 +39,8 @@ const TODO_HEIGHT = 24;
 const MORE_HEIGHT = 13;
 const GAP = 4;
 const MIN_PART_WIDTH = 4; // of an event on the time bar
+// The time bar's height with one, two, or three or more rows of overlapping events.
+const BAR_HEIGHTS = [6, 9, 11];
 
 // On small screens, items are dots. A day with more than four only shows the
 // first two and "+3". The CSS picks which limit applies.
@@ -284,6 +286,7 @@ export default function CalendarPage() {
             const count = events.length + todos.length;
             const shown = countThatFit(events.length, todos.length);
             const parts = barParts(events);
+            const barRows = Math.max(1, ...parts.map((part) => part.rows));
             const hoveredIndex = events.findIndex((e) => e.id === hovered?.id);
             const hoveredEvent = events[hoveredIndex];
             return (
@@ -363,6 +366,7 @@ export default function CalendarPage() {
                 {events.length > 0 && (
                   <span
                     className={styles.timeBar}
+                    style={{ height: BAR_HEIGHTS[Math.min(barRows, 3) - 1] }}
                     aria-hidden="true"
                     onMouseMove={(e) => {
                       const bar = e.currentTarget;
