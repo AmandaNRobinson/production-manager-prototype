@@ -56,6 +56,8 @@
   --today-accent: var(--slate);
   /* Behind the month's name. */
   --month-bg: #fefdfa;
+  /* The calendar's tooltip. */
+  --tooltip-bg: #fbf8f7;
   /* Flashes behind a to-do that was opened from the calendar. */
   --flash-bg: var(--tint-amber);
   /* Outlines of due dates. Their text uses the priority colors. */
@@ -127,6 +129,7 @@
   --today-bg: #383a60;
   --today-accent: #c5c8f0;
   --month-bg: #2a283e;
+  --tooltip-bg: var(--hover-bg);
   --flash-bg: var(--today-bg);
   --due-high: #e56a60;
   --due-medium: #cf8238;
