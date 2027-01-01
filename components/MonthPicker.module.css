@@ -1,0 +1,96 @@
+/* Looks like the calendar's other dropdowns (CheckboxFilter). The doubled
+   selectors make these win over the styles they're composed from. */
+.wrapper {
+  position: relative;
+}
+
+.trigger {
+  composes: button from "./CheckboxFilter.module.css";
+}
+
+button.trigger {
+  font-size: 20px;
+  font-weight: inherit; /* it's still the calendar's heading */
+  padding: 5px 34px 5px 12px;
+}
+
+.menu {
+  composes: menu from "./CheckboxFilter.module.css";
+}
+
+div.menu {
+  width: 236px; /* fits beside the edge of a small phone */
+  padding: 10px;
+}
+
+.yearRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 8px;
+}
+
+.year {
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.yearBtn,
+.month {
+  border: 1.5px solid transparent;
+  border-radius: var(--radius-sm);
+  background: none;
+  color: var(--ink);
+  font-size: 14px;
+}
+
+.yearBtn {
+  width: 36px;
+  height: 36px;
+}
+
+.months {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 4px;
+}
+
+.month {
+  padding: 9px 0;
+}
+
+.yearBtn:hover,
+.month:hover {
+  background: var(--surface-sunken);
+}
+
+.yearBtn:focus-visible,
+.month:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 1px;
+}
+
+/* The month that today is in. */
+.thisMonth {
+  border-color: var(--today-accent);
+}
+
+/* The month that's showing. */
+.month[aria-pressed="true"] {
+  background: var(--primary);
+  color: var(--on-accent);
+  font-weight: 600;
+}
+
+.footer {
+  composes: actions from "./CheckboxFilter.module.css";
+}
+
+div.footer {
+  justify-content: center;
+  margin-top: 8px;
+}
+
+.action {
+  composes: action from "./CheckboxFilter.module.css";
+}

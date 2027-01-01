@@ -9,7 +9,7 @@ Everyone works from the same information, but pages open on what matters to each
 ## Features
 
 - **Overview:** a countdown to opening night, your to-dos, production documents, and events for the next seven days.
-- **Calendar:** events and to-do due dates by month, with checkbox filters for departments and event types. Click a day to see its details, including full event times. Create events here, and edit or delete the ones you created, were given edit access to, or any if you're in Exec. You can also schedule a meeting with someone, here or from Team & roles.
+- **Calendar:** events and to-do due dates by month, with checkbox filters for departments and event types. Click the month to jump to another one, or a day to see its details, including full event times. Create events here, and edit or delete the ones you created, were given edit access to, or any if you're in Exec. You can also schedule a meeting with someone, here or from Team & roles.
 - **Time zone:** events start out in the production's time zone, US Eastern. Choose another in My settings, or match your device.
 - **To-do list:** tasks grouped by who assigned them, with due dates, priorities, and departments. A to-do can be for several people or a whole department.
 - **Documents:** piece lists, build lists, and notes, as tables you can shape to fit.
