@@ -54,7 +54,7 @@ export function toPerson(member: MemberRow): Person {
     // Left the production, or their account was deleted. They're still loaded, so
     // their name can be shown on what they made.
     isDeactivated: member.has_left || user.account_deleted,
-    // Someone looking around the demo without an account. Their only role has rank 0.
+    // Someone looking around the demo. Their only role has rank 0.
     isGuest: roles.length > 0 && roles.every((r) => r.level === 0),
     name: `${user.first_name} ${user.last_name}`.trim(),
     roles,

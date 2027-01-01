@@ -1,4 +1,7 @@
-create function private.is_guest()
+-- Who can only look around: anyone who clicked "Continue as guest", and anyone
+-- without a role above Guest (rank_level 0). That includes members who haven't
+-- been given a position yet.
+create or replace function private.is_guest()
 returns boolean
 language sql stable security definer
 set search_path = ''
@@ -6,6 +9,14 @@ as $$
   select coalesce(
     (select is_anonymous from auth.users where id = (select auth.uid())),
     true -- if in doubt, treat them as a guest
+  )
+  or not exists (
+    select 1
+    from production_manager."position" p
+    join production_manager.role r on r.id = p.role_id
+    join production_manager.rank k on k.id = r.rank_id
+    where p.user_id = (select private.current_user_id())
+      and k.rank_level > 0
   )
 $$;
 

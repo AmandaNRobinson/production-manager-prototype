@@ -261,6 +261,12 @@ export function canCreateDocuments(person: Person | undefined) {
   return person?.roles.some((r) => r.level > 0) ?? false;
 }
 
+// Guests, and members who haven't been given a position yet, can't change
+// anything. The database decides the same way (see private.is_guest).
+export function isViewOnly(person: Person) {
+  return !canCreateDocuments(person);
+}
+
 // The database uses the same rule for to-dos.
 export function canCreateTodos(person: Person | undefined) {
   return CAN_CHANGE_TODOS && canCreateDocuments(person);
