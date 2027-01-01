@@ -77,7 +77,7 @@ export default function BorrowingPage() {
   const [status, setStatus] = usePreference("borrowing:status", "All statuses", STATUS_FILTERS);
   const [sortKey, setSortKey] = usePreference("borrowing:sortKey", "department", SORT_KEYS);
   const [sortDir, setSortDir] = usePreference("borrowing:sortDir", "asc", ["asc", "desc"]);
-  const [editingId, setEditingId] = useState(null);
+  const [editingDate, setEditingDate] = useState(null); // the { rowId, key } of the date being edited
   const [draftDate, setDraftDate] = useState("");
   const [editingQtyId, setEditingQtyId] = useState(null);
   const [draftQty, setDraftQty] = useState("");
@@ -94,7 +94,7 @@ export default function BorrowingPage() {
 
   // Row links are off while a cell is being edited, so clicking away finishes
   // the edit without leaving the page.
-  const isEditing = editingId !== null || editingQtyId !== null;
+  const isEditing = editingDate !== null || editingQtyId !== null;
 
   // Sorts by a column, or flips the direction if it's already sorted by it.
   function sortBy(key) {
@@ -108,14 +108,15 @@ export default function BorrowingPage() {
     setSortDir(undefined);
   }
 
-  function startEdit(row) {
-    setEditingId(row.id);
-    setDraftDate(row.returnedOn ?? "");
+  // `key` is the date column: "returnBy" or "returnedOn".
+  function startEdit(row, key) {
+    setEditingDate({ rowId: row.id, key });
+    setDraftDate(row[key] ?? "");
   }
 
-  function commitEdit(row) {
-    saveCell(row.documentId, row.id, "returnedOn", draftDate);
-    setEditingId(null);
+  function commitEdit(row, key) {
+    saveCell(row.documentId, row.id, key, draftDate);
+    setEditingDate(null);
   }
 
   function startEditQty(row) {
@@ -126,6 +127,31 @@ export default function BorrowingPage() {
   function commitEditQty(row) {
     saveCell(row.documentId, row.id, "quantity", draftQty);
     setEditingQtyId(null);
+  }
+
+  function renderDateCell(row, key, canEdit) {
+    if (editingDate?.rowId === row.id && editingDate.key === key) {
+      return (
+        <td className={styles.aboveLink}>
+          <input
+            type="date"
+            autoFocus
+            value={draftDate}
+            onChange={(e) => setDraftDate(e.target.value)}
+            onBlur={() => commitEdit(row, key)}
+            onKeyDown={(e) => e.key === "Enter" && commitEdit(row, key)}
+          />
+        </td>
+      );
+    }
+    return (
+      <td
+        className={canEdit ? `${styles.aboveLink} ${styles.editableCell}` : undefined}
+        onClick={canEdit ? () => startEdit(row, key) : undefined}
+      >
+        {isSaving(row.id, key) ? "Saving…" : row[key] || "—"}
+      </td>
+    );
   }
 
   return (
@@ -227,7 +253,7 @@ export default function BorrowingPage() {
                     </td>
                     <td>{r.source}</td>
                     <td>{r.responsible}</td>
-                    <td>{r.returnBy || "—"}</td>
+                    {renderDateCell(r, "returnBy", r.canEditReturnBy)}
                     <td>
                       {r.status ? (
                         <span className="pill" style={statusPillStyle(r.status)}>
@@ -237,25 +263,7 @@ export default function BorrowingPage() {
                         "—"
                       )}
                     </td>
-                    {editingId === r.id ? (
-                      <td className={styles.aboveLink}>
-                        <input
-                          type="date"
-                          autoFocus
-                          value={draftDate}
-                          onChange={(e) => setDraftDate(e.target.value)}
-                          onBlur={() => commitEdit(r)}
-                          onKeyDown={(e) => e.key === "Enter" && commitEdit(r)}
-                        />
-                      </td>
-                    ) : (
-                      <td
-                        className={r.canEditReturnedOn ? `${styles.aboveLink} ${styles.editableCell}` : undefined}
-                        onClick={r.canEditReturnedOn ? () => startEdit(r) : undefined}
-                      >
-                        {isSaving(r.id, "returnedOn") ? "Saving…" : r.returnedOn || "—"}
-                      </td>
-                    )}
+                    {renderDateCell(r, "returnedOn", r.canEditReturnedOn)}
                   </tr>
                 ))}
               </tbody>

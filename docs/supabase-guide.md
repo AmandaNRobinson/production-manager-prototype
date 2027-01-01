@@ -1353,7 +1353,7 @@ The rules are in `lib/columnTypes.js`.
 
 ### Tracker values
 
-**Date returned** is an ordinary column that new piece lists suggest. If a document has it, the tracker shows the date and lets you edit it. If not, the tracker shows "—" and can't be edited, because there's nowhere to save the date. **Return by** only shows up when the document has that column, too.
+**Date returned** is an ordinary column that new piece lists suggest. If a document has it, the tracker shows the date and lets you edit it. If not, the tracker shows "—" and can't be edited, because there's nowhere to save the date. **Return by** works the same way: it can be edited in the tracker when the document has that column.
 
 This adds the column to the sample piece lists and fills in the one date the app already has.:
 

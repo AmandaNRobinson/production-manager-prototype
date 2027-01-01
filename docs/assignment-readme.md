@@ -194,7 +194,7 @@ spec I wrote up front. Roughly:
   since "in hand" is clearer about what the status actually means (the
   item is in the department's possession) than "ready" was.
 - Adding a "Date returned" column to the Borrowing tracker, editable the
-  same way as a document's own cells.
+  same way as a document's own cells. "Return by" can be edited there too.
 - Making the Borrowing tracker sortable by any column, with Department and
   Status set up as each other's secondary sort — sorting by Department
   keeps each department's rows ordered by status (and vice versa), so
