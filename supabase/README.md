@@ -44,7 +44,8 @@ If your database is missing something that `check.sql` lists, look for it here.
 | `updates/people_who_leave.sql` | People can't be marked as having left yet (`production_member.has_left` is missing). Run `03_functions.sql` again after it |
 | `updates/who_can_create.sql` | Guests and people without a role can still create documents (`private.can_create_documents` is missing), or documents need a department. Run `03_functions.sql` again after it |
 | `updates/document_primary_key.sql` | `production_id` is still part of the primary key of `document` (`document_id_production_id_key` is missing) |
-| `updates/todo_access.sql` | The to-do tables exist, but their policies don't (`private.can_edit_todo` is missing). Run `todo_functions.sql` after it |
+| `updates/todo_access.sql` | The to-do tables exist, but their policies don't (`private.can_edit_todo` is missing). Run `todo_functions.sql` after it, then `updates/todo_privacy.sql` |
+| `updates/todo_privacy.sql` | Everyone can still see every to-do (the policy `Read to-dos you can view` is missing) |
 | `todo_functions.sql` | To-dos can't be edited yet (`production_manager.update_todo` is missing) |
 | `updates/todo_dates.sql` | The sample to-dos are due in an earlier month than the sample events, which start at the end of December 2026 |
 | `updates/event_access.sql` | The event tables exist, but their policies don't (`private.can_edit_event` is missing). Run `event_functions.sql` after it, then `seed_events.sql` if you want the samples |

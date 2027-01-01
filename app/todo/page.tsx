@@ -31,7 +31,7 @@ import { todoUrgency, useToday } from "@/lib/today";
 import { usePreference, useTodoSort } from "@/lib/usePreference";
 import { useSessionState } from "@/lib/useSessionState";
 import { useChangeTodo } from "@/lib/useTodos";
-import type { Person, Priority, SelectOption, Todo } from "@/lib/types";
+import type { Priority, SelectOption, Todo } from "@/lib/types";
 import styles from "./page.module.css";
 import DepartmentPill from "@/components/DepartmentPill";
 
@@ -153,26 +153,17 @@ function TodoGroup({
   );
 }
 
-function defaultViewingPersonId(currentPerson: Person, people: Person[]) {
-  // Everyone listed, Exec included, starts out seeing their own list first; the
-  // "All people" option (offered to Exec) is an explicit switch, not a
-  // default. Guests aren't listed, so they start on Miss Scarlet's.
-  const person =
-    people.find((p) => p.id === currentPerson.id) ??
-    people.find((p) => p.userName === "scarlet") ??
-    people[0];
-  return person?.id ?? "";
-}
-
 export default function TodoPage() {
   const { state } = useAppState();
   const currentPerson = useCurrentPerson();
-  const people = todoPeople(state);
+  // Only Exec can look at other people's lists. They still start on their own.
+  const canViewOthers = isExec(currentPerson);
+  const people = canViewOthers ? todoPeople(state) : [currentPerson];
   const peopleIds = people.map((p) => p.id);
   const [viewingPersonId, setViewingPersonId] = useSessionState(
     "todo:person",
-    defaultViewingPersonId(currentPerson, people),
-    isExec(currentPerson) ? ["all", ...peopleIds] : peopleIds
+    currentPerson.id,
+    canViewOthers ? ["all", ...peopleIds] : peopleIds
   );
   // Each person's list has its own, so looking at someone else's doesn't change
   // the filter on yours.
@@ -217,11 +208,10 @@ export default function TodoPage() {
   }
 
   const viewingAll = viewingPersonId === "all";
-  const personOptions: SelectOption[] = people.map((p) => ({
-    value: p.id,
-    label: personName(state, p.id),
-  }));
-  if (isExec(currentPerson)) personOptions.unshift({ value: "all", label: "All people" });
+  const personOptions: SelectOption[] = [
+    { value: "all", label: "All people" },
+    ...people.map((p) => ({ value: p.id, label: personName(state, p.id) })),
+  ];
 
   const todos = useMemo(
     () =>
@@ -295,12 +285,14 @@ export default function TodoPage() {
             options={allDepartments(state)}
             onChange={chooseDepartment}
           />
-          <Select
-            label="Whose to-dos to show"
-            value={viewingPersonId}
-            options={personOptions}
-            onChange={viewPerson}
-          />
+          {canViewOthers && (
+            <Select
+              label="Whose to-dos to show"
+              value={viewingPersonId}
+              options={personOptions}
+              onChange={viewPerson}
+            />
+          )}
         </div>
       </div>
 

@@ -57,7 +57,7 @@ export function useSaveTodo() {
       }
       // Load it back, because this person's own access may have changed.
       const todo = await loadTodo(savedId);
-      if (!todo) dispatch({ type: "DELETE_TODO", todoId: savedId }); // deleted since
+      if (!todo) dispatch({ type: "DELETE_TODO", todoId: savedId }); // deleted since, or not theirs to see anymore
       else if (todoId) dispatch({ type: "UPDATE_TODO", todoId, patch: todo });
       else dispatch({ type: "ADD_TODO", todo });
       return true;

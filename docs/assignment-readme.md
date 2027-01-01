@@ -298,8 +298,8 @@ The buttons for creating events are hidden at the moment (see the note under [Ev
   override), a "Today" indicator, and due to-dos shown as chips on their
   due date. Days from the neighboring months fill out the first and last
   week, outlined and with their chips in faded colors.
-- **To-do list** — filter by department and by person (plus an
-  "All people" option for Exec); tasks group into Self-assigned,
+- **To-do list** — filter by department, and for Exec, by person or "All
+  people" (everyone else only sees to-dos they created or were assigned); tasks group into Self-assigned,
   Assigned by others, and Assigned to others; add, edit, delete, and
   check off to-dos; priority tags (High/Medium/Low).
 - **Documents** — filterable list by department, where documents for the

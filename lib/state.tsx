@@ -329,8 +329,9 @@ export function activePeople(state: AppState) {
   return state.people.filter((p) => !p.isDeactivated && !p.isGuest);
 }
 
-// For the demo, the To-do list page only shows the default production members,
-// by user_name, and whoever is logged in. Other accounts made by signing up are
+// Whose lists Exec can choose on the To-do list page. Nobody else can see other
+// people's to-dos (see private.can_view_todo). For the demo, it's only the default
+// production members, by user_name, and whoever is logged in. Other accounts made by signing up are
 // left out.
 const TODO_MEMBERS = ["scarlet", "green", "peacock", "plum", "white", "mustard"];
 

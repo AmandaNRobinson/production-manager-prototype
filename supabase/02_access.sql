@@ -237,22 +237,6 @@ $$;
 revoke execute on function private.can_edit_document(bigint) from public;
 grant execute on function private.can_edit_document(bigint) to authenticated;
 
--- Everyone in the production can see its to-dos.
-create or replace function private.can_view_todo(p_todo_id bigint)
-returns boolean
-language sql stable security definer
-set search_path = ''
-as $$
-  select exists (
-    select 1
-    from production_manager.todo t
-    where t.id = p_todo_id and private.is_production_member(t.production_id)
-  )
-$$;
-
-revoke execute on function private.can_view_todo(bigint) from public;
-grant execute on function private.can_view_todo(bigint) to authenticated;
-
 -- The creator, anyone it's assigned to, and Exec can change or delete a to-do.
 create or replace function private.can_edit_todo(p_todo_id bigint)
 returns boolean
@@ -302,6 +286,17 @@ $$;
 
 revoke execute on function private.can_edit_todo(bigint) from public;
 grant execute on function private.can_edit_todo(bigint) to authenticated;
+
+-- The same people can see it. Guests can't edit anything, but other policies stop
+-- them.
+create or replace function private.can_view_todo(p_todo_id bigint)
+returns boolean
+language sql stable security definer
+set search_path = ''
+as $$ select private.can_edit_todo(p_todo_id) $$;
+
+revoke execute on function private.can_view_todo(bigint) from public;
+grant execute on function private.can_view_todo(bigint) to authenticated;
 
 -- The creator and Exec can choose who else edits an event.
 create or replace function private.can_manage_event(p_event_id bigint)
@@ -482,9 +477,17 @@ with check (private.can_edit_document(document_id));
 
 -- 7. Policies: to-dos ---------------------------------------------------------
 
-create policy "Read to-dos in your productions"
+-- While a to-do is being created, can_view_todo can't find it yet, so this checks
+-- the creator separately.
+create policy "Read to-dos you can view"
 on production_manager.todo for select to authenticated
-using (private.is_production_member(production_id));
+using (
+  (
+    creator_id = (select private.current_user_id())
+    and private.is_production_member(production_id)
+  )
+  or private.can_view_todo(id)
+);
 
 -- The same people who can create documents: anyone with a role, except guests.
 create policy "Create to-dos if you have a role"
@@ -503,18 +506,18 @@ create policy "Delete to-dos you can edit"
 on production_manager.todo for delete to authenticated
 using (private.can_edit_todo(id));
 
-create policy "Read people assigned to to-dos"
+create policy "Read people assigned to to-dos you can view"
 on production_manager.todo_user_assigned_to for select to authenticated
-using (private.is_production_member(production_id));
+using (private.can_view_todo(todo_id));
 
 create policy "Edit people assigned to to-dos you can edit"
 on production_manager.todo_user_assigned_to for all to authenticated
 using (private.can_edit_todo(todo_id))
 with check (private.can_edit_todo(todo_id));
 
-create policy "Read departments assigned to to-dos"
+create policy "Read departments assigned to to-dos you can view"
 on production_manager.todo_department_assigned_to for select to authenticated
-using (private.is_production_member(production_id));
+using (private.can_view_todo(todo_id));
 
 create policy "Edit departments assigned to to-dos you can edit"
 on production_manager.todo_department_assigned_to for all to authenticated
