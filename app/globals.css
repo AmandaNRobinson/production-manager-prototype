@@ -13,7 +13,7 @@
 
   --primary: #5b5f97;
   --primary-dark: #474a79;
-  --link-hover: #34387a;
+  --link-hover: #5055a4;
   /* Hovered rows and cells, and a stronger one for things on top of them. */
   --hover-bg: var(--surface-sunken);
   --hover-bg-strong: var(--border);
